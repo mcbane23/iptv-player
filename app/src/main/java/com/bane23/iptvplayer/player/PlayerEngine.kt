@@ -124,7 +124,14 @@ data class PlaybackState(
     /** Sadržaj je odgledan do kraja (samo za filmove i epizode). */
     val ended: Boolean = false,
     val video: VideoInfo = VideoInfo(),
-)
+    /** Korisnik želi da sadržaj ide; false kad je pauzirao, i dok se pauziran sadržaj ponovo učitava. */
+    val playRequested: Boolean = true,
+) {
+    /** Dugme za puštanje i pauzu treba da nudi puštanje: sadržaj stoji ili se učitava pauziran. */
+    val showsPaused: Boolean
+        get() = status == PlaybackStatus.PAUSED ||
+            (!playRequested && (status == PlaybackStatus.LOADING || status == PlaybackStatus.RETRYING))
+}
 
 /** Najveća brzina puštanja sa zvukom; iznad nje snimak ide bez zvuka. */
 const val MAX_SPEED_WITH_SOUND = 2f
@@ -621,7 +628,8 @@ class PlayerEngine(
         if (player.playWhenReady) {
             resume()
         } else if (source != null && _state.value.status != PlaybackStatus.FAILED && player.playbackState == Player.STATE_IDLE) {
-            _state.update { it.copy(status = PlaybackStatus.LOADING) }
+            // Pauza se vidi od prve sličice, a ne tek kad se sadržaj učita.
+            _state.update { it.copy(status = PlaybackStatus.LOADING, playRequested = false) }
             prepareCurrent()
         }
     }
@@ -975,7 +983,15 @@ class PlayerEngine(
             else -> PlaybackStatus.IDLE
         }
         val ended = seekable && player.playbackState == Player.STATE_ENDED
-        _state.update { it.copy(status = status, failure = null, failureDetail = null, ended = ended) }
+        _state.update {
+            it.copy(
+                status = status,
+                failure = null,
+                failureDetail = null,
+                ended = ended,
+                playRequested = player.playWhenReady,
+            )
+        }
     }
 
     private fun publishTracks(tracks: Tracks) {

@@ -119,7 +119,7 @@ fun MobileVodPlayerScreen(
         onBackground = viewModel::onBackground,
     )
     val cast = rememberCastLauncher(media = { viewModel.castMedia() }, onStarted = onCastStarted)
-    PlayerPictureInPicture(playback.status, viewModel::togglePlayPause)
+    PlayerPictureInPicture(playback, viewModel::togglePlayPause)
     // Zaključan ekran ne izlazi ni na Nazad, samo pokaže dugme za otključavanje.
     BackHandler(enabled = locked) { unlockVisible = true }
     BackHandler(enabled = sidePanel) { closePanel(back = true) }
@@ -281,7 +281,7 @@ fun MobileVodPlayerScreen(
                                     },
                                 )
                                 PlayPauseButton(
-                                    paused = playback.status == PlaybackStatus.PAUSED,
+                                    paused = playback.showsPaused,
                                     failed = failed,
                                     onPlayPause = {
                                         viewModel.togglePlayPause()

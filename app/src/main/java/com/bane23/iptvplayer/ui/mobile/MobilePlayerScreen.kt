@@ -193,7 +193,7 @@ fun MobilePlayerScreen(
     )
     ImmersiveMode()
     PlayerOrientation()
-    PlayerPictureInPicture(playback.status, viewModel::togglePlayPause)
+    PlayerPictureInPicture(playback, viewModel::togglePlayPause)
 
     // Kontrole se same sklanjaju posle nekoliko sekundi gledanja.
     LaunchedEffect(controlsVisible, panel, playback.status, sliderTouches) {
@@ -485,7 +485,7 @@ private fun LiveControls(
                 leading = {
                     PlayerIconButton(AppIcons.Previous, stringResource(R.string.player_previous), onPrevious)
                     PlayPauseButton(
-                        paused = playback.status == PlaybackStatus.PAUSED,
+                        paused = playback.showsPaused,
                         failed = failed,
                         onPlayPause = onPlayPause,
                         onRetry = onRetry,
@@ -702,14 +702,17 @@ internal fun rememberEnterPictureInPicture(): (() -> Unit)? {
  * plejer u mali prozor dok se gleda (Android 12+), a u malom prozoru stoji dugme za pauzu i puštanje.
  */
 @Composable
-internal fun PlayerPictureInPicture(status: PlaybackStatus, onTogglePlayPause: () -> Unit) {
+internal fun PlayerPictureInPicture(playback: PlaybackState, onTogglePlayPause: () -> Unit) {
+    val status = playback.status
     val activity = LocalActivity.current
     if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val toggle by rememberUpdatedState(onTogglePlayPause)
     val autoEnter = status == PlaybackStatus.PLAYING
     // Dok se strim učitava ili ponovo povezuje, dugme i dalje nudi pauzu, kao i kontrole plejera.
-    val showPause = status == PlaybackStatus.PLAYING || status == PlaybackStatus.LOADING ||
-        status == PlaybackStatus.RETRYING
+    val showPause = !playback.showsPaused && (
+        status == PlaybackStatus.PLAYING || status == PlaybackStatus.LOADING ||
+            status == PlaybackStatus.RETRYING
+        )
 
     // Pri prelasku sa jednog plejera na drugi oba su kratko na ekranu; dugme pripada onom koji je poslednji otvoren.
     val owner = remember { Any() }
