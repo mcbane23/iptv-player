@@ -10,6 +10,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
@@ -299,6 +300,12 @@ class PlayerEngine(
     /** Titl iz fajla koji je sada uključen, ili null kad nije nijedan. */
     private var activeExternalId: String? = null
 
+    /** Titl iz samog sadržaja izabran u plejeru; vraća se i kad plejer pripremi sadržaj iznova. */
+    private var chosenText: TrackChoice? = null
+
+    /** Grupa za koju je izbor titla već vraćen, da se ne postavlja iznova pri svakoj promeni zapisa. */
+    private var restoredTextGroup: TrackGroup? = null
+
     /** Za koliko je korisnik pomerio titl iz fajla (pozitivno = titl izlazi kasnije). */
     private var subtitleOffsetMs = 0L
 
@@ -501,6 +508,8 @@ class PlayerEngine(
                 .clearOverridesOfType(C.TRACK_TYPE_TEXT)
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                 .build()
+            chosenText = null
+            restoredTextGroup = null
         }
         if (source != this.source) {
             frameRateMeter.reset()
@@ -640,15 +649,20 @@ class PlayerEngine(
     fun selectText(option: TrackOption?) {
         when {
             option == null -> {
+                chosenText = null
                 showExternal(null)
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                     .build()
             }
 
-            option.groupIndex == EXTERNAL_GROUP -> showExternal(externalSubtitles.getOrNull(option.trackIndex))
+            option.groupIndex == EXTERNAL_GROUP -> {
+                chosenText = null
+                showExternal(externalSubtitles.getOrNull(option.trackIndex))
+            }
 
             else -> {
+                chosenText = TrackChoice.of(option)
                 showExternal(null)
                 selectTrack(C.TRACK_TYPE_TEXT, option)
             }
@@ -1008,6 +1022,25 @@ class PlayerEngine(
         _state.update {
             it.copy(audioTracks = audio, textTracks = text, textEnabled = text.any { t -> t.selected })
         }
+        restoreChosenText(tracks, text)
+    }
+
+    /**
+     * Posle nove pripreme plejer ne prepoznaje raniji izbor titla (grupe zapisa su nove), pa bi se
+     * vratio na jezik iz podešavanja. Ovde se izabrani titl ponovo uključuje, bez nove pripreme.
+     */
+    private fun restoreChosenText(tracks: Tracks, text: List<TrackOption>) {
+        val choice = chosenText ?: return
+        if (activeExternalId != null) return
+        if (C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes) return
+        val match = choice.find(text) ?: return
+        if (match.selected) return
+        val group = tracks.groups.getOrNull(match.groupIndex)?.mediaTrackGroup ?: return
+        if (group === restoredTextGroup) return
+        restoredTextGroup = group
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group, match.trackIndex))
+            .build()
     }
 
     /** Server je na zahtev za deo fajla poslao ceo fajl ili ga odbio. */
