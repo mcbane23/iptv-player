@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.di
 
 import android.content.Context
+import com.bane23.iptvplayer.ui.common.FirstRun
 import androidx.room.Room
 import com.bane23.iptvplayer.BuildConfig
 import com.bane23.iptvplayer.data.crypto.KeystorePasswordCipher
@@ -33,7 +34,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, "iptv.db")
+        Room.databaseBuilder(context, AppDatabase::class.java, FirstRun.DATABASE_NAME)
             // Od verzije 5 svaka promena šeme ide sa migracijom, da liste i favoriti prežive nadogradnju.
             .addMigrations(*Migrations.ALL)
             // Samo baze iz ranog razvoja (verzije 1 do 4) i vraćanje na stariju verziju prave bazu iznova.

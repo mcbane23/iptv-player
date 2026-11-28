@@ -118,9 +118,9 @@ class MainActivity : ComponentActivity() {
         // I položaj ekrana, da se aplikacija ne otvori uspravno pa tek onda okrene.
         val savedPosition = if (isTv) null else runBlocking { settingsStore.screenPosition.first() }
         if (!isTv) requestedOrientation = ScreenPosition.fromName(savedPosition).request
-        // Napomena o sadržaju: nova instalacija je prihvata jednom, a ranije instalirana se ne pita.
+        // Napomena o sadržaju: nova instalacija (ili posle brisanja podataka) je prihvata jednom; ranije korišćena se ne pita.
         val savedDisclaimer = runBlocking {
-            settingsStore.disclaimerAccepted.first() ?: installedBefore(this@MainActivity).also {
+            settingsStore.disclaimerAccepted.first() ?: installedBefore().also {
                 settingsStore.setDisclaimerAccepted(it)
             }
         }

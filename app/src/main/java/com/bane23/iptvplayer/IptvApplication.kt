@@ -12,6 +12,7 @@ import com.bane23.iptvplayer.data.recording.RecordingRepository
 import com.bane23.iptvplayer.data.reminder.ReminderRepository
 import com.bane23.iptvplayer.data.watchnext.WatchNextSync
 import com.bane23.iptvplayer.ui.common.DeviceType
+import com.bane23.iptvplayer.ui.common.FirstRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +68,8 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
 
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
+        // Pre svega ostalog, dok baza sigurno još nije otvorena: da li aplikacija ima ikakve podatke.
+        FirstRun.hadData = getDatabasePath(FirstRun.DATABASE_NAME).exists()
         super.onCreate()
         // Compose inače posle svake promene na ekranu prolazi kroz celo stablo elemenata i šalje ga
         // sistemskoj usluzi „content capture” (kad je uređaj ima). Na TV-u je to bio veliki deo cene

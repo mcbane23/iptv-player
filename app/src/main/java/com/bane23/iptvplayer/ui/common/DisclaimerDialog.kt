@@ -1,6 +1,5 @@
 package com.bane23.iptvplayer.ui.common
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.bane23.iptvplayer.R
@@ -22,12 +21,19 @@ fun DisclaimerDialog(onAccept: () -> Unit, onClose: () -> Unit) {
     )
 }
 
+/** Stanje podataka zabeleženo pri pokretanju procesa, pre nego što se baza otvori. */
+object FirstRun {
+    /** Ime fajla baze; isto koristi i Room u AppModule. */
+    const val DATABASE_NAME = "iptv.db"
+
+    /** Baza je već postojala: aplikacija je ranije korišćena na ovom uređaju i podaci nisu obrisani. */
+    @Volatile
+    var hadData: Boolean = true
+}
+
 /**
- * Da li je aplikacija bila instalirana i pre ove verzije. Takvi korisnici napomenu ne dobijaju u
- * dijalogu (vide je u O aplikaciji); dijalog je samo za nove instalacije, kod kojih je vreme
- * instalacije isto kao vreme poslednjeg ažuriranja.
+ * Da li je aplikacija već korišćena na ovom uređaju. Takvi korisnici napomenu ne dobijaju u dijalogu
+ * (vide je u O aplikaciji); dijalog dobija nova instalacija, kao i aplikacija čiji su podaci obrisani,
+ * jer tada baza još ne postoji.
  */
-fun installedBefore(context: Context): Boolean = runCatching {
-    val info = context.packageManager.getPackageInfo(context.packageName, 0)
-    info.firstInstallTime != info.lastUpdateTime
-}.getOrDefault(false)
+fun installedBefore(): Boolean = FirstRun.hadData
