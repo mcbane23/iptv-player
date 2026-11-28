@@ -10,6 +10,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
@@ -73,6 +74,9 @@ data class TrackOption(
     /** Jezik zapisa (npr. "sr"), ako ga strim navodi. */
     val language: String? = null,
 )
+
+/** Oznaka grupe za titlove iz fajla u [TrackOption]; redni broj zapisa je mesto u spisku titlova. */
+const val EXTERNAL_TRACK_GROUP = -1
 
 /** Titl iz fajla na uređaju (preuzet sa interneta), koji se dodaje uz strim. Format je SubRip (.srt). */
 data class ExternalSubtitle(
@@ -306,6 +310,12 @@ class PlayerEngine(
     /** Titl iz fajla koji je sada uključen, ili null kad nije nijedan. */
     private var activeExternalId: String? = null
 
+    /** Titl iz samog sadržaja izabran u plejeru; vraća se i kad plejer pripremi sadržaj iznova. */
+    private var chosenText: TrackChoice? = null
+
+    /** Grupa za koju je izbor titla već vraćen, da se ne postavlja iznova pri svakoj promeni zapisa. */
+    private var restoredTextGroup: TrackGroup? = null
+
     /** Za koliko je korisnik pomerio titl iz fajla (pozitivno = titl izlazi kasnije). */
     private var subtitleOffsetMs = 0L
 
@@ -494,7 +504,12 @@ class PlayerEngine(
      * Pušta strim. Kad je zadato [startPositionMs], sadržaj je film ili epizoda: kreće od te
      * pozicije, a posle prekida se nastavlja tamo gde je stao.
      */
-    fun play(source: StreamSource, startPositionMs: Long? = null, subtitles: List<ExternalSubtitle>? = null) {
+    fun play(
+        source: StreamSource,
+        startPositionMs: Long? = null,
+        subtitles: List<ExternalSubtitle>? = null,
+        textChoice: SubtitleChoice? = null,
+    ) {
         retryJob?.cancel()
         stallJob?.cancel()
         stallStep = 0
@@ -506,8 +521,11 @@ class PlayerEngine(
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
                 .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                // Titl zapamćen za ovaj film ili seriju: isključen ostaje isključen, a izabrani se traži među zapisima.
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, textChoice?.off == true)
                 .build()
+            chosenText = textChoice?.track
+            restoredTextGroup = null
         }
         if (source != this.source) {
             frameRateMeter.reset()
@@ -648,15 +666,20 @@ class PlayerEngine(
     fun selectText(option: TrackOption?) {
         when {
             option == null -> {
+                chosenText = null
                 showExternal(null)
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                     .build()
             }
 
-            option.groupIndex == EXTERNAL_GROUP -> showExternal(externalSubtitles.getOrNull(option.trackIndex))
+            option.groupIndex == EXTERNAL_GROUP -> {
+                chosenText = null
+                showExternal(externalSubtitles.getOrNull(option.trackIndex))
+            }
 
             else -> {
+                chosenText = TrackChoice.of(option, _state.value.textTracks)
                 showExternal(null)
                 selectTrack(C.TRACK_TYPE_TEXT, option)
             }
@@ -1024,6 +1047,25 @@ class PlayerEngine(
         _state.update {
             it.copy(audioTracks = audio, textTracks = text, textEnabled = text.any { t -> t.selected })
         }
+        restoreChosenText(tracks, text)
+    }
+
+    /**
+     * Posle nove pripreme plejer ne prepoznaje raniji izbor titla (grupe zapisa su nove), pa bi se
+     * vratio na jezik iz podešavanja. Ovde se izabrani titl ponovo uključuje, bez nove pripreme.
+     */
+    private fun restoreChosenText(tracks: Tracks, text: List<TrackOption>) {
+        val choice = chosenText ?: return
+        if (activeExternalId != null) return
+        if (C.TRACK_TYPE_TEXT in player.trackSelectionParameters.disabledTrackTypes) return
+        val match = choice.find(text) ?: return
+        if (match.selected) return
+        val group = tracks.groups.getOrNull(match.groupIndex)?.mediaTrackGroup ?: return
+        if (group === restoredTextGroup) return
+        restoredTextGroup = group
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group, match.trackIndex))
+            .build()
     }
 
     /** Server je na zahtev za deo fajla poslao ceo fajl ili ga odbio. */
@@ -1137,8 +1179,7 @@ class PlayerEngine(
         const val RESUME_SLACK_MS = 5_000L
         const val MAX_CAUSE_DEPTH = 8
 
-        /** Oznaka grupe za titlove iz fajla u [TrackOption]; redni broj zapisa je mesto u spisku titlova. */
-        const val EXTERNAL_GROUP = -1
+        const val EXTERNAL_GROUP = EXTERNAL_TRACK_GROUP
 
         /** Koliko često se proverava koji red titla iz fajla treba prikazati. */
         const val SUBTITLE_TICK_MS = 100L

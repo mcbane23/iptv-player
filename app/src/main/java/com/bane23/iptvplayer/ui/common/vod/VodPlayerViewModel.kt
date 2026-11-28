@@ -15,6 +15,7 @@ import com.bane23.iptvplayer.data.recording.RecordingRepository
 import com.bane23.iptvplayer.data.repo.ArchiveRepository
 import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.data.subtitles.OpenSubtitlesRepository
+import com.bane23.iptvplayer.data.subtitles.SubtitleChoices
 import com.bane23.iptvplayer.data.subtitles.SubtitleException
 import com.bane23.iptvplayer.data.subtitles.SubtitleFailure
 import com.bane23.iptvplayer.data.subtitles.SubtitleQuery
@@ -24,11 +25,13 @@ import com.bane23.iptvplayer.data.xtream.Episode
 import com.bane23.iptvplayer.data.xtream.SeriesDetails
 import com.bane23.iptvplayer.domain.StreamSource
 import com.bane23.iptvplayer.player.DecoderMode
+import com.bane23.iptvplayer.player.EXTERNAL_TRACK_GROUP
 import com.bane23.iptvplayer.player.ExternalSubtitle
 import com.bane23.iptvplayer.player.PlaybackState
 import com.bane23.iptvplayer.player.PlaybackStatus
 import com.bane23.iptvplayer.player.NextEpisode
 import com.bane23.iptvplayer.player.PlayerEngine
+import com.bane23.iptvplayer.player.SubtitleChoice
 import com.bane23.iptvplayer.player.TrackOption
 import com.bane23.iptvplayer.ui.common.player.AspectMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -170,6 +173,7 @@ class VodPlayerViewModel @Inject constructor(
     private val recordings: RecordingRepository,
     private val downloads: DownloadRepository,
     private val subtitles: OpenSubtitlesRepository,
+    private val subtitleChoices: SubtitleChoices,
     private val sleepTimer: com.bane23.iptvplayer.player.SleepTimer,
     private val trakt: TraktRepository,
 ) : ViewModel() {
@@ -567,7 +571,17 @@ class VodPlayerViewModel @Inject constructor(
     fun selectAudio(option: TrackOption) = engine.selectAudio(option)
 
     fun selectText(option: TrackOption?) {
+        // Spisak se čita pre izbora, dok još odgovara onome što je gledalac video u meniju.
+        val options = playback.value.textTracks
         engine.selectText(option)
+        rememberSubtitle(
+            when {
+                option == null -> SubtitleChoice.OFF
+                // Titl sa interneta za sledeću epizodu ne postoji, pa se pamti samo njegov jezik.
+                option.groupIndex == EXTERNAL_TRACK_GROUP -> SubtitleChoice(language = option.language)
+                else -> SubtitleChoice.of(option, options)
+            },
+        )
         // Isključeni titlovi ili drugi zapis: zapamćeni titl sa interneta se više ne uključuje sam.
         val savedName = savedSubtitleName
         val current = item
@@ -575,6 +589,12 @@ class VodPlayerViewModel @Inject constructor(
             savedSubtitleName = null
             viewModelScope.launch { subtitles.forget(current.id, episode = current.seriesId != null) }
         }
+    }
+
+    /** Izbor titla važi i sledeći put za ovaj film, a za seriju i za sve njene epizode. */
+    private fun rememberSubtitle(choice: SubtitleChoice) {
+        val current = item ?: return
+        viewModelScope.launch { subtitleChoices.remember(current.id, current.seriesId, choice) }
     }
 
     /** Traži titlove za film ili epizodu koja se gleda. Svako otvaranje spiska traži iznova. */
@@ -622,6 +642,7 @@ class VodPlayerViewModel @Inject constructor(
                 savedSubtitleName = result.name
                 _ui.update { it.copy(subtitleOffsetMs = 0) }
                 item?.let { subtitles.remember(it.id, episode = it.seriesId != null, result = result) }
+                rememberSubtitle(SubtitleChoice(language = result.language.ifEmpty { null }))
                 _online.update { it.copy(downloadingId = null, appliedId = result.fileId, remaining = downloaded.remaining) }
             } catch (e: SubtitleException) {
                 _online.update { it.copy(downloadingId = null, failure = e.failure) }
@@ -708,6 +729,7 @@ class VodPlayerViewModel @Inject constructor(
             val saved = item?.let { subtitles.saved(it.id, episode = it.seriesId != null) }
             savedSubtitleName = saved?.first?.name
             _ui.update { it.copy(subtitleOffsetMs = if (saved != null) 0L else null) }
+            val choice = item?.let { subtitleChoices.saved(it.id, it.seriesId) }
             engine.play(
                 source,
                 startPositionMs = start ?: 0,
@@ -721,6 +743,7 @@ class VodPlayerViewModel @Inject constructor(
                         ),
                     )
                 } ?: emptyList(),
+                textChoice = choice,
             )
             if (exchange != null && !exchange.isCompleted) followLateRemote(exchange, start, savedPosition)
         } catch (e: CancellationException) {
