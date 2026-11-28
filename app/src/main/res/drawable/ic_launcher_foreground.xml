@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ikonica „Glowbox”: neonska kutija sa znakom za puštanje (predlog 7B).
+<!-- Ikonica „Glowbox”: brušeni znak za puštanje u tankom okviru (predlog 2 „Fasete”, krug 4).
      Crtež je umanjen oko središta da ceo stane u bezbednu zonu adaptivne ikonice (prečnik 66). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -11,77 +11,20 @@
         android:pivotY="54"
         android:scaleX="0.86"
         android:scaleY="0.86">
-        <!-- Kutija: narandžasta neonska cev (sjaj = slojevi sve šire i providnije linije). -->
-        <path
-            android:strokeColor="#0FFF9E3D"
-            android:strokeWidth="18"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#1AFF9E3D"
-            android:strokeWidth="14"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#29FF9E3D"
-            android:strokeWidth="10.5"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#3DFF9E3D"
-            android:strokeWidth="7.5"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#59FF9E3D"
-            android:strokeWidth="5"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#FFFF9E3D"
-            android:strokeWidth="3.2"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <path
-            android:strokeColor="#E6FFFFFF"
-            android:strokeWidth="1.2"
-            android:strokeLineJoin="round"
-            android:pathData="M40,33H68A11,11 0,0 1,79 44V64A11,11 0,0 1,68 75H40A11,11 0,0 1,29 64V44A11,11 0,0 1,40 33Z" />
-        <!-- Znak za puštanje: ledeno plava neonska cev. -->
-        <path
-            android:strokeColor="#0F6FD0FF"
-            android:strokeWidth="15.7"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
-        <path
-            android:strokeColor="#1A6FD0FF"
-            android:strokeWidth="12.2"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
-        <path
-            android:strokeColor="#296FD0FF"
-            android:strokeWidth="9.2"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
-        <path
-            android:strokeColor="#3D6FD0FF"
-            android:strokeWidth="6.6"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
-        <path
-            android:strokeColor="#596FD0FF"
-            android:strokeWidth="4.4"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
+        <!-- Tanak oštar okvir, ledeno plav. -->
         <path
             android:strokeColor="#FF6FD0FF"
-            android:strokeWidth="2.8"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
+            android:strokeWidth="2.4"
+            android:pathData="M35,31H73A8,8 0,0 1,81 39V69A8,8 0,0 1,73 77H35A8,8 0,0 1,27 69V39A8,8 0,0 1,35 31Z" />
+        <!-- Znak za puštanje brušen kao dragulj: podloga pa tri ravna lica u tri tona narandžaste. -->
         <path
-            android:strokeColor="#E6FFFFFF"
-            android:strokeWidth="1.1"
-            android:strokeLineJoin="round"
-            android:pathData="M49,45L63,54L49,63Z" />
+            android:fillColor="#FFFF9E3D"
+            android:pathData="M44,39L70,54L44,69Z" />
+        <path
+            android:fillColor="#FFFFC26B"
+            android:pathData="M44,39L70,54L52.7,54Z" />
+        <path
+            android:fillColor="#FFF07A22"
+            android:pathData="M70,54L44,69L52.7,54Z" />
     </group>
 </vector>
