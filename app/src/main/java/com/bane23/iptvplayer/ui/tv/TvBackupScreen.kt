@@ -22,12 +22,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -52,13 +54,32 @@ import java.util.Date
  * Izvoz svih lista i podešavanja u fajl i uvoz iz njega, na TV-u. Fajl ide u Downloads/Glowbox, a
  * uvoz nudi fajlove nađene u tom folderu i pregledač za fajl iz bilo kog drugog foldera ili sa USB-a. Koraci (lozinka, izbor između dopune i zamene, potvrda
  * zamene) se smenjuju na istom ekranu; Nazad vraća korak unazad.
+ *
+ * Sa [importOnly] (dugme „Vrati iz fajla” na praznom početnom ekranu) izvoza nema: odmah se vidi
+ * izbor fajla, a posle uspešnog uvoza ekran se zatvara pozivom [onClose].
  */
 @Composable
-fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
+fun TvBackupScreen(importOnly: Boolean = false, onClose: () -> Unit = {}, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     BackupEffects(viewModel, state, importState)
+    // Ishod ranijeg uvoza ne zatvara ekran: čeka se uvoz pokrenut ovde.
+    var importStarted by rememberSaveable { mutableStateOf(false) }
+    if (importOnly) {
+        // Ishod nekog ranijeg uvoza se ovde ne prikazuje.
+        LaunchedEffect(Unit) { if (!importStarted) viewModel.clearImportResult() }
+        LaunchedEffect(importState) {
+            val done = importState as? BackupImportState.Done ?: return@LaunchedEffect
+            if (!importStarted) return@LaunchedEffect
+            AppMessages.show(
+                resources.getString(R.string.backup_import_done, done.result.added, done.result.existing, done.result.failed),
+                long = true,
+            )
+            onClose()
+        }
+    }
 
     var askExportPassword by remember { mutableStateOf(false) }
     var exportPassword by remember { mutableStateOf("") }
@@ -119,10 +140,20 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
         val rowWidth = Modifier.fillMaxWidth(0.6f)
         when (step) {
             Step.MAIN -> {
-                Title(stringResource(R.string.backup_title))
-                Note(stringResource(R.string.backup_intro))
+                // Bez dela za izvoz fokus ide na prvi red dela za uvoz.
+                var focusPending = importOnly
+                val firstImportRow: Modifier.() -> Modifier = {
+                    if (focusPending) {
+                        focusPending = false
+                        focusRequester(firstFocus)
+                    } else {
+                        this
+                    }
+                }
+                Title(stringResource(if (importOnly) R.string.backup_restore_from_file else R.string.backup_title))
+                if (!importOnly) Note(stringResource(R.string.backup_intro))
                 Note(stringResource(R.string.backup_tv_folder))
-                TvTextRow(
+                if (!importOnly) TvTextRow(
                     text = stringResource(R.string.backup_export),
                     onClick = {
                         if (busy) return@TvTextRow
@@ -142,8 +173,10 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                     icon = AppIcons.Download,
                     modifier = rowWidth.focusRequester(firstFocus),
                 )
-                Note(stringResource(R.string.backup_export_summary))
-                state.exportedTo?.let { Note(stringResource(R.string.backup_exported_to, it)) }
+                if (!importOnly) {
+                    Note(stringResource(R.string.backup_export_summary))
+                    state.exportedTo?.let { Note(stringResource(R.string.backup_exported_to, it)) }
+                }
                 val status = importState.text() ?: stringResource(R.string.backup_working).takeIf { state.working }
                 if (status != null) {
                     Text(
@@ -152,7 +185,7 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                         color = if (importState is BackupImportState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     )
                 }
-                Heading(stringResource(R.string.backup_import))
+                if (!importOnly) Heading(stringResource(R.string.backup_import))
                 Note(stringResource(R.string.backup_import_summary))
                 if (!state.canReadForeign) {
                     TvTextRow(
@@ -169,7 +202,7 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                             }
                         },
                         icon = AppIcons.Lock,
-                        modifier = rowWidth,
+                        modifier = rowWidth.firstImportRow(),
                     )
                     Note(stringResource(R.string.backup_tv_allow_files_summary))
                 }
@@ -184,14 +217,14 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                                 viewModel.open(file.path)
                             }
                         },
-                        modifier = rowWidth,
+                        modifier = rowWidth.firstImportRow(),
                     )
                 }
                 TvTextRow(
                     text = stringResource(R.string.backup_tv_refresh),
                     onClick = viewModel::refreshFiles,
                     icon = AppIcons.Refresh,
-                    modifier = rowWidth,
+                    modifier = rowWidth.firstImportRow(),
                 )
                 if (state.canReadForeign) {
                     TvTextRow(
@@ -299,6 +332,7 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                     text = stringResource(R.string.backup_mode_merge),
                     onClick = {
                         importPassword = ""
+                        importStarted = true
                         viewModel.startImport(replace = false)
                     },
                     modifier = rowWidth.focusRequester(firstFocus),
@@ -319,6 +353,7 @@ fun TvBackupScreen(viewModel: BackupViewModel = hiltViewModel()) {
                     onClick = {
                         confirmReplace = false
                         importPassword = ""
+                        importStarted = true
                         viewModel.startImport(replace = true)
                     },
                     icon = AppIcons.Warning,

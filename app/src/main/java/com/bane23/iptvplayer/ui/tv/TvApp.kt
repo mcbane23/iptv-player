@@ -38,6 +38,7 @@ import com.bane23.iptvplayer.ui.common.navigation.EditPlaylist
 import com.bane23.iptvplayer.ui.common.navigation.ParentalControl
 import com.bane23.iptvplayer.ui.common.navigation.OpenSubtitlesAccount
 import com.bane23.iptvplayer.ui.common.navigation.BackupRestore
+import com.bane23.iptvplayer.ui.common.navigation.RestoreFromFile
 import com.bane23.iptvplayer.ui.common.navigation.TraktAccount
 import com.bane23.iptvplayer.ui.common.navigation.ChannelArchive
 import com.bane23.iptvplayer.ui.common.navigation.Guide
@@ -146,6 +147,7 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
                     onRecordings = { backStack.push(Recordings) },
                     onRemoteButtons = { backStack.push(RemoteButtons) },
                     onBackup = { backStack.push(BackupRestore) },
+                    onRestore = { backStack.push(RestoreFromFile) },
                     onMultiView = { backStack.push(MultiView) },
                 )
             }
@@ -276,6 +278,12 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
             entry<OpenSubtitlesAccount> { TvOpenSubtitlesScreen() }
             entry<RemoteButtons> { TvRemoteButtonsScreen() }
             entry<BackupRestore> { TvBackupScreen() }
+            entry<RestoreFromFile> {
+                TvBackupScreen(
+                    importOnly = true,
+                    onClose = { if (backStack.lastOrNull() is RestoreFromFile) backStack.removeLastOrNull() },
+                )
+            }
             entry<Recordings> {
                 TvRecordingsScreen(onPlay = { id -> backStack.push(PlayRecording(id)) })
             }
