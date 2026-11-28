@@ -19,12 +19,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,12 +45,16 @@ import com.bane23.iptvplayer.ui.common.backup.text
 /**
  * Izvoz svih lista i podešavanja u fajl i uvoz iz njega, na telefonu. Mesto i fajl se biraju
  * sistemskim biračem; pre izvoza se nudi lozinka, a pre uvoza izbor između dopune i zamene.
+ *
+ * Sa [importOnly] (dugme „Vrati iz fajla” na praznom početnom ekranu) izvoza nema: izbor fajla se
+ * otvara odmah, odustajanje vraća nazad, a posle uspešnog uvoza ekran se zatvara.
  */
 @Composable
-fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltViewModel()) {
+fun MobileBackupScreen(onBack: () -> Unit, importOnly: Boolean = false, viewModel: BackupViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     BackupEffects(viewModel, state, importState)
 
     // Lozinka se ne čuva u sačuvanom stanju ekrana.
@@ -60,9 +67,44 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
         viewModel.exportTo(uri)
     }
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.open(uri)
+        if (uri != null) viewModel.open(uri) else if (importOnly) onBack()
+    }
+    val pickFile: () -> Unit = {
+        viewModel.clearImportResult()
+        try {
+            // Fajl upravnici ne prijavljuju svi istu vrstu za .json, pa se nude svi fajlovi.
+            openFile.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            AppMessages.show(context, R.string.backup_file_unreadable)
+        }
     }
     val busy = state.working || importState is BackupImportState.Running
+    // Izbor fajla se otvara samo jednom, ne i posle okretanja telefona ili povratka u aplikaciju.
+    var pickerShown by rememberSaveable { mutableStateOf(false) }
+    // Ishod ranijeg uvoza ne zatvara ekran: čeka se uvoz pokrenut ovde.
+    var importStarted by rememberSaveable { mutableStateOf(false) }
+    if (importOnly) {
+        LaunchedEffect(Unit) {
+            if (!pickerShown) {
+                pickerShown = true
+                pickFile()
+            }
+        }
+        LaunchedEffect(importState) {
+            val done = importState as? BackupImportState.Done ?: return@LaunchedEffect
+            if (!importStarted) return@LaunchedEffect
+            AppMessages.show(
+                resources.getString(R.string.backup_import_done, done.result.added, done.result.existing, done.result.failed),
+                long = true,
+            )
+            onBack()
+        }
+    }
+    // Odustajanje od lozinke ili izbora načina uvoza: bez dela za izvoz na ovom ekranu nema šta da se radi.
+    val cancelPending: () -> Unit = {
+        viewModel.cancelPending()
+        if (importOnly) onBack()
+    }
 
     AppScaffold { padding ->
         Column(
@@ -71,27 +113,24 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionTopBar(title = stringResource(R.string.backup_title), onBack = onBack)
+            SectionTopBar(
+                title = stringResource(if (importOnly) R.string.backup_restore_from_file else R.string.backup_title),
+                onBack = onBack,
+            )
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(text = stringResource(R.string.backup_intro), style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = { askExportPassword = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.backup_export))
+                if (!importOnly) {
+                    Text(text = stringResource(R.string.backup_intro), style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { askExportPassword = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.backup_export))
+                    }
+                    Text(
+                        text = stringResource(R.string.backup_export_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-                Text(
-                    text = stringResource(R.string.backup_export_summary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 OutlinedButton(
-                    onClick = {
-                        viewModel.clearImportResult()
-                        try {
-                            // Fajl upravnici ne prijavljuju svi istu vrstu za .json, pa se nude svi fajlovi.
-                            openFile.launch(arrayOf("*/*"))
-                        } catch (_: ActivityNotFoundException) {
-                            AppMessages.show(context, R.string.backup_file_unreadable)
-                        }
-                    },
+                    onClick = pickFile,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -152,7 +191,7 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
     if (state.needsPassword) {
         val cancel = {
             importPassword = ""
-            viewModel.cancelPending()
+            cancelPending()
         }
         AlertDialog(
             onDismissRequest = cancel,
@@ -179,7 +218,7 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
         val cancel = {
             importPassword = ""
             confirmReplace = false
-            viewModel.cancelPending()
+            cancelPending()
         }
         if (confirmReplace) {
             AlertDialog(
@@ -190,6 +229,7 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
                     TextButton(onClick = {
                         confirmReplace = false
                         importPassword = ""
+                        importStarted = true
                         viewModel.startImport(replace = true)
                     }) { Text(stringResource(R.string.backup_replace_confirm)) }
                 },
@@ -208,6 +248,7 @@ fun MobileBackupScreen(onBack: () -> Unit, viewModel: BackupViewModel = hiltView
                         Button(
                             onClick = {
                                 importPassword = ""
+                                importStarted = true
                                 viewModel.startImport(replace = false)
                             },
                             modifier = Modifier.fillMaxWidth(),
