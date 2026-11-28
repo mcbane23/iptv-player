@@ -36,7 +36,7 @@ class TrackChoiceTest {
     @Test
     fun `nothing matches when the language is missing`() {
         assertNull(TrackChoice(2, 0, "de", "de").find(tracks))
-        assertNull(TrackChoice(2, 0, null, "1").find(listOf(option(PlayerEngine.EXTERNAL_GROUP, 0, "1", null))))
+        assertNull(TrackChoice(2, 0, null, "1").find(listOf(option(EXTERNAL_TRACK_GROUP, 0, "1", null))))
     }
 
     @Test

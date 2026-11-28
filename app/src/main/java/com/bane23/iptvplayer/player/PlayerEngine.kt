@@ -75,6 +75,9 @@ data class TrackOption(
     val language: String? = null,
 )
 
+/** Oznaka grupe za titlove iz fajla u [TrackOption]; redni broj zapisa je mesto u spisku titlova. */
+const val EXTERNAL_TRACK_GROUP = -1
+
 /** Titl iz fajla na uređaju (preuzet sa interneta), koji se dodaje uz strim. Format je SubRip (.srt). */
 data class ExternalSubtitle(
     /** Jedinstvena oznaka, po kojoj se titl prepoznaje među zapisima. */
@@ -1160,8 +1163,7 @@ class PlayerEngine(
         const val RESUME_SLACK_MS = 5_000L
         const val MAX_CAUSE_DEPTH = 8
 
-        /** Oznaka grupe za titlove iz fajla u [TrackOption]; redni broj zapisa je mesto u spisku titlova. */
-        const val EXTERNAL_GROUP = -1
+        const val EXTERNAL_GROUP = EXTERNAL_TRACK_GROUP
 
         /** Koliko često se proverava koji red titla iz fajla treba prikazati. */
         const val SUBTITLE_TICK_MS = 100L

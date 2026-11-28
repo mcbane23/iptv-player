@@ -15,7 +15,7 @@ data class TrackChoice(
 ) {
     /** Zapis iz [options] koji odgovara ovom izboru, ili null kad takvog nema. */
     fun find(options: List<TrackOption>): TrackOption? {
-        val candidates = options.filter { it.groupIndex != PlayerEngine.EXTERNAL_GROUP }
+        val candidates = options.filter { it.groupIndex != EXTERNAL_TRACK_GROUP }
         // Isti zapis na istom mestu je najsigurniji; inače isti naziv i jezik, pa isti jezik.
         return candidates.firstOrNull { groupIndex != ANY_GROUP && it.groupIndex == groupIndex && it.trackIndex == trackIndex && same(it) }
             ?: candidates.firstOrNull(::same)

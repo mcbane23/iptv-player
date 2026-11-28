@@ -25,6 +25,7 @@ import com.bane23.iptvplayer.data.xtream.Episode
 import com.bane23.iptvplayer.data.xtream.SeriesDetails
 import com.bane23.iptvplayer.domain.StreamSource
 import com.bane23.iptvplayer.player.DecoderMode
+import com.bane23.iptvplayer.player.EXTERNAL_TRACK_GROUP
 import com.bane23.iptvplayer.player.ExternalSubtitle
 import com.bane23.iptvplayer.player.PlaybackState
 import com.bane23.iptvplayer.player.PlaybackStatus
@@ -575,7 +576,7 @@ class VodPlayerViewModel @Inject constructor(
             when {
                 option == null -> SubtitleChoice.OFF
                 // Titl sa interneta za sledeću epizodu ne postoji, pa se pamti samo njegov jezik.
-                option.groupIndex == PlayerEngine.EXTERNAL_GROUP -> SubtitleChoice(language = option.language)
+                option.groupIndex == EXTERNAL_TRACK_GROUP -> SubtitleChoice(language = option.language)
                 else -> SubtitleChoice.of(option)
             },
         )
