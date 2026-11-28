@@ -934,5 +934,5 @@
     <string name="settings_disclaimer">Content notice</string>
     <string name="settings_author">Made by</string>
     <string name="settings_author_name" translatable="false">Branislav Panajotović</string>
-    <string name="settings_author_summary">Glowbox was made by Branislav Panajotović.</string>
+    <string name="settings_author_summary">Author of the Glowbox app</string>
 </resources>

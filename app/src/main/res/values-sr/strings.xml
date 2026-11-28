@@ -934,5 +934,5 @@
     <string name="disclaimer_close">Zatvori aplikaciju</string>
     <string name="settings_disclaimer">Napomena o sadržaju</string>
     <string name="settings_author">Napravio</string>
-    <string name="settings_author_summary">Glowbox je napravio Branislav Panajotović.</string>
+    <string name="settings_author_summary">Autor aplikacije Glowbox</string>
 </resources>
