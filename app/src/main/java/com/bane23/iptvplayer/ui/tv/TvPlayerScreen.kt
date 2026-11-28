@@ -613,7 +613,7 @@ private fun LiveControls(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val program = nowNext.now
-                val paused = playback.status == PlaybackStatus.PAUSED
+                val paused = playback.showsPaused
                 val failed = playback.status == PlaybackStatus.FAILED || ui.sourceMissing
                 PlayerTransportBar(
                     // Meniji se otvaraju iznad trake, pa se njeno mesto pamti.

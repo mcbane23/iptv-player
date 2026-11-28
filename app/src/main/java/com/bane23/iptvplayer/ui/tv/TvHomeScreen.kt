@@ -111,6 +111,7 @@ fun TvHomeScreen(
     onRecordings: () -> Unit,
     onRemoteButtons: () -> Unit,
     onBackup: () -> Unit,
+    onRestore: () -> Unit,
     onMultiView: () -> Unit,
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
@@ -246,7 +247,7 @@ fun TvHomeScreen(
                     TvTab.LIVE -> TvLiveTvScreen(
                         onPlay = onPlay,
                         onManagePlaylists = { tab = TvTab.PLAYLISTS },
-                        onRestore = onBackup,
+                        onRestore = onRestore,
                         onSearch = onSearch,
                         onUnlock = onUnlock,
                         onCategories = { onCategories(CategorySection.LIVE) },
@@ -294,7 +295,7 @@ fun TvHomeScreen(
                         onAdd = onAddPlaylist,
                         onAddFromPhone = onAddFromPhone,
                         onEdit = onEditPlaylist,
-                        onRestore = onBackup,
+                        onRestore = onRestore,
                     )
 
                     TvTab.SETTINGS -> TvSettingsScreen(

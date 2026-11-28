@@ -52,6 +52,7 @@ import com.bane23.iptvplayer.ui.common.navigation.Search
 import com.bane23.iptvplayer.ui.common.navigation.SendToTv
 import com.bane23.iptvplayer.ui.common.navigation.TransferToTv
 import com.bane23.iptvplayer.ui.common.navigation.BackupRestore
+import com.bane23.iptvplayer.ui.common.navigation.RestoreFromFile
 import com.bane23.iptvplayer.ui.common.navigation.SeriesDetails
 import com.bane23.iptvplayer.ui.common.navigation.VodSearch
 
@@ -119,6 +120,7 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
                     onTrakt = { backStack.push(TraktAccount) },
                     onTransfer = { backStack.push(TransferToTv) },
                     onBackup = { backStack.push(BackupRestore) },
+                    onRestore = { backStack.push(RestoreFromFile) },
                     onOpenSubtitles = { backStack.push(OpenSubtitlesAccount) },
                     onRecordings = { backStack.push(Recordings) },
                     onDownloads = { backStack.push(Downloads) },
@@ -254,6 +256,9 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
             entry<BackupRestore> {
                 MobileBackupScreen(onBack = { backStack.removeLastOrNull() })
             }
+            entry<RestoreFromFile> {
+                MobileBackupScreen(onBack = { backStack.removeLastOrNull() }, importOnly = true)
+            }
             entry<TransferToTv> {
                 MobileSendToTvScreen(target = null, onClose = { backStack.removeLastOrNull() })
             }
@@ -317,7 +322,7 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
                     onAdd = { backStack.push(EditPlaylist()) },
                     onEdit = { id -> backStack.push(EditPlaylist(id)) },
                     onBack = { backStack.removeLastOrNull() },
-                    onRestore = { backStack.push(BackupRestore) },
+                    onRestore = { backStack.push(RestoreFromFile) },
                 )
             }
             entry<EditPlaylist> { key ->

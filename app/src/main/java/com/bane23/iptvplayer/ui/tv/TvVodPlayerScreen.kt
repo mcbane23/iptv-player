@@ -378,7 +378,7 @@ fun TvVodPlayerScreen(
                             .padding(horizontal = 48.dp, vertical = 27.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        val paused = playback.status == PlaybackStatus.PAUSED
+                        val paused = playback.showsPaused
                         val scrub = ui.scrubMs
                         if (scrub != null) {
                             // Pregled dok se premotava: vreme na koje se stiže i pomak od početnog mesta.
