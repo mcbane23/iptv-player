@@ -38,4 +38,12 @@ class TrackChoiceTest {
         assertNull(TrackChoice(2, 0, "de", "de").find(tracks))
         assertNull(TrackChoice(2, 0, null, "1").find(listOf(option(PlayerEngine.EXTERNAL_GROUP, 0, "1", null))))
     }
+
+    @Test
+    fun `a choice from an earlier episode is found by name and then by language`() {
+        assertEquals(tracks[2], SubtitleChoice(language = "sr", label = "Forced · sr").track!!.find(tracks))
+        assertEquals(tracks[1], SubtitleChoice(language = "sr").track!!.find(tracks))
+        assertNull(SubtitleChoice.OFF.track)
+        assertNull(SubtitleChoice(language = null).track!!.find(tracks))
+    }
 }

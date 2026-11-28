@@ -494,7 +494,12 @@ class PlayerEngine(
      * Pušta strim. Kad je zadato [startPositionMs], sadržaj je film ili epizoda: kreće od te
      * pozicije, a posle prekida se nastavlja tamo gde je stao.
      */
-    fun play(source: StreamSource, startPositionMs: Long? = null, subtitles: List<ExternalSubtitle>? = null) {
+    fun play(
+        source: StreamSource,
+        startPositionMs: Long? = null,
+        subtitles: List<ExternalSubtitle>? = null,
+        textChoice: SubtitleChoice? = null,
+    ) {
         retryJob?.cancel()
         stallJob?.cancel()
         stallStep = 0
@@ -506,9 +511,10 @@ class PlayerEngine(
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
                 .clearOverridesOfType(C.TRACK_TYPE_TEXT)
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                // Titl zapamćen za ovaj film ili seriju: isključen ostaje isključen, a izabrani se traži među zapisima.
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, textChoice?.off == true)
                 .build()
-            chosenText = null
+            chosenText = textChoice?.track
             restoredTextGroup = null
         }
         if (source != this.source) {
