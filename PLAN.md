@@ -958,7 +958,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       ostaje otvoren da se odmah proba sledeća; Nazad ili levo ga zatvara.
 - [x] Napomena o sadržaju i autor (Bane, 28. 11. 2026; telefon i TV): nova instalacija pri prvom pokretanju
       jednom dobija napomenu da je Glowbox samo plejer bez ikakvog sadržaja, sa „Prihvatam” i „Zatvori
-      aplikaciju”; postojeći korisnici posle ažuriranja ne dobijaju dijalog. Napomena i „Napravio Branislav
+      aplikaciju” (isto i posle brisanja podataka aplikacije, jer baza tada ne postoji); postojeći korisnici
+      posle ažuriranja ne dobijaju dijalog. Napomena i „Napravio Branislav
       Panajotović” stalno stoje u Podešavanja → O aplikaciji
 
 ## 7. Testiranje
