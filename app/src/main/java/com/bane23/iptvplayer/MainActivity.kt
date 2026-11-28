@@ -18,6 +18,10 @@ import com.bane23.iptvplayer.ui.common.AppLocale
 import com.bane23.iptvplayer.ui.common.DeviceType
 import com.bane23.iptvplayer.ui.common.AppMessageHost
 import com.bane23.iptvplayer.ui.common.CrashReportPrompt
+import com.bane23.iptvplayer.ui.common.DisclaimerDialog
+import com.bane23.iptvplayer.ui.common.installedBefore
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.bane23.iptvplayer.ui.common.SemanticsWhenNeeded
 import com.bane23.iptvplayer.ui.common.UpdateDialog
 import com.bane23.iptvplayer.data.prefs.SettingsStore
@@ -114,6 +118,12 @@ class MainActivity : ComponentActivity() {
         // I položaj ekrana, da se aplikacija ne otvori uspravno pa tek onda okrene.
         val savedPosition = if (isTv) null else runBlocking { settingsStore.screenPosition.first() }
         if (!isTv) requestedOrientation = ScreenPosition.fromName(savedPosition).request
+        // Napomena o sadržaju: nova instalacija je prihvata jednom, a ranije instalirana se ne pita.
+        val savedDisclaimer = runBlocking {
+            settingsStore.disclaimerAccepted.first() ?: installedBefore(this@MainActivity).also {
+                settingsStore.setDisclaimerAccepted(it)
+            }
+        }
         setContent {
             val accent by settingsStore.accentColor.collectAsStateWithLifecycle(initialValue = savedAccent)
             val scale by settingsStore.uiScale.collectAsStateWithLifecycle(initialValue = savedScale)
@@ -140,8 +150,18 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        UpdateDialog()
-                        CrashReportPrompt()
+                        val disclaimerAccepted by settingsStore.disclaimerAccepted
+                            .collectAsStateWithLifecycle(initialValue = savedDisclaimer)
+                        val scope = rememberCoroutineScope()
+                        if (disclaimerAccepted == false) {
+                            DisclaimerDialog(
+                                onAccept = { scope.launch { settingsStore.setDisclaimerAccepted(true) } },
+                                onClose = { finishAffinity() },
+                            )
+                        } else {
+                            UpdateDialog()
+                            CrashReportPrompt()
+                        }
                         AppMessageHost()
                         // Zatamnjenje ide preko svega, i preko poruka, da ništa ne svetli u mraku.
                         if (isTv) {

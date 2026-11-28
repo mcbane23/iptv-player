@@ -336,6 +336,9 @@ fun TvSettingsScreen(
                     permissionScreenMissing = !Autostart.openPermissionScreen(context)
                 }
             },
+            // Samo za čitanje: ceo tekst je u objašnjenju desno.
+            TvItem(DISCLAIMER_ROW, stringResource(R.string.settings_disclaimer)) {},
+            TvItem(AUTHOR_ROW, stringResource(R.string.settings_author), stringResource(R.string.settings_author_name)) {},
         )
     }
 
@@ -605,6 +608,8 @@ private fun FocusedSummary(
         WATCH_NEXT_ROW -> stringResource(R.string.settings_watch_next_summary)
         UPDATE_CHANNEL_ROW -> stringResource(R.string.update_channel_summary)
         CRASH_REPORT_ROW -> stringResource(R.string.crash_report_summary_tv)
+        DISCLAIMER_ROW -> stringResource(R.string.disclaimer_text)
+        AUTHOR_ROW -> stringResource(R.string.settings_author_summary)
         HIDDEN_CHANNELS_ROW -> stringResource(R.string.hidden_channels_summary_tv)
         AUTOSTART_ROW -> stringResource(autostartSummary)
         REOPEN_ROW -> stringResource(reopenSummary)
@@ -661,6 +666,8 @@ private const val RULE_PLUS_ONE_ROW = -28
 private const val RULE_SAME_NAME_ROW = -29
 private const val CLASSIC_LOOK_ROW = -30
 private const val WEATHER_CITY_ROW = -31
+private const val DISCLAIMER_ROW = -32
+private const val AUTHOR_ROW = -33
 
 /** Oznaka reda prve grupe; grupa sa rednim brojem n ima oznaku GROUP_ROW - n. */
 private const val GROUP_ROW = -100

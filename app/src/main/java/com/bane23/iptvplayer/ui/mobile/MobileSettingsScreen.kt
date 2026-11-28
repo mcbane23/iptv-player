@@ -457,6 +457,19 @@ fun MobileSettingsScreen(
                                     value = crashReportValue(),
                                     onClick = { handOverCrashReport(context) },
                                 )
+                                // Samo za čitanje: napomena da aplikacija nema sadržaj i ko ju je napravio.
+                                SettingsValueRow(
+                                    title = stringResource(R.string.settings_disclaimer),
+                                    summary = stringResource(R.string.disclaimer_text),
+                                    value = "",
+                                    onClick = {},
+                                )
+                                SettingsValueRow(
+                                    title = stringResource(R.string.settings_author),
+                                    summary = stringResource(R.string.settings_author_summary),
+                                    value = stringResource(R.string.settings_author_name),
+                                    onClick = {},
+                                )
                             }
                         }
                     }
