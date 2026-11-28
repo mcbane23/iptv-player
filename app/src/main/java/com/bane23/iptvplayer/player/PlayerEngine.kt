@@ -671,7 +671,7 @@ class PlayerEngine(
             }
 
             else -> {
-                chosenText = TrackChoice.of(option)
+                chosenText = TrackChoice.of(option, _state.value.textTracks)
                 showExternal(null)
                 selectTrack(C.TRACK_TYPE_TEXT, option)
             }

@@ -46,4 +46,16 @@ class TrackChoiceTest {
         assertNull(SubtitleChoice.OFF.track)
         assertNull(SubtitleChoice(language = null).track!!.find(tracks))
     }
+
+    @Test
+    fun `the second of two tracks with the same name stays the second`() {
+        val twoEnglish = listOf(option(2, 0, "en", "en"), option(3, 0, "en", "en"))
+        val saved = SubtitleChoice.of(twoEnglish[1], twoEnglish)
+        assertEquals(1, saved.ordinal)
+        val nextTime = listOf(option(5, 0, "en", "en"), option(6, 0, "en", "en"))
+        assertEquals(nextTime[1], saved.track!!.find(nextTime))
+        assertEquals(nextTime[0], SubtitleChoice.of(twoEnglish[0], twoEnglish).track!!.find(nextTime))
+        // Sledeća epizoda ima samo jedan takav titl: uzima se on.
+        assertEquals(nextTime[0], saved.track!!.find(nextTime.take(1)))
+    }
 }

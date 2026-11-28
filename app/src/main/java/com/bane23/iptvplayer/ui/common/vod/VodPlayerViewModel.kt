@@ -571,13 +571,15 @@ class VodPlayerViewModel @Inject constructor(
     fun selectAudio(option: TrackOption) = engine.selectAudio(option)
 
     fun selectText(option: TrackOption?) {
+        // Spisak se čita pre izbora, dok još odgovara onome što je gledalac video u meniju.
+        val options = playback.value.textTracks
         engine.selectText(option)
         rememberSubtitle(
             when {
                 option == null -> SubtitleChoice.OFF
                 // Titl sa interneta za sledeću epizodu ne postoji, pa se pamti samo njegov jezik.
                 option.groupIndex == EXTERNAL_TRACK_GROUP -> SubtitleChoice(language = option.language)
-                else -> SubtitleChoice.of(option)
+                else -> SubtitleChoice.of(option, options)
             },
         )
         // Isključeni titlovi ili drugi zapis: zapamćeni titl sa interneta se više ne uključuje sam.
