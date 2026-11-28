@@ -108,6 +108,7 @@ fun MobileHomeScreen(
     onDownloads: () -> Unit,
     onTransfer: () -> Unit,
     onBackup: () -> Unit,
+    onRestore: () -> Unit,
     onMultiView: () -> Unit,
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
@@ -154,7 +155,7 @@ fun MobileHomeScreen(
                     MobileTab.LIVE -> MobileLiveTvScreen(
                         onPlay = onPlay,
                         onManagePlaylists = onPlaylists,
-                        onRestore = onBackup,
+                        onRestore = onRestore,
                         onSearch = onSearch,
                         onGuide = onGuide,
                         onMultiView = onMultiView,

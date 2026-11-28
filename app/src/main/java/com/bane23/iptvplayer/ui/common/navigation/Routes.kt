@@ -75,6 +75,10 @@ data object TransferToTv : NavKey
 @Serializable
 data object BackupRestore : NavKey
 
+/** Samo uvoz iz fajla, sa praznog početnog ekrana: izbor fajla se otvara odmah, bez dela za izvoz. */
+@Serializable
+data object RestoreFromFile : NavKey
+
 /** Arhiva kanala: spisak emisija koje su prošle i mogu da se pogledaju. */
 @Serializable
 data class ChannelArchive(val channelId: Long) : NavKey
