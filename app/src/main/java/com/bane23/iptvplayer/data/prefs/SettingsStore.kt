@@ -542,6 +542,16 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[ROTATE_HINT_SHOWN] = true }
     }
 
+    /**
+     * Napomena o sadržaju pri prvom pokretanju: null dok se ne odluči, false dok je nova instalacija
+     * ne prihvati, true kad je prihvaćena (ili je aplikacija već bila instalirana pre napomene).
+     */
+    val disclaimerAccepted: Flow<Boolean?> = dataStore.data.map { it[DISCLAIMER_ACCEPTED] }.distinctUntilChanged()
+
+    suspend fun setDisclaimerAccepted(accepted: Boolean) {
+        dataStore.edit { it[DISCLAIMER_ACCEPTED] = accepted }
+    }
+
     /** Uputstvo na TV-u kako se kanal dodaje u omiljene je već prikazano (prikazuje se samo prvi put). */
     val tvFavoriteHintShown: Flow<Boolean> =
         dataStore.data.map { it[TV_FAVORITE_HINT_SHOWN] ?: false }.distinctUntilChanged()
@@ -731,6 +741,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val HIDDEN_VOD_CATEGORIES = stringSetPreferencesKey("hidden_vod_categories")
         const val LIST_SEPARATOR = "\n"
         val TV_FAVORITE_HINT_SHOWN = booleanPreferencesKey("tv_favorite_hint_shown")
+        val DISCLAIMER_ACCEPTED = booleanPreferencesKey("disclaimer_accepted")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val UI_SCALE = stringPreferencesKey("ui_scale")
         val SCREENSAVER_MINUTES = intPreferencesKey("screensaver_minutes")

@@ -823,7 +823,7 @@
     <string name="settings_group_accounts_summary">Trakt, transfer to the TV and the device home screen</string>
     <string name="settings_group_picture">Picture and connection</string>
     <string name="settings_group_picture_summary">Buffer, decoder and refresh rate</string>
-    <string name="settings_group_about_summary">App version and updates</string>
+    <string name="settings_group_about_summary">App version, updates and author</string>
     <string name="crash_report_title">Error report</string>
     <string name="crash_report_summary">When the app closes unexpectedly, a record of the error stays here, without addresses and passwords. Tap to share it; nothing is ever sent on its own.</string>
     <string name="crash_report_summary_tv">When the app closes unexpectedly, a record of the error stays here, without addresses and passwords. OK saves it as a file in Downloads/Glowbox; nothing is ever sent on its own.</string>
@@ -927,4 +927,12 @@
     <string name="filter_empty">Nothing matches the filter.</string>
     <string name="filter_search">Search</string>
     <string name="filter_back">Back to the filter</string>
+    <string name="disclaimer_title">Before you start</string>
+    <string name="disclaimer_text">Glowbox is only a media player. It does not provide or include any TV channels, movies, series or other content. To use it, add your own playlist from your provider. You are responsible for having the right to access and watch that content.</string>
+    <string name="disclaimer_accept">I agree</string>
+    <string name="disclaimer_close">Close app</string>
+    <string name="settings_disclaimer">Content notice</string>
+    <string name="settings_author">Made by</string>
+    <string name="settings_author_name" translatable="false">Branislav Panajotović</string>
+    <string name="settings_author_summary">Glowbox was made by Branislav Panajotović.</string>
 </resources>
