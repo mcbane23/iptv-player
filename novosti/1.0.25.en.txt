@@ -1,0 +1,5 @@
+New, sharper app icon
+The player remembers the chosen subtitle for each movie and series
+After returning to the player, the paused state shows right away
+Restoring settings from a file opens the file picker right away
+About now shows a content notice and the author's name
