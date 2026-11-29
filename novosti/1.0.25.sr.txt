@@ -1,0 +1,5 @@
+Nova, oštrija ikona aplikacije
+Plejer pamti izabrani titl za svaki film i seriju
+Posle povratka u plejer pauza se vidi odmah
+Vraćanje podešavanja iz fajla odmah otvara izbor fajla
+U O aplikaciji su napomena o sadržaju i ime autora
