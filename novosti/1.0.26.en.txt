@@ -1,0 +1,5 @@
+Casting to the TV opens Glowbox even when it is closed (Chromecast built-in TVs)
+Casting from the phone opens the real TV player, with subtitles, audio and seeking
+The phone finds the TV even with mobile data or VPN on
+The Chromecast list refreshes after a network change, and Cancel stops connecting
+Stop on the phone closes the TV player right away

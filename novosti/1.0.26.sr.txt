@@ -1,0 +1,5 @@
+Slanje na TV otvara Glowbox i kad je ugašen (Chromecast ugrađen u TV)
+Slanje sa telefona otvara pravi plejer na TV-u, sa titlovima, zvukom i premotavanjem
+Telefon nalazi TV i kad su uključeni mobilni podaci ili VPN
+Chromecast spisak se osvežava posle promene mreže, a Otkaži prekida povezivanje
+Stop na telefonu odmah zatvara plejer na TV-u
