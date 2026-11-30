@@ -1,6 +1,8 @@
 package com.bane23.iptvplayer.cast
 
+import android.content.Context
 import com.bane23.iptvplayer.data.repo.VodRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +29,7 @@ enum class CastKind { CHROMECAST, TV_APP }
  */
 @Singleton
 class CastHub @Inject constructor(
+    @ApplicationContext private val context: Context,
     val chromecast: CastSender,
     val tvApp: LanCastSender,
     private val matcher: CastMatcher,
@@ -50,6 +53,12 @@ class CastHub @Inject constructor(
     private var lastSavedAt = 0L
 
     init {
+        // Dok je na TV-u sadržaj (pušta ili pauza), telefon pokazuje obaveštenje; servis se sam gasi posle.
+        scope.launch {
+            state.map { it.deviceName != null && it.media != null }.distinctUntilChanged().collect { casting ->
+                if (casting) CastNotificationService.start(context)
+            }
+        }
         // Dokle se stiglo u filmu ili epizodi pamti se i kad daljinski na telefonu nije otvoren.
         scope.launch {
             state.collect { current ->

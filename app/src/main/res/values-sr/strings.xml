@@ -522,6 +522,9 @@
     <string name="cast_disconnect">Prekini vezu</string>
     <string name="cast_disconnect_short">Prekini</string>
     <string name="cast_play_on_tv">Pusti na TV-u</string>
+    <string name="cast_notification_channel">Puštanje na TV-u</string>
+    <string name="cast_notification_back">Nazad 10 s</string>
+    <string name="cast_notification_forward">Napred 10 s</string>
     <string name="recordings_title">Snimci</string>
     <string name="recordings_empty">Još nema snimaka. Snimanje počinje dugmetom „Snimaj” u plejeru kanala.</string>
     <string name="recording_chip">Snimaj</string>

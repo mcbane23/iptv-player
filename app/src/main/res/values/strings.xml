@@ -523,6 +523,9 @@
     <string name="cast_disconnect">Disconnect</string>
     <string name="cast_disconnect_short">Disconnect</string>
     <string name="cast_play_on_tv">Play on TV</string>
+    <string name="cast_notification_channel">Playing on TV</string>
+    <string name="cast_notification_back">Back 10 s</string>
+    <string name="cast_notification_forward">Forward 10 s</string>
     <string name="recordings_title">Recordings</string>
     <string name="recordings_empty">No recordings yet. Start one with the Record button in the channel player.</string>
     <string name="recording_chip">Record</string>
