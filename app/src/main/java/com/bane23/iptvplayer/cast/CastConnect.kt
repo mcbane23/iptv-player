@@ -97,7 +97,8 @@ class CastConnect @Inject constructor(
     /** Predaje namenu (intent) prijemu; true ako je bila od Chromecast-a. */
     fun handle(intent: Intent?): Boolean {
         val media = manager ?: return false
-        if (intent == null) return false
+        // Samo namene koje šalje Chromecast; obično otvaranje aplikacije ne ide u Cast SDK.
+        if (intent?.action?.startsWith(CAST_ACTION_PREFIX) != true) return false
         return try {
             media.onNewIntent(intent)
         } catch (_: RuntimeException) {
@@ -174,6 +175,7 @@ class CastConnect @Inject constructor(
 
     private companion object {
         const val POSITION_SLACK_MS = 2_000L
+        const val CAST_ACTION_PREFIX = "com.google.android.gms.cast.tv.action."
         const val ACTIONS = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
             PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_SEEK_TO or PlaybackStateCompat.ACTION_STOP
     }
