@@ -287,6 +287,8 @@ class VodPlayerViewModel @Inject constructor(
         // Opis i slike za ekran pauze; puštanje ih ne čeka i radi i kad se ne učitaju.
         viewModelScope.launch {
             runCatching { repository.movie(movieId) }.onSuccess { details ->
+                // Otvoren bez slike (npr. slanjem sa telefona): „Nastavi gledanje” dobija poster iz detalja.
+                if (poster == null) item = item?.takeIf { it.id == movieId && it.seriesId == null }?.copy(poster = details.poster) ?: item
                 _ui.update {
                     it.copy(
                         description = details.plot?.takeIf(String::isNotBlank),
