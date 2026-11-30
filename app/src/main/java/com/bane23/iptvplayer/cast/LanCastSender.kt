@@ -316,6 +316,7 @@ class LanCastSender @Inject constructor(
             referrer = media.referrer,
             live = media.live,
             positionMs = if (media.live) 0 else media.positionMs,
+            match = media.match,
         )
         return call(target, "/cast/k/$targetKey/play", CastCodec.encode(request))?.first
     }

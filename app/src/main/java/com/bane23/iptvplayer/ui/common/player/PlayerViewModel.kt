@@ -107,6 +107,7 @@ class PlayerViewModel @Inject constructor(
     private val playlists: PlaylistRepository,
     private val sleepTimer: com.bane23.iptvplayer.player.SleepTimer,
     private val dataSaver: com.bane23.iptvplayer.data.saver.DataSaver,
+    private val castLink: com.bane23.iptvplayer.ui.common.cast.CastRemoteLink,
 ) : ViewModel() {
 
     // Podešavanja su potrebna pre nego što se plejer napravi; čitanje iz DataStore-a je kratko.
@@ -568,7 +569,11 @@ class PlayerViewModel @Inject constructor(
         if (source != null) repository.markWatched(channel.id)
     }
 
+    /** TV: kanal je otvoren slanjem sa telefona [castId]; telefon njime upravlja dok to slanje traje. */
+    fun attachCast(castId: Int?) = castLink.attach(viewModelScope, castId, engine) { togglePlayPause() }
+
     override fun onCleared() {
+        castLink.detach()
         engine.release()
     }
 

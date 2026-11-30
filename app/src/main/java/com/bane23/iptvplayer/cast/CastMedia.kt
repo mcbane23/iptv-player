@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.cast
 
+import com.bane23.iptvplayer.data.cast.CastMatch
+
 /** Film ili epizoda koja se pušta na TV-u, da telefon može da zapamti dokle se stiglo. */
 data class CastVodItem(
     val id: Long,
@@ -24,6 +26,8 @@ data class CastMedia(
     /** Zaglavlja koja provajder traži; koristi ih samo slanje na našu aplikaciju na TV-u. */
     val userAgent: String? = null,
     val referrer: String? = null,
+    /** Isti kanal ili film u listi, da ga TV otvori u svom plejeru; dodaje ga [CastMatcher] pri slanju. */
+    val match: CastMatch? = null,
 )
 
 /** Izbor adrese i vrste sadržaja za Chromecast. Bez Android klasa, da može da se testira. */

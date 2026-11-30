@@ -19,7 +19,7 @@ data object LiveTv : NavKey
 
 /** Plejer. [categoryId] određuje kroz koje kanale se lista (null = svi kanali liste). */
 @Serializable
-data class Player(val channelId: Long, val categoryId: Long?) : NavKey
+data class Player(val channelId: Long, val categoryId: Long?, val castId: Int? = null) : NavKey
 
 /** Spisak lista. */
 @Serializable
@@ -49,11 +49,20 @@ data class PlayMovie(
     val extension: String,
     val startOver: Boolean,
     val poster: String? = null,
+    /** TV: otvoreno slanjem sa telefona; [startAtMs] je mesto do kog se stiglo na telefonu. */
+    val castId: Int? = null,
+    val startAtMs: Long? = null,
 ) : NavKey
 
 /** Plejer za epizodu serije. */
 @Serializable
-data class PlayEpisode(val seriesId: Long, val episodeId: Long, val startOver: Boolean) : NavKey
+data class PlayEpisode(
+    val seriesId: Long,
+    val episodeId: Long,
+    val startOver: Boolean,
+    val castId: Int? = null,
+    val startAtMs: Long? = null,
+) : NavKey
 
 /** Pretraga filmova ([series] = false) ili serija kroz sve kategorije aktivne liste. */
 @Serializable
@@ -128,9 +137,9 @@ data object MultiView : NavKey
 @Serializable
 data object CastRemote : NavKey
 
-/** Plejer na TV-u za sadržaj poslat sa telefona kroz kućnu mrežu. */
+/** TV: filmski plejer za strim poslat sa telefona koji ovaj TV nema u svojoj listi. */
 @Serializable
-data object CastPlayback : NavKey
+data class CastPlayback(val castId: Int) : NavKey
 
 /** Snimci kanala sačuvani na uređaju. */
 @Serializable

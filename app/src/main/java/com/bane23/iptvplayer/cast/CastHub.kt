@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Način slanja na TV. */
 enum class CastKind { CHROMECAST, TV_APP }
@@ -23,6 +24,7 @@ enum class CastKind { CHROMECAST, TV_APP }
 class CastHub @Inject constructor(
     val chromecast: CastSender,
     val tvApp: LanCastSender,
+    private val matcher: CastMatcher,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _kind = MutableStateFlow(CastKind.CHROMECAST)
@@ -38,15 +40,20 @@ class CastHub @Inject constructor(
     fun connectChromecast(routeId: String, media: CastMedia) {
         tvApp.cancelPairing()
         _kind.value = CastKind.CHROMECAST
-        chromecast.connect(routeId, media)
+        withMatch(media) { chromecast.connect(routeId, it) }
     }
 
     fun connectTvApp(device: LanDevice, media: CastMedia) {
         _kind.value = CastKind.TV_APP
-        tvApp.connect(device, media)
+        withMatch(media) { tvApp.connect(device, it) }
     }
 
-    fun play(media: CastMedia) = if (onTvApp) tvApp.play(media) else chromecast.play(media)
+    fun play(media: CastMedia) = withMatch(media) { if (onTvApp) tvApp.play(it) else chromecast.play(it) }
+
+    /** Dodaje podatke po kojima TV otvara isti kanal ili film iz svoje liste, pa šalje. */
+    private fun withMatch(media: CastMedia, send: (CastMedia) -> Unit) {
+        scope.launch { send(matcher.withMatch(media)) }
+    }
 
     fun togglePlayPause() = if (onTvApp) tvApp.togglePlayPause() else chromecast.togglePlayPause()
 

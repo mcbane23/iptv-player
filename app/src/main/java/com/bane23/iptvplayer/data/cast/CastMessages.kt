@@ -32,7 +32,29 @@ data class CastPlayRequest(
     val referrer: String? = null,
     val live: Boolean = true,
     val positionMs: Long = 0,
+    /** Šta se gleda na telefonu; TV po tome otvara isti kanal ili film iz svoje liste, ako je ima. */
+    val match: CastMatch? = null,
 )
+
+/**
+ * Kanal, film ili epizoda u listi telefona. [playlistKey] je ista na oba uređaja kad je lista ista
+ * (vrsta, adresa i korisničko ime, bez lozinke); [channelKey] je stalni ključ kanala, a filmovi i
+ * epizode imaju ID sa servera, isti na oba uređaja.
+ */
+@Serializable
+data class CastMatch(
+    val playlistKey: String = "",
+    val channelKey: String? = null,
+    val movieId: Long? = null,
+    val extension: String? = null,
+    val seriesId: Long? = null,
+    val episodeId: Long? = null,
+) {
+    companion object {
+        fun playlistKey(type: String, source: String, username: String?): String =
+            listOf(type, source.trim().trimEnd('/'), username.orEmpty().trim()).joinToString("|")
+    }
+}
 
 /** Komanda daljinskog. [valueMs] je pomak ili pozicija za premotavanje. */
 @Serializable

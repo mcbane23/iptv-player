@@ -176,6 +176,7 @@ class VodPlayerViewModel @Inject constructor(
     private val subtitleChoices: SubtitleChoices,
     private val sleepTimer: com.bane23.iptvplayer.player.SleepTimer,
     private val trakt: TraktRepository,
+    private val castLink: com.bane23.iptvplayer.ui.common.cast.CastRemoteLink,
 ) : ViewModel() {
 
     // Podešavanja su potrebna pre nego što se plejer napravi; čitanje iz DataStore-a je kratko.
@@ -271,7 +272,14 @@ class VodPlayerViewModel @Inject constructor(
         }
     }
 
-    fun startMovie(movieId: Long, name: String, extension: String, startOver: Boolean, poster: String? = null) {
+    fun startMovie(
+        movieId: Long,
+        name: String,
+        extension: String,
+        startOver: Boolean,
+        poster: String? = null,
+        startAtMs: Long? = null,
+    ) {
         if (started) return
         started = true
         item = Item(movieId, seriesId = null, title = name, poster = poster, extension = extension)
@@ -293,6 +301,7 @@ class VodPlayerViewModel @Inject constructor(
             play(
                 startOver,
                 savedPosition = { repository.movieProgress(movieId)?.takeIf { it.resumable }?.positionMs },
+                startAtMs = startAtMs,
             ) {
                 // Film preuzet na telefon se pušta sa uređaja, bez interneta.
                 downloads.localSource(episode = false, movieId) ?: repository.movieSource(movieId, extension)
@@ -393,7 +402,7 @@ class VodPlayerViewModel @Inject constructor(
         }
     }
 
-    fun startEpisode(seriesId: Long, episodeId: Long, startOver: Boolean) {
+    fun startEpisode(seriesId: Long, episodeId: Long, startOver: Boolean, startAtMs: Long? = null) {
         if (started) return
         started = true
         viewModelScope.launch {
@@ -410,7 +419,7 @@ class VodPlayerViewModel @Inject constructor(
                 return@launch
             }
             series = details
-            playEpisode(seriesId, details, episode, startOver)
+            playEpisode(seriesId, details, episode, startOver, startAtMs)
         }
     }
 
@@ -673,7 +682,13 @@ class VodPlayerViewModel @Inject constructor(
         if (!keepPlaying) engine.stop()
     }
 
-    private suspend fun playEpisode(seriesId: Long, details: SeriesDetails, episode: Episode, startOver: Boolean) {
+    private suspend fun playEpisode(
+        seriesId: Long,
+        details: SeriesDetails,
+        episode: Episode,
+        startOver: Boolean,
+        startAtMs: Long? = null,
+    ) {
         nextCancelled = false
         item = Item(episode.id, seriesId, title = details.name, poster = details.poster, extension = null)
         _ui.update {
@@ -697,22 +712,27 @@ class VodPlayerViewModel @Inject constructor(
         play(
             startOver,
             savedPosition = { repository.episodeProgress(episode.id)?.takeIf { it.resumable }?.positionMs },
+            startAtMs = startAtMs,
         ) {
             downloads.localSource(episode = true, episode.id) ?: repository.episodeSource(episode.id, episode.extension)
         }
     }
 
-    /** [savedPosition] čita zapamćenu poziciju (ako je ima), a [load] vraća izvor strima. */
+    /**
+     * [savedPosition] čita zapamćenu poziciju (ako je ima), a [load] vraća izvor strima. [startAtMs] je
+     * mesto koje je zadao telefon pri slanju; tada se ne čeka pozicija sa drugog uređaja.
+     */
     private suspend fun play(
         startOver: Boolean,
         savedPosition: suspend () -> Long? = { null },
+        startAtMs: Long? = null,
         load: suspend () -> StreamSource,
     ) {
         lateRemoteJob?.cancel()
         userMoved = false
         try {
             // Pozicija sa drugog uređaja stiže pre čitanja zapamćene, da gledanje krene odatle.
-            val exchange = if (startOver) null else trakt.startPlaybackExchange()
+            val exchange = if (startOver || startAtMs != null) null else trakt.startPlaybackExchange()
             if (exchange != null) {
                 _ui.update { it.copy(fetchingPosition = true) }
                 try {
@@ -722,7 +742,7 @@ class VodPlayerViewModel @Inject constructor(
                 }
             }
             val source = load()
-            val start = if (startOver) null else savedPosition()
+            val start = startAtMs ?: if (startOver) null else savedPosition()
             this.source = source
             _ui.update { it.copy(sourceMissing = false) }
             // Titl sa interneta izabran ranije za ovaj film ili epizodu uključuje se sam, iz fajla na uređaju.
@@ -793,7 +813,32 @@ class VodPlayerViewModel @Inject constructor(
         )
     }
 
+    /** TV: otvoreno slanjem sa telefona [castId]; telefon njime upravlja dok to slanje traje. */
+    fun attachCast(castId: Int?) = castLink.attach(viewModelScope, castId, engine) { togglePlayPause() }
+
+    /**
+     * TV: strim poslat sa telefona koji ovaj TV nema u svojoj listi. Pušta se sa adresa koje je telefon
+     * poslao, od mesta do kog se stiglo; pozicija se ne pamti.
+     */
+    fun startCast(castId: Int) {
+        if (started) return
+        started = true
+        val request = castLink.request(castId)
+        if (request == null) {
+            _ui.update { it.copy(sourceMissing = true) }
+            return
+        }
+        _ui.update { it.copy(title = request.title, pauseTitle = pauseTitle(request.title, null)) }
+        attachCast(castId)
+        viewModelScope.launch {
+            play(startOver = true, startAtMs = request.positionMs.takeIf { !request.live && it > 0 }) {
+                StreamSource(request.urls, request.userAgent, request.referrer)
+            }
+        }
+    }
+
     override fun onCleared() {
+        castLink.detach()
         saveProgress(stopped = true)
         engine.release()
     }
