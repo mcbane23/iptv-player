@@ -68,10 +68,15 @@ class PairingServer(
             return (1..TOKEN_LENGTH).map { TOKEN_ALPHABET[random.nextInt(TOKEN_ALPHABET.length)] }.joinToString("")
         }
 
-        /** Adresa uređaja u lokalnoj mreži (IPv4), ili null ako uređaj nije povezan na mrežu. */
+        /**
+         * Adresa uređaja u kućnoj mreži (IPv4), ili null ako uređaj nije povezan na mrežu. Prednost ima
+         * Wi-Fi ili kabl: mobilni podaci i VPN često imaju adresu 10.x, koja nije kućna mreža, pa bi se
+         * TV tražio na pogrešnom mestu.
+         */
         fun localAddress(): String? = try {
             NetworkInterface.getNetworkInterfaces()?.asSequence().orEmpty()
-                .filter { it.isUp && !it.isLoopback }
+                .filter { it.isUp && !it.isLoopback && !it.isVirtual && !LanInterfaces.isNotHome(it.name) }
+                .sortedBy { LanInterfaces.rank(it.name) }
                 .flatMap { it.inetAddresses.asSequence() }
                 .filterIsInstance<Inet4Address>()
                 .firstOrNull { it.isSiteLocalAddress }
@@ -79,5 +84,23 @@ class PairingServer(
         } catch (_: SocketException) {
             null
         }
+    }
+}
+
+/** Imena mrežnih interfejsa na Androidu. Bez Android klasa, da može da se testira. */
+object LanInterfaces {
+    private val NOT_HOME = listOf("tun", "ppp", "rmnet", "ccmni", "pdp", "v4-", "ipsec", "clat", "dummy", "p2p")
+    private val HOME = listOf("wlan", "eth", "swlan", "ap", "wifi")
+
+    /** Mobilni podaci, VPN i slično: nikad kućna mreža. */
+    fun isNotHome(name: String?): Boolean {
+        val n = name.orEmpty().lowercase()
+        return NOT_HOME.any { n.startsWith(it) }
+    }
+
+    /** Wi-Fi i kabl prvi, ostalo posle. */
+    fun rank(name: String?): Int {
+        val n = name.orEmpty().lowercase()
+        return if (HOME.any { n.startsWith(it) }) 0 else 1
     }
 }
