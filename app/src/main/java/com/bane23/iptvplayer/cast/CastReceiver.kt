@@ -205,14 +205,11 @@ class CastReceiver @Inject constructor(
         return stored
     }
 
-    private fun register(port: Int, attempt: Int = 0) {
+    private fun register(port: Int) {
         val manager = nsd ?: return
         if (registration != null) return
-        // Sistem (npr. daljinski upravljač) već koristi samo ime uređaja, pa bi registracija
-        // istog imena pukla. Zato prefiks, a uz ponovni pokušaj i redni broj.
-        val name = CastServer.nsdName(deviceName) + if (attempt > 0) " #${attempt + 1}" else ""
         val info = NsdServiceInfo().apply {
-            serviceName = name
+            serviceName = deviceName
             serviceType = CastServer.SERVICE_TYPE
             setPort(port)
         }
@@ -220,10 +217,7 @@ class CastReceiver @Inject constructor(
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) = Unit
 
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                Log.w(TAG, "NSD registracija nije uspela ($errorCode) za $name")
-                if (registration !== this) return
-                registration = null
-                if (attempt < MAX_REGISTER_ATTEMPTS) register(port, attempt + 1)
+                Log.w(TAG, "NSD registracija nije uspela ($errorCode) za ${serviceInfo.serviceName}")
             }
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
@@ -246,7 +240,6 @@ class CastReceiver @Inject constructor(
 
     private companion object {
         const val TAG = "CastReceiver"
-        const val MAX_REGISTER_ATTEMPTS = 3
         const val KEY_LENGTH = 32
         const val KEY_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 

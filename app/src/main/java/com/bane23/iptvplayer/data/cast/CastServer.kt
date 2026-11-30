@@ -184,16 +184,5 @@ class CastServer(private val handler: CastHandler) {
 
         /** Vrsta servisa pod kojom se TV oglašava u lokalnoj mreži. */
         const val SERVICE_TYPE = "_iptvcast._tcp"
-
-        /** Prefiks NSD imena, da se ne sudari sa sistemskim servisima koji koriste ime uređaja. */
-        const val NSD_PREFIX = "Glowbox "
-
-        fun nsdName(deviceName: String) = NSD_PREFIX + deviceName
-
-        /** Prikazno ime iz NSD imena (bez prefiksa i rednog broja ponovne registracije). */
-        fun displayName(serviceName: String): String {
-            if (!serviceName.startsWith(NSD_PREFIX)) return serviceName
-            return serviceName.removePrefix(NSD_PREFIX).replace(Regex(" (\\(\\d+\\)|#\\d+)$"), "").ifBlank { serviceName }
-        }
     }
 }

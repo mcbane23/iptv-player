@@ -113,7 +113,7 @@ class LanCastSender @Inject constructor(
             override fun onServiceFound(serviceInfo: NsdServiceInfo) = resolve(manager, serviceInfo, attempt = 0)
 
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                val name = CastServer.displayName(serviceInfo.serviceName)
+                val name = serviceInfo.serviceName
                 _picker.update { state -> state.copy(devices = state.devices.filterNot { it.name == name }) }
             }
         }
@@ -195,7 +195,7 @@ class LanCastSender @Inject constructor(
 
             override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
                 val host = serviceInfo.host?.hostAddress ?: return
-                val found = LanDevice(CastServer.displayName(serviceInfo.serviceName), host, serviceInfo.port)
+                val found = LanDevice(serviceInfo.serviceName, host, serviceInfo.port)
                 _picker.update { state ->
                     state.copy(devices = state.devices.filterNot { it.name == found.name } + found)
                 }
