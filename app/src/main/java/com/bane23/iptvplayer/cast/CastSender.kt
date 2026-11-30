@@ -66,6 +66,9 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private var client: RemoteMediaClient? = null
     private var pending: CastMedia? = null
 
+    /** Otkazano dok se sesija još pokretala: kad se ipak pokrene, odmah se gasi i prijemnik na TV-u. */
+    private var cancelled = false
+
     private var initStarted = false
     private var discovering = false
 
@@ -88,7 +91,14 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private val sessionListener = object : SessionManagerListener<CastSession> {
         override fun onSessionStarting(session: CastSession) = Unit
 
-        override fun onSessionStarted(session: CastSession, sessionId: String) = attach(session)
+        override fun onSessionStarted(session: CastSession, sessionId: String) {
+            if (cancelled) {
+                cancelled = false
+                endSession()
+            } else {
+                attach(session)
+            }
+        }
 
         override fun onSessionStartFailed(session: CastSession, error: Int) = detach(connectFailed = true)
 
@@ -197,6 +207,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         val mediaRouter = router ?: return
         val route = mediaRouter.routes.firstOrNull { it.id == routeId } ?: return
         pending = media
+        cancelled = false
         // Glowbox prijemnik samo za uređaj koji ga može otvoriti; ostali dobijaju Google-ov plejer.
         val glowbox = glowboxCategory()?.let { route.supportsControlCategory(it) } == true
         useReceiver(if (glowbox) CastAppId.GLOWBOX else CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
@@ -218,13 +229,18 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         if (!_state.value.connecting) return
         mainHandler.removeCallbacks(connectTimeout)
         pending = null
+        cancelled = true
+        endSession()
+        router?.unselect(MediaRouter.UNSELECT_REASON_STOPPED)
+        _state.update { it.copy(connecting = false) }
+    }
+
+    private fun endSession() {
         try {
             castContext?.sessionManager?.endCurrentSession(true)
         } catch (_: RuntimeException) {
             // veza nije ni započeta
         }
-        router?.unselect(MediaRouter.UNSELECT_REASON_STOPPED)
-        _state.update { it.copy(connecting = false) }
     }
 
     private fun glowboxCategory(): String? =
