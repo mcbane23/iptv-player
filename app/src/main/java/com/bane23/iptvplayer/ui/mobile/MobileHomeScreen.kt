@@ -236,6 +236,7 @@ fun MobileHomeScreen(
             if (!landscape) {
                 Column {
                     recordingBar()
+                    MobileCastBar()
                     CompactNavBar(tabs = shownTabs, selected = tab, onSelect = { tab = it })
                 }
             }
@@ -254,7 +255,10 @@ fun MobileHomeScreen(
             // U landscape-u je visina dragocena: kartice idu u usku traku levo, a ne u donju traku.
             if (landscape) CompactNavRail(tabs = shownTabs, selected = tab, onSelect = { tab = it })
             Column(modifier = Modifier.weight(1f)) {
-                if (landscape) recordingBar()
+                if (landscape) {
+                    recordingBar()
+                    MobileCastBar()
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -442,6 +442,11 @@ ta stavka izbačena. Sinhronizacija ide samo preko Trakt naloga (stavke iznad).
 - [x] Drugi izbor u istom spisku: slanje na ovu aplikaciju na TV-u kroz kućnu mrežu (TV se oglašava
       preko mDNS-a dok je aplikacija otvorena, prvo povezivanje kodom sa ekrana TV-a, TV pušta strim
       svojim plejerom pa rade svi formati). Chromecast uređaji su prvi u spisku
+- [x] Veza sa TV-om pre izbora sadržaja (vlasnik izabrao 2026-11-30, kao na YouTube-u): Cast dugme u
+      zaglavlju Uživo, Filmova i Serija pravi vezu bez sadržaja; dok traje, traka iznad donjeg menija
+      („Povezan sa …”, Prekini) i svaki izabrani kanal, film ili epizoda ide na TV, a telefon otvara
+      daljinski. Nazad iz daljinskog ne prekida vezu. „Pusti na TV-u” je prva stavka menija na dugi
+      pritisak (kanal, film, epizoda). Veza bez sadržaja se sama prekida posle 10 minuta
 
 **Izlaz iz aplikacije**
 

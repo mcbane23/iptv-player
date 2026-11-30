@@ -162,6 +162,7 @@ fun MobileVodScreen(
             val topBar: @Composable () -> Unit = {
                 SectionTopBar(title = title, onBack = onBack) {
                     ToolbarIcon(AppIcons.Search, searchLabel, onSearch)
+                    MobileCastButton()
                 }
             }
             // Dok se posteri listaju, naslov i čipovi se sklanjaju; tada su deo vrha koji se skuplja.
@@ -293,6 +294,7 @@ fun MobileVodScreen(
                                     onToggleWatched = if (series) null else ({ viewModel.toggleWatched(item) }),
                                     lock = lockMenu.vodItem(series, item.id, item.name),
                                     compact = true,
+                                    onPlayOnTv = playOnTv(series, item),
                                 )
                             }
 
@@ -323,6 +325,7 @@ fun MobileVodScreen(
                                     onToggleWatched = if (series) null else ({ viewModel.toggleWatched(item) }),
                                     lock = lockMenu.vodItem(series, item.id, item.name),
                                     compact = true,
+                                    onPlayOnTv = playOnTv(series, item),
                                 )
                             }
                         }
@@ -406,6 +409,7 @@ fun ContinueTile(
     modifier: Modifier = Modifier,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val castNav = LocalCastNav.current
     Box(modifier = modifier) {
         PosterTile(
             name = item.name,
@@ -415,6 +419,12 @@ fun ContinueTile(
             onLongClick = { menuOpen = true },
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (castNav != null && !item.isSeries) {
+                PlayOnTvMenuItem {
+                    menuOpen = false
+                    castNav.movie(item.toVodItem())
+                }
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.vod_continue_remove)) },
                 onClick = {
@@ -451,14 +461,22 @@ fun PosterTile(
      * Dodavanje u omiljene je tada prva stavka menija na dugi pritisak.
      */
     compact: Boolean = false,
+    // „Pusti na TV-u” kao prva stavka menija (samo filmovi; serija nema jednu stvar za puštanje).
+    onPlayOnTv: (() -> Unit)? = null,
 ) {
     var lockMenuOpen by remember { mutableStateOf(false) }
     val favoriteInMenu = compact && favorite != null
-    val hasMenu = lock != null || favoriteInMenu || onToggleWatched != null
+    val hasMenu = lock != null || favoriteInMenu || onToggleWatched != null || onPlayOnTv != null
     val longClick = onLongClick ?: if (hasMenu) ({ lockMenuOpen = true }) else null
     Column(modifier = modifier.combinedClickable(onClick = onClick, onLongClick = longClick)) {
         if (hasMenu) {
             DropdownMenu(expanded = lockMenuOpen, onDismissRequest = { lockMenuOpen = false }) {
+                if (onPlayOnTv != null) {
+                    PlayOnTvMenuItem {
+                        lockMenuOpen = false
+                        onPlayOnTv()
+                    }
+                }
                 if (favoriteInMenu) {
                     DropdownMenuItem(
                         text = { Text(stringResource(if (favorite == true) R.string.favorite_remove else R.string.favorite_add)) },

@@ -515,6 +515,13 @@
     <string name="cast_failed_tv_app">TV ne može da pusti ovaj strim.</string>
     <string name="cast_tv_code_title">Kod za povezivanje telefona</string>
     <string name="cast_from_phone">Poslato sa telefona</string>
+    <string name="cast_connect_title">Poveži sa TV-om</string>
+    <string name="cast_connect_hint">Posle povezivanja, sve što izabereš pušta se na TV-u.</string>
+    <string name="cast_connected_to">Povezan sa %1$s</string>
+    <string name="cast_connected_pick">Izaberi kanal ili film</string>
+    <string name="cast_disconnect">Prekini vezu</string>
+    <string name="cast_disconnect_short">Prekini</string>
+    <string name="cast_play_on_tv">Pusti na TV-u</string>
     <string name="recordings_title">Snimci</string>
     <string name="recordings_empty">Još nema snimaka. Snimanje počinje dugmetom „Snimaj” u plejeru kanala.</string>
     <string name="recording_chip">Snimaj</string>

@@ -19,7 +19,13 @@ data object LiveTv : NavKey
 
 /** Plejer. [categoryId] određuje kroz koje kanale se lista (null = svi kanali liste). */
 @Serializable
-data class Player(val channelId: Long, val categoryId: Long?, val castId: Int? = null) : NavKey
+data class Player(
+    val channelId: Long,
+    val categoryId: Long?,
+    val castId: Int? = null,
+    /** Telefon: „Pusti na TV-u” sa dugog pritiska; kanal ide na TV, ne pušta se na telefonu. */
+    val toTv: Boolean = false,
+) : NavKey
 
 /** Spisak lista. */
 @Serializable
@@ -52,6 +58,8 @@ data class PlayMovie(
     /** TV: otvoreno slanjem sa telefona; [startAtMs] je mesto do kog se stiglo na telefonu. */
     val castId: Int? = null,
     val startAtMs: Long? = null,
+    /** Telefon: „Pusti na TV-u” sa dugog pritiska. */
+    val toTv: Boolean = false,
 ) : NavKey
 
 /** Plejer za epizodu serije. */
@@ -62,6 +70,8 @@ data class PlayEpisode(
     val startOver: Boolean,
     val castId: Int? = null,
     val startAtMs: Long? = null,
+    /** Telefon: „Pusti na TV-u” sa dugog pritiska. */
+    val toTv: Boolean = false,
 ) : NavKey
 
 /** Pretraga filmova ([series] = false) ili serija kroz sve kategorije aktivne liste. */

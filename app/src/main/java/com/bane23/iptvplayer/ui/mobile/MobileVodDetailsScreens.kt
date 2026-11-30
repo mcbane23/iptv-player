@@ -1,7 +1,9 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -178,6 +180,7 @@ fun MobileSeriesScreen(
     viewModel: SeriesViewModel = hiltViewModel(),
     downloads: DownloadsViewModel = hiltViewModel(),
 ) {
+    val castNav = LocalCastNav.current
     LaunchedEffect(seriesId) { viewModel.open(seriesId, name, poster) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val details = state.details
@@ -291,6 +294,7 @@ fun MobileSeriesScreen(
                             },
                             onDownloads = onDownloads,
                             onToggleWatched = { viewModel.toggleWatched(episode) },
+                            onPlayOnTv = castNav?.let { nav -> { nav.episode(seriesId, episode.id) } },
                         )
                     }
                 }
@@ -480,7 +484,11 @@ private fun Overview(plot: String?, credits: List<String>, maxLines: Int = Int.M
     }
 }
 
-/** Epizoda: sličica sa trakom odgledanog, naziv (najviše dva reda) i trajanje ili stanje gledanja. */
+/**
+ * Epizoda: sličica sa trakom odgledanog, naziv (najviše dva reda) i trajanje ili stanje gledanja.
+ * Dugi pritisak nudi „Pusti na TV-u” kad je zadat [onPlayOnTv].
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun EpisodeRow(
     episode: Episode,
@@ -491,11 +499,23 @@ private fun EpisodeRow(
     onDownload: () -> Unit,
     onDownloads: () -> Unit,
     onToggleWatched: () -> Unit,
+    onPlayOnTv: (() -> Unit)? = null,
 ) {
+    var menuOpen by remember { mutableStateOf(false) }
+    if (onPlayOnTv != null) {
+        Box {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                PlayOnTvMenuItem {
+                    menuOpen = false
+                    onPlayOnTv()
+                }
+            }
+        }
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onPlayOnTv?.let { { menuOpen = true } })
             .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

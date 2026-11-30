@@ -48,6 +48,8 @@ data class CastState(
     val failed: Boolean = false,
     val positionMs: Long = 0,
     val durationMs: Long = 0,
+    /** Uređaj ima učitan sadržaj (pušta ili je pauziran), i kad ga je poslala ranija sesija. */
+    val busy: Boolean = false,
 )
 
 /**
@@ -202,8 +204,8 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         }
     }
 
-    /** Povezuje se sa uređajem i, kad veza uspe, pušta [media]. */
-    fun connect(routeId: String, media: CastMedia) {
+    /** Povezuje se sa uređajem i, kad veza uspe, pušta [media]; bez [media] samo pravi vezu. */
+    fun connect(routeId: String, media: CastMedia?) {
         val mediaRouter = router ?: return
         val route = mediaRouter.routes.firstOrNull { it.id == routeId } ?: return
         pending = media
@@ -369,6 +371,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
                 buffering = playerState == MediaStatus.PLAYER_STATE_BUFFERING ||
                     playerState == MediaStatus.PLAYER_STATE_LOADING,
                 failed = it.failed || idleError,
+                busy = playerState != MediaStatus.PLAYER_STATE_IDLE && playerState != MediaStatus.PLAYER_STATE_UNKNOWN,
             )
         }
     }

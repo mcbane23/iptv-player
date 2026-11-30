@@ -516,6 +516,13 @@
     <string name="cast_failed_tv_app">The TV could not play this stream.</string>
     <string name="cast_tv_code_title">Code for connecting the phone</string>
     <string name="cast_from_phone">Sent from the phone</string>
+    <string name="cast_connect_title">Connect to TV</string>
+    <string name="cast_connect_hint">Once connected, everything you pick plays on the TV.</string>
+    <string name="cast_connected_to">Connected to %1$s</string>
+    <string name="cast_connected_pick">Pick a channel or a movie</string>
+    <string name="cast_disconnect">Disconnect</string>
+    <string name="cast_disconnect_short">Disconnect</string>
+    <string name="cast_play_on_tv">Play on TV</string>
     <string name="recordings_title">Recordings</string>
     <string name="recordings_empty">No recordings yet. Start one with the Record button in the channel player.</string>
     <string name="recording_chip">Record</string>

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bane23.iptvplayer.cast.CastMedia
 import com.bane23.iptvplayer.cast.CastHub
+import com.bane23.iptvplayer.cast.CastMediaSource
 import com.bane23.iptvplayer.cast.CastKind
 import com.bane23.iptvplayer.cast.LanDevice
 import com.bane23.iptvplayer.cast.LanPickerState
@@ -11,7 +12,6 @@ import com.bane23.iptvplayer.cast.CastState
 import com.bane23.iptvplayer.data.prefs.SettingsStore
 import com.bane23.iptvplayer.data.repo.ChannelRepository
 import com.bane23.iptvplayer.data.repo.LockRepository
-import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.domain.Channel
 import com.bane23.iptvplayer.domain.ChannelGroups
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +23,11 @@ import kotlinx.coroutines.runBlocking
 
 /** Izbor uređaja za cast: Chromecast uređaji i televizori sa ovom aplikacijom u kućnoj mreži. */
 @HiltViewModel
-class CastPickerViewModel @Inject constructor(private val hub: CastHub) : ViewModel() {
+class CastPickerViewModel @Inject constructor(
+    private val hub: CastHub,
+    /** Sadržaj iz spiska za slanje na TV bez plejera na telefonu. */
+    val source: CastMediaSource,
+) : ViewModel() {
     /** Stanje načina koji se koristi (povezivanje, veza). */
     val state: StateFlow<CastState> = hub.state
     val chromecast: StateFlow<CastState> = hub.chromecast.state
@@ -44,9 +48,13 @@ class CastPickerViewModel @Inject constructor(private val hub: CastHub) : ViewMo
         hub.tvApp.cancelPairing()
     }
 
-    fun connectChromecast(routeId: String, media: CastMedia) = hub.connectChromecast(routeId, media)
+    /** Bez [media] se samo pravi veza, a sadržaj se bira posle. */
+    fun connectChromecast(routeId: String, media: CastMedia?) = hub.connectChromecast(routeId, media)
 
-    fun connectTvApp(device: LanDevice, media: CastMedia) = hub.connectTvApp(device, media)
+    fun connectTvApp(device: LanDevice, media: CastMedia?) = hub.connectTvApp(device, media)
+
+    /** Prekida vezu sa TV-om (i zaustavlja ono što se na njemu pušta). */
+    fun disconnect() = hub.stop()
 
     fun confirmCode(code: String) = hub.tvApp.confirmCode(code)
 
@@ -60,14 +68,13 @@ class CastPickerViewModel @Inject constructor(private val hub: CastHub) : ViewMo
 
 /**
  * Daljinski dok se sadržaj pušta na TV-u: pauza, premotavanje, jačina, sledeći i prethodni kanal.
- * Za film ili epizodu pamti dokle se stiglo, da se na telefonu nastavi od istog mesta.
+ * Dokle se stiglo u filmu ili epizodi pamti [CastHub], i kad daljinski nije otvoren.
  */
 @HiltViewModel
 class CastRemoteViewModel @Inject constructor(
     private val sender: CastHub,
     private val channels: ChannelRepository,
     private val locks: LockRepository,
-    private val vod: VodRepository,
     settings: SettingsStore,
 ) : ViewModel() {
     val state: StateFlow<CastState> = sender.state
@@ -78,16 +85,6 @@ class CastRemoteViewModel @Inject constructor(
 
     /** Za posebne grupe (favoriti, nedavno gledano): redosled zapamćen pri prvom listanju. */
     private var groupIds: List<Long>? = null
-    private var lastSavedAt = 0L
-
-    init {
-        viewModelScope.launch {
-            sender.state.collect { current ->
-                val now = System.currentTimeMillis()
-                if (current.playing && now - lastSavedAt >= SAVE_EVERY_MS) saveProgress(current)
-            }
-        }
-    }
 
     fun togglePlayPause() = sender.togglePlayPause()
 
@@ -107,10 +104,8 @@ class CastRemoteViewModel @Inject constructor(
 
     fun previous() = step(-1)
 
-    fun stop() {
-        saveProgress(sender.state.value, stopped = true)
-        sender.stop()
-    }
+    /** Zaustavlja puštanje i prekida vezu; dokle se stiglo pamti [CastHub]. */
+    fun stop() = sender.stop()
 
     private fun step(delta: Int) {
         val media = sender.state.value.media ?: return
@@ -155,25 +150,7 @@ class CastRemoteViewModel @Inject constructor(
         return channels.getChannel(ids[(index + delta).mod(ids.size)])
     }
 
-    /** [stopped]: slanje je prekinuto, pa pozicija ide i na Trakt. */
-    private fun saveProgress(current: CastState, stopped: Boolean = false) {
-        val item = current.media?.vod ?: return
-        if (current.durationMs <= 0 || current.positionMs <= 0) return
-        lastSavedAt = System.currentTimeMillis()
-        vod.saveProgress(
-            itemId = item.id,
-            seriesId = item.seriesId,
-            positionMs = current.positionMs,
-            durationMs = current.durationMs,
-            title = item.title,
-            poster = item.poster,
-            extension = item.extension,
-            stopped = stopped,
-        )
-    }
-
     private companion object {
-        const val SAVE_EVERY_MS = 10_000L
         const val MAX_LOCKED_SKIP = 300
     }
 }

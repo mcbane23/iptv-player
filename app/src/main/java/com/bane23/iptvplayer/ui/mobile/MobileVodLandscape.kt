@@ -218,6 +218,7 @@ fun MobileVodLandscape(
                     stringResource(if (series) R.string.search_series else R.string.search_movies),
                     onSearch,
                 )
+                MobileCastButton()
             }
             Box(modifier = Modifier.weight(1f)) {
                 when {
@@ -242,6 +243,7 @@ fun MobileVodLandscape(
                                 onToggleWatched = if (series) null else ({ onToggleWatched(item) }),
                                 lock = lockMenu.vodItem(series, item.id, item.name),
                                 compact = true,
+                                onPlayOnTv = playOnTv(series, item),
                             )
                         }
                     }
@@ -277,6 +279,7 @@ fun MobileVodLandscape(
                                 onToggleWatched = if (series) null else ({ onToggleWatched(item) }),
                                 lock = lockMenu.vodItem(series, item.id, item.name),
                                 compact = true,
+                                onPlayOnTv = playOnTv(series, item),
                             )
                         }
                     }
