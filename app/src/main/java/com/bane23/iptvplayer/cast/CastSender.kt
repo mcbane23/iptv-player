@@ -4,6 +4,11 @@ import android.content.Context
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.bane23.iptvplayer.ui.common.DeviceType
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -60,10 +65,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private var session: CastSession? = null
     private var client: RemoteMediaClient? = null
     private var pending: CastMedia? = null
-    private var pendingRouteId: String? = null
 
-    /** Za ovo povezivanje je već probano i sa Google-ovim prijemnikom. */
-    private var triedDefault = false
     private var initStarted = false
     private var discovering = false
 
@@ -88,9 +90,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
 
         override fun onSessionStarted(session: CastSession, sessionId: String) = attach(session)
 
-        override fun onSessionStartFailed(session: CastSession, error: Int) {
-            if (!retryWithDefaultReceiver()) detach(connectFailed = true)
-        }
+        override fun onSessionStartFailed(session: CastSession, error: Int) = detach(connectFailed = true)
 
         override fun onSessionEnding(session: CastSession) = Unit
 
@@ -116,11 +116,11 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
                     castContext = cast
                     router = MediaRouter.getInstance(context)
                     // Traže se svi Chromecast uređaji (kao sa Google-ovim prijemnikom), ne samo oni koji
-                    // mogu da otvore Glowbox prijemnik: tako se vide i bez ikakve registracije.
+                    // mogu da otvore Glowbox prijemnik: tako se vide i bez ikakve registracije. Druga
+                    // kategorija služi da se zna koji uređaj može da otvori Glowbox (Cast Connect).
                     selector = MediaRouteSelector.Builder()
-                        .addControlCategory(
-                            CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID),
-                        )
+                        .addControlCategory(CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
+                        .apply { glowboxCategory()?.let { addControlCategory(it) } }
                         .build()
                     cast.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
                     _state.update { it.copy(available = selector != null) }
@@ -137,13 +137,59 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         discovering = true
         val mediaRouter = router ?: return
         val routeSelector = selector ?: return
-        mediaRouter.addCallback(routeSelector, routerCallback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+        // Aktivna pretraga dok je izbor otvoren: posle promene mreže lista se brže osveži.
+        mediaRouter.addCallback(
+            routeSelector,
+            routerCallback,
+            MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN,
+        )
+        watchNetwork()
         publishRoutes()
     }
 
     fun stopDiscovery() {
         discovering = false
         router?.removeCallback(routerCallback)
+        unwatchNetwork()
+    }
+
+    private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    /** Promena mreže dok je izbor otvoren: uređaji iz stare mreže se odmah sklanjaju sa spiska. */
+    private fun watchNetwork() {
+        val manager = connectivity ?: return
+        if (networkCallback != null) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                mainHandler.post { publishRoutes() }
+            }
+
+            override fun onLost(network: Network) {
+                mainHandler.post { publishRoutes() }
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                mainHandler.post { publishRoutes() }
+            }
+        }
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (_: RuntimeException) {
+            // bez praćenja mreže; spisak se osvežava samo pri otvaranju
+        }
+    }
+
+    private fun unwatchNetwork() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        try {
+            connectivity?.unregisterNetworkCallback(callback)
+        } catch (_: RuntimeException) {
+            // već odjavljen
+        }
     }
 
     /** Povezuje se sa uređajem i, kad veza uspe, pušta [media]. */
@@ -151,12 +197,38 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         val mediaRouter = router ?: return
         val route = mediaRouter.routes.firstOrNull { it.id == routeId } ?: return
         pending = media
-        pendingRouteId = routeId
-        triedDefault = false
-        useReceiver(CastAppId.receiver)
+        // Glowbox prijemnik samo za uređaj koji ga može otvoriti; ostali dobijaju Google-ov plejer.
+        val glowbox = glowboxCategory()?.let { route.supportsControlCategory(it) } == true
+        useReceiver(if (glowbox) CastAppId.GLOWBOX else CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
         _state.update { it.copy(connecting = true, connectFailed = false, failed = false) }
         mediaRouter.selectRoute(route)
+        mainHandler.removeCallbacks(connectTimeout)
+        mainHandler.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS)
     }
+
+    private val connectTimeout = Runnable {
+        if (_state.value.connecting) {
+            cancelConnect()
+            _state.update { it.copy(connectFailed = true) }
+        }
+    }
+
+    /** Prekida povezivanje koje je u toku (Otkaži u izboru uređaja ili isteklo vreme). */
+    fun cancelConnect() {
+        if (!_state.value.connecting) return
+        mainHandler.removeCallbacks(connectTimeout)
+        pending = null
+        try {
+            castContext?.sessionManager?.endCurrentSession(true)
+        } catch (_: RuntimeException) {
+            // veza nije ni započeta
+        }
+        router?.unselect(MediaRouter.UNSELECT_REASON_STOPPED)
+        _state.update { it.copy(connecting = false) }
+    }
+
+    private fun glowboxCategory(): String? =
+        CastAppId.GLOWBOX.takeIf { it.isNotBlank() }?.let { CastMediaControlIntent.categoryForCast(it) }
 
     /** Pušta [media] na već povezanom uređaju (npr. sledeći kanal). */
     fun play(media: CastMedia) {
@@ -218,21 +290,6 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         castContext?.sessionManager?.endCurrentSession(true)
     }
 
-    /**
-     * Uređaj nije mogao da otvori Glowbox prijemnik (npr. dok prijemnik nije objavljen, ili uređaj ne
-     * podržava): povezivanje se ponavlja jednom, sa Google-ovim prijemnikom, kao ranije.
-     */
-    private fun retryWithDefaultReceiver(): Boolean {
-        if (triedDefault || CastAppId.GLOWBOX.isBlank()) return false
-        val mediaRouter = router ?: return false
-        val route = mediaRouter.routes.firstOrNull { it.id == pendingRouteId } ?: return false
-        triedDefault = true
-        if (!useReceiver(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)) return false
-        mediaRouter.unselect(MediaRouter.UNSELECT_REASON_STOPPED)
-        mediaRouter.selectRoute(route)
-        return true
-    }
-
     private fun useReceiver(applicationId: String): Boolean = try {
         castContext?.setReceiverApplicationId(applicationId)
         castContext != null
@@ -243,7 +300,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private fun attach(castSession: CastSession) {
         if (session === castSession && client != null) return
         release()
-        pendingRouteId = null
+        mainHandler.removeCallbacks(connectTimeout)
         session = castSession
         val remote = castSession.remoteMediaClient
         client = remote
@@ -302,5 +359,6 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
 
     private companion object {
         const val PROGRESS_PERIOD_MS = 1_000L
+        const val CONNECT_TIMEOUT_MS = 25_000L
     }
 }

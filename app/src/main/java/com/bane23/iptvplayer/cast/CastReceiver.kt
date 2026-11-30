@@ -5,6 +5,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import com.bane23.iptvplayer.data.cast.CastCommand
 import com.bane23.iptvplayer.data.cast.CastHandler
 import com.bane23.iptvplayer.data.cast.CastInfo
@@ -215,7 +216,9 @@ class CastReceiver @Inject constructor(
         val listener = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(serviceInfo: NsdServiceInfo) = Unit
 
-            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
+            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                Log.w(TAG, "NSD registracija nije uspela ($errorCode) za ${serviceInfo.serviceName}")
+            }
 
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
 
@@ -236,6 +239,7 @@ class CastReceiver @Inject constructor(
     }
 
     private companion object {
+        const val TAG = "CastReceiver"
         const val KEY_LENGTH = 32
         const val KEY_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 

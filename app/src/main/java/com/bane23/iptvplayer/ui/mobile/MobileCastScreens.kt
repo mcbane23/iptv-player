@@ -67,7 +67,10 @@ fun rememberCastLauncher(media: suspend () -> CastMedia?, onStarted: () -> Unit)
                 open = false
                 onStarted()
             },
-            onDismiss = { open = false },
+            onDismiss = {
+                picker.cancelConnect()
+                open = false
+            },
             viewModel = picker,
         )
     }

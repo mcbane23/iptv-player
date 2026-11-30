@@ -59,7 +59,10 @@ class CastRemoteLink @Inject constructor(
                 }
             }
             // Slanje je završeno (telefon je zaustavio ili je stiglo novo): veza se prekida.
-            receiver.session.first { it?.id != castId }
+            val next = receiver.session.first { it?.id != castId }
+            // Telefon je zaustavio: plejer odmah pušta vezu sa serverom (provajder često dozvoljava samo
+            // jednu), i kad je aplikacija u pozadini pa se ekran zatvara tek kad se vrati.
+            if (next == null) engine.stop()
             job?.cancel()
         }
     }
