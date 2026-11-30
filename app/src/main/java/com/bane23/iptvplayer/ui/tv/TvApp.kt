@@ -12,6 +12,7 @@ import com.bane23.iptvplayer.ui.common.UserActivity
 import com.bane23.iptvplayer.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,21 +94,19 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
         if (localNetwork) castHost.start()
         onStopOrDispose { castHost.stop() }
     }
-    val castSession by castHost.session.collectAsStateWithLifecycle()
+    // Bez vezivanja za životni ciklus: Stop sa telefona često stigne dok je aplikacija već u pozadini
+    // (sistem tada vrati početni ekran), a plejer mora odmah da se zatvori, ne tek pri sledećem otvaranju.
+    val castSession by castHost.session.collectAsState()
     val pairingCode by castHost.pairingCode.collectAsStateWithLifecycle()
     val incomingTransfer by castHost.transfer.collectAsStateWithLifecycle()
     // Ono što stigne sa telefona otvara pravi plejer (isti kanal ili film iz liste ovog TV-a). Novo slanje
-    // zamenjuje ekran prethodnog, a kad telefon zaustavi, taj ekran se zatvara.
-    var castScreen by remember { mutableStateOf<NavKey?>(null) }
+    // zamenjuje ekran prethodnog, a kad telefon zaustavi, taj ekran se zatvara. Ekrani slanja se prepoznaju
+    // po castId, pa se uklanjaju i posle ponovnog stvaranja aktivnosti (sačuvan spisak ekrana).
     LaunchedEffect(castSession?.id) {
         val session = castSession
-        val previous = castScreen
-        if (previous != null && backStack.lastOrNull() == previous) backStack.removeLastOrNull()
-        castScreen = null
-        if (session != null) {
-            val screen = castHost.screenFor(session)
-            backStack.push(screen)
-            castScreen = screen
+        backStack.removeAll { key -> castIdOf(key).let { it != null && it != session?.id } }
+        if (session != null && backStack.none { castIdOf(it) == session.id }) {
+            backStack.push(castHost.screenFor(session))
         }
     }
 
@@ -374,3 +373,12 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
 
 /** Ekran se menja odmah, bez animacije. */
 private val NoTransition = ContentTransform(EnterTransition.None, ExitTransition.None)
+
+/** castId ekrana otvorenog slanjem sa telefona; null za sve ostale ekrane. */
+private fun castIdOf(key: NavKey): Int? = when (key) {
+    is Player -> key.castId
+    is PlayMovie -> key.castId
+    is PlayEpisode -> key.castId
+    is CastPlayback -> key.castId
+    else -> null
+}
