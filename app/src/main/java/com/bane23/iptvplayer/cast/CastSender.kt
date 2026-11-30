@@ -4,6 +4,12 @@ import android.content.Context
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
 import com.bane23.iptvplayer.ui.common.DeviceType
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
+import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -137,13 +143,59 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
         discovering = true
         val mediaRouter = router ?: return
         val routeSelector = selector ?: return
-        mediaRouter.addCallback(routeSelector, routerCallback, MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+        // Aktivna pretraga dok je izbor otvoren: posle promene mreže lista se brže osveži.
+        mediaRouter.addCallback(
+            routeSelector,
+            routerCallback,
+            MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN,
+        )
+        watchNetwork()
         publishRoutes()
     }
 
     fun stopDiscovery() {
         discovering = false
         router?.removeCallback(routerCallback)
+        unwatchNetwork()
+    }
+
+    private val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+
+    /** Promena mreže dok je izbor otvoren: uređaji iz stare mreže se odmah sklanjaju sa spiska. */
+    private fun watchNetwork() {
+        val manager = connectivity ?: return
+        if (networkCallback != null) return
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                mainHandler.post { publishRoutes() }
+            }
+
+            override fun onLost(network: Network) {
+                mainHandler.post { publishRoutes() }
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                mainHandler.post { publishRoutes() }
+            }
+        }
+        try {
+            manager.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (_: RuntimeException) {
+            // bez praćenja mreže; spisak se osvežava samo pri otvaranju
+        }
+    }
+
+    private fun unwatchNetwork() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        try {
+            connectivity?.unregisterNetworkCallback(callback)
+        } catch (_: RuntimeException) {
+            // već odjavljen
+        }
     }
 
     /** Povezuje se sa uređajem i, kad veza uspe, pušta [media]. */
@@ -280,8 +332,11 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private fun publishRoutes() {
         val mediaRouter = router ?: return
         val routeSelector = selector ?: return
+        val network = LocalNetwork.current()
         val routes = mediaRouter.routes
             .filter { it.isEnabled && !it.isDefault && it.matchesSelector(routeSelector) }
+            // Uređaj koji je ostao zapamćen iz druge mreže (telefon je promenio Wi-Fi) se ne nudi.
+            .filter { route -> network == null || network.contains(CastDevice.getFromBundle(route.extras)?.inetAddress) }
             .map { CastRoute(it.id, it.name) }
         _state.update { it.copy(routes = routes) }
     }
