@@ -9,7 +9,6 @@ import android.net.LinkProperties
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
-import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -338,11 +337,8 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private fun publishRoutes() {
         val mediaRouter = router ?: return
         val routeSelector = selector ?: return
-        val network = LocalNetwork.current(context)
         val routes = mediaRouter.routes
             .filter { it.isEnabled && !it.isDefault && it.matchesSelector(routeSelector) }
-            // Uređaj koji je ostao zapamćen iz druge mreže (telefon je promenio Wi-Fi) se ne nudi.
-            .filter { route -> network == null || network.contains(CastDevice.getFromBundle(route.extras)?.inetAddress) }
             .map { CastRoute(it.id, it.name) }
         _state.update { it.copy(routes = routes) }
     }
