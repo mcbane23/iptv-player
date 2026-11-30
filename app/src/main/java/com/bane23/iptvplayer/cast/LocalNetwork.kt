@@ -1,9 +1,10 @@
 package com.bane23.iptvplayer.cast
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import java.net.Inet4Address
 import java.net.InetAddress
-import java.net.NetworkInterface
-import java.net.SocketException
 
 /** Kućna mreža na kojoj je telefon sada (IPv4 adresa i dužina prefiksa). */
 class LocalNetwork(private val address: ByteArray, private val prefixLength: Int) {
@@ -14,14 +15,24 @@ class LocalNetwork(private val address: ByteArray, private val prefixLength: Int
     }
 
     companion object {
-        /** Trenutna mreža, ili null kad telefon nije u kućnoj mreži (tada se ništa ne odbacuje). */
-        fun current(): LocalNetwork? = try {
-            NetworkInterface.getNetworkInterfaces()?.asSequence().orEmpty()
-                .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.interfaceAddresses.asSequence() }
+        /**
+         * Wi-Fi (ili kablovska) mreža telefona, ili null kad je nema (tada se ništa ne odbacuje).
+         * VPN se preskače: njegova adresa nije mreža u kojoj su TV i Chromecast.
+         */
+        fun current(context: Context): LocalNetwork? = try {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            @Suppress("DEPRECATION")
+            val networks = manager?.allNetworks.orEmpty()
+            networks.asSequence()
+                .filter { network ->
+                    val caps = manager?.getNetworkCapabilities(network)
+                    caps != null && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                        (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+                }
+                .flatMap { manager?.getLinkProperties(it)?.linkAddresses.orEmpty().asSequence() }
                 .firstOrNull { (it.address as? Inet4Address)?.isSiteLocalAddress == true }
-                ?.let { LocalNetwork(it.address.address, it.networkPrefixLength.toInt()) }
-        } catch (_: SocketException) {
+                ?.let { LocalNetwork(it.address.address, it.prefixLength) }
+        } catch (_: RuntimeException) {
             null
         }
     }

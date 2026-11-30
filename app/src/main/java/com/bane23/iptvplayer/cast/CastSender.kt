@@ -332,7 +332,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
     private fun publishRoutes() {
         val mediaRouter = router ?: return
         val routeSelector = selector ?: return
-        val network = LocalNetwork.current()
+        val network = LocalNetwork.current(context)
         val routes = mediaRouter.routes
             .filter { it.isEnabled && !it.isDefault && it.matchesSelector(routeSelector) }
             // Uređaj koji je ostao zapamćen iz druge mreže (telefon je promenio Wi-Fi) se ne nudi.
