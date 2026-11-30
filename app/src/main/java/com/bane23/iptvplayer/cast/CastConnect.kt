@@ -12,6 +12,7 @@ import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.tv.CastReceiverContext
 import com.google.android.gms.cast.tv.CastReceiverOptions
 import com.google.android.gms.cast.tv.ReceiverOptionsProvider
+import com.google.android.gms.cast.tv.SenderDisconnectedEventInfo
 import com.google.android.gms.cast.tv.media.MediaLoadCommandCallback
 import com.google.android.gms.cast.tv.media.MediaManager
 import com.google.android.gms.tasks.Task
@@ -69,6 +70,19 @@ class CastConnect @Inject constructor(
                 media.setDataFromLoad(loadRequestData)
                 media.broadcastMediaStatus()
                 return Tasks.forResult(loadRequestData)
+            }
+        })
+        // Telefon je zaustavio slanje ili se odvezao: puštanje se završava i plejer se zatvara,
+        // umesto da sesija ostane pauzirana u pozadini.
+        CastReceiverContext.getInstance().registerEventCallback(object : CastReceiverContext.EventCallback() {
+            override fun onStopApplication() {
+                scope.launch { receiver.closeSession() }
+            }
+
+            override fun onSenderDisconnected(eventInfo: SenderDisconnectedEventInfo) {
+                scope.launch {
+                    if (CastReceiverContext.getInstance().senders.isEmpty()) receiver.closeSession()
+                }
             }
         })
         scope.launch { receiver.status.collect { report(it) } }
