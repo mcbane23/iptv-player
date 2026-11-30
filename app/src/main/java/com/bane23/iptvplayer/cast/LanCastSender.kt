@@ -91,6 +91,10 @@ class LanCastSender @Inject constructor(
     private var device: LanDevice? = null
     private var key: String? = null
     private var pending: CastMedia? = null
+    /** Povezivanje (i upis koda) je u toku; [pending] je null kad se samo pravi veza. */
+    private var connectingNow = false
+    /** Na TV je poslat bar jedan sadržaj; do tada TV bez plejera ne znači da je veza prekinuta. */
+    private var mediaSent = false
     private var pollJob: Job? = null
     private var scanJob: Job? = null
 
@@ -208,16 +212,20 @@ class LanCastSender @Inject constructor(
         }
     }
 
-    /** Povezuje se sa TV-om i pušta [media]; pri prvom povezivanju TV prvo prikaže kod. */
-    fun connect(target: LanDevice, media: CastMedia) {
+    /**
+     * Povezuje se sa TV-om i pušta [media]; bez [media] samo proverava vezu (TV ništa ne pušta).
+     * Pri prvom povezivanju TV prvo prikaže kod.
+     */
+    fun connect(target: LanDevice, media: CastMedia?) {
         pending = media
+        connectingNow = true
         _state.update { it.copy(connecting = true, connectFailed = false, failed = false) }
         scope.launch {
             val known = settings.castPeers.first()[target.name]
             if (known == null) {
                 beginPairing(target)
             } else {
-                when (sendPlay(target, known, media)) {
+                when (open(target, known, media)) {
                     HTTP_OK -> connected(target, known, media)
                     HTTP_FORBIDDEN -> beginPairing(target)
                     else -> connectFailed()
@@ -229,7 +237,8 @@ class LanCastSender @Inject constructor(
     /** Kod koji je korisnik prepisao sa ekrana TV-a. */
     fun confirmCode(code: String) {
         val target = _picker.value.pairingWith ?: return
-        val media = pending ?: return
+        if (!connectingNow) return
+        val media = pending
         scope.launch {
             val response = call(target, "/cast/confirm", CastCodec.encode(CastPairConfirm(code)))
             val newKey = response?.takeIf { it.first == HTTP_OK }
@@ -246,7 +255,7 @@ class LanCastSender @Inject constructor(
                     settings.setCastPeer(target.name, newKey)
                     _picker.update { it.copy(pairingWith = null, codeWrong = false) }
                     _state.update { it.copy(connecting = true) }
-                    if (sendPlay(target, newKey, media) == HTTP_OK) connected(target, newKey, media) else connectFailed()
+                    if (open(target, newKey, media) == HTTP_OK) connected(target, newKey, media) else connectFailed()
                 }
             }
         }
@@ -254,6 +263,7 @@ class LanCastSender @Inject constructor(
 
     fun cancelPairing() {
         pending = null
+        connectingNow = false
         _picker.update { it.copy(pairingWith = null, codeWrong = false) }
         _state.update { it.copy(connecting = false) }
     }
@@ -262,6 +272,7 @@ class LanCastSender @Inject constructor(
     fun play(media: CastMedia) {
         val target = device ?: return
         val currentKey = key ?: return
+        mediaSent = true
         _state.update { it.copy(media = media, failed = false, buffering = true, playing = false, positionMs = media.positionMs) }
         scope.launch {
             if (sendPlay(target, currentKey, media) != HTTP_OK) _state.update { it.copy(failed = true, buffering = false) }
@@ -308,6 +319,10 @@ class LanCastSender @Inject constructor(
         }
     }
 
+    /** Pušta [media], ili bez njega samo proverava ključ (status), da veza postoji pre izbora sadržaja. */
+    private suspend fun open(target: LanDevice, targetKey: String, media: CastMedia?): Int? =
+        if (media != null) sendPlay(target, targetKey, media) else call(target, "/cast/k/$targetKey/status", null)?.first
+
     private suspend fun sendPlay(target: LanDevice, targetKey: String, media: CastMedia): Int? {
         val request = CastPlayRequest(
             title = media.title,
@@ -321,15 +336,17 @@ class LanCastSender @Inject constructor(
         return call(target, "/cast/k/$targetKey/play", CastCodec.encode(request))?.first
     }
 
-    private fun connected(target: LanDevice, targetKey: String, media: CastMedia) {
+    private fun connected(target: LanDevice, targetKey: String, media: CastMedia?) {
         device = target
         key = targetKey
         pending = null
+        connectingNow = false
+        mediaSent = media != null
         _state.value = CastState(
             deviceName = target.name,
             media = media,
-            buffering = true,
-            positionMs = media.positionMs,
+            buffering = media != null,
+            positionMs = media?.positionMs ?: 0,
         )
         pollJob?.cancel()
         pollJob = scope.launch {
@@ -341,6 +358,9 @@ class LanCastSender @Inject constructor(
                 val status = response?.takeIf { it.first == HTTP_OK }?.let { CastCodec.decode<CastStatus>(it.second) }
                 when {
                     status == null -> if (++misses >= MAX_MISSES) reset()
+
+                    // Veza bez sadržaja: TV još ništa ne pušta, pa čeka izbor na telefonu.
+                    !status.active && !mediaSent -> misses = 0
 
                     // Plejer na TV-u je zatvoren (Nazad na daljinskom TV-a).
                     !status.active -> if (seenActive || ++misses >= MAX_MISSES) reset()
@@ -370,6 +390,7 @@ class LanCastSender @Inject constructor(
 
     private fun connectFailed() {
         pending = null
+        connectingNow = false
         _state.update { CastState(connectFailed = true) }
     }
 
@@ -379,6 +400,8 @@ class LanCastSender @Inject constructor(
         device = null
         key = null
         pending = null
+        connectingNow = false
+        mediaSent = false
         _state.value = CastState()
     }
 

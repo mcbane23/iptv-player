@@ -184,7 +184,10 @@ fun MobileChannelCard(
     lock: ItemLock? = null,
     // Svi redovi iste visine: kanal bez programa to i napiše, umesto da mu red bude niži.
     evenHeight: Boolean = false,
+    // Kategorija kroz koju daljinski menja kanale kad se kanal pusti na TV-u iz menija.
+    castCategoryId: Long? = null,
 ) {
+    val castNav = LocalCastNav.current
     val now by rememberNow()
     var menuOpen by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -289,6 +292,12 @@ fun MobileChannelCard(
         }
         if (channel != null) {
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (castNav != null) {
+                    PlayOnTvMenuItem {
+                        menuOpen = false
+                        castNav.channel(channel.id, castCategoryId)
+                    }
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(if (channel.favorite) R.string.favorite_remove else R.string.favorite_add)) },
                     leadingIcon = {

@@ -1,6 +1,11 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import com.bane23.iptvplayer.data.repo.VodItem
+import com.bane23.iptvplayer.data.xtream.XtreamVodParser
+import com.bane23.iptvplayer.ui.common.cast.CastPickerViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.ui.common.ReminderViewModel
 import com.bane23.iptvplayer.R
@@ -79,6 +84,35 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
         backStack.push(CastRemote)
         Unit
     }
+    // Veza sa TV-om napravljena pre izbora: dodir na kanal, film ili epizodu tada ide na TV.
+    val castPicker: CastPickerViewModel = hiltViewModel()
+    val castNav = remember(backStack) {
+        object : CastNav {
+            override fun isConnected() = castPicker.state.value.deviceName != null
+
+            override fun openRemote() {
+                if (backStack.lastOrNull() !is CastRemote) backStack.push(CastRemote)
+            }
+
+            override fun channel(channelId: Long, categoryId: Long?) {
+                backStack.push(Player(channelId, categoryId, toTv = true))
+            }
+
+            override fun movie(item: VodItem) {
+                val extension = item.extension ?: XtreamVodParser.DEFAULT_EXTENSION
+                backStack.push(PlayMovie(item.id, item.name, extension, startOver = false, poster = item.poster, toTv = true))
+            }
+
+            override fun episode(seriesId: Long, episodeId: Long) {
+                backStack.push(PlayEpisode(seriesId, episodeId, startOver = false, toTv = true))
+            }
+        }
+    }
+    // Odluka po ekranu, jednom: „Pusti na TV-u” ili postojeća veza znače slanje, ne plejer na telefonu.
+    @Composable
+    fun sendToTv(requested: Boolean): Boolean =
+        rememberSaveable { requested || castPicker.state.value.deviceName != null }
+    CompositionLocalProvider(LocalCastNav provides castNav) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -175,17 +209,25 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
             }
             entry<Player> { key ->
                 MobilePinGate(LockTarget.Channel(key.channelId), onCancel = { backStack.removeLastOrNull() }) {
-                    MobilePlayerScreen(
-                        channelId = key.channelId,
-                        categoryId = key.categoryId,
-                        onClose = { backStack.removeLastOrNull() },
-                        // Arhiva zamenjuje plejer, da kanal ne nastavi da troši vezu u pozadini.
-                        onArchive = { channelId ->
-                            backStack.removeLastOrNull()
-                            backStack.push(ChannelArchive(channelId))
-                        },
-                        onCastStarted = castStarted,
-                    )
+                    if (sendToTv(key.toTv)) {
+                        MobileCastHandoff(
+                            media = { it.source.channel(key.channelId, key.categoryId) },
+                            onStarted = castStarted,
+                            onCancel = { backStack.removeLastOrNull() },
+                        )
+                    } else {
+                        MobilePlayerScreen(
+                            channelId = key.channelId,
+                            categoryId = key.categoryId,
+                            onClose = { backStack.removeLastOrNull() },
+                            // Arhiva zamenjuje plejer, da kanal ne nastavi da troši vezu u pozadini.
+                            onArchive = { channelId ->
+                                backStack.removeLastOrNull()
+                                backStack.push(ChannelArchive(channelId))
+                            },
+                            onCastStarted = castStarted,
+                        )
+                    }
                 }
             }
             entry<VodSearch> { key ->
@@ -232,20 +274,36 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
             }
             entry<PlayMovie> { key ->
                 MobilePinGate(LockTarget.Vod(series = false, itemId = key.movieId), onCancel = { backStack.removeLastOrNull() }) {
-                    MobileVodPlayerScreen(
-                        start = { it.startMovie(key.movieId, key.name, key.extension, key.startOver, key.poster) },
-                        onClose = { backStack.removeLastOrNull() },
-                        onCastStarted = castStarted,
-                    )
+                    if (sendToTv(key.toTv)) {
+                        MobileCastHandoff(
+                            media = { it.source.movie(key.movieId, key.name, key.extension, key.poster, key.startOver) },
+                            onStarted = castStarted,
+                            onCancel = { backStack.removeLastOrNull() },
+                        )
+                    } else {
+                        MobileVodPlayerScreen(
+                            start = { it.startMovie(key.movieId, key.name, key.extension, key.startOver, key.poster) },
+                            onClose = { backStack.removeLastOrNull() },
+                            onCastStarted = castStarted,
+                        )
+                    }
                 }
             }
             entry<PlayEpisode> { key ->
                 MobilePinGate(LockTarget.Vod(series = true, itemId = key.seriesId), onCancel = { backStack.removeLastOrNull() }) {
-                    MobileVodPlayerScreen(
-                        start = { it.startEpisode(key.seriesId, key.episodeId, key.startOver) },
-                        onClose = { backStack.removeLastOrNull() },
-                        onCastStarted = castStarted,
-                    )
+                    if (sendToTv(key.toTv)) {
+                        MobileCastHandoff(
+                            media = { it.source.episode(key.seriesId, key.episodeId, key.startOver) },
+                            onStarted = castStarted,
+                            onCancel = { backStack.removeLastOrNull() },
+                        )
+                    } else {
+                        MobileVodPlayerScreen(
+                            start = { it.startEpisode(key.seriesId, key.episodeId, key.startOver) },
+                            onClose = { backStack.removeLastOrNull() },
+                            onCastStarted = castStarted,
+                        )
+                    }
                 }
             }
             entry<CastRemote> {
@@ -333,6 +391,7 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
             }
         },
     )
+    }
     // Podsetnik za emisiju se javlja preko bilo kog ekrana.
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val dueReminder by reminderViewModel.due.collectAsStateWithLifecycle()

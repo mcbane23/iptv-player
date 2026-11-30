@@ -92,6 +92,7 @@ fun MobileVodSearchScreen(
                             favorite = item.id in favoriteIds,
                             watched = watched.of(item),
                             onToggleFavorite = { viewModel.toggleFavorite(item) },
+                            onPlayOnTv = playOnTv(series, item),
                         )
                     }
                 }

@@ -82,8 +82,9 @@ fun rememberCastLauncher(media: suspend () -> CastMedia?, onStarted: () -> Unit)
  * Ako je veza već uspostavljena, odmah pušta.
  */
 @Composable
-private fun MobileCastDialog(
-    media: suspend () -> CastMedia?,
+internal fun MobileCastDialog(
+    // Bez sadržaja (null) dijalog samo pravi vezu: sadržaj se bira posle, u spiskovima.
+    media: (suspend () -> CastMedia?)?,
     onStarted: () -> Unit,
     onDismiss: () -> Unit,
     viewModel: CastPickerViewModel,
@@ -102,6 +103,10 @@ private fun MobileCastDialog(
     }
     LaunchedEffect(Unit) {
         if (viewModel.state.value.deviceName != null) {
+            if (media == null) {
+                onStarted()
+                return@LaunchedEffect
+            }
             val current = media()
             if (current == null) {
                 noSource = true
@@ -116,7 +121,12 @@ private fun MobileCastDialog(
     }
 
     /** Uzima ono što se gleda i predaje ga izabranom načinu slanja. */
-    fun send(connect: (CastMedia) -> Unit) {
+    fun send(connect: (CastMedia?) -> Unit) {
+        if (media == null) {
+            requested = true
+            connect(null)
+            return
+        }
         scope.launch {
             val current = media()
             if (current == null) {
@@ -131,7 +141,7 @@ private fun MobileCastDialog(
     val pairingWith = tvApp.pairingWith
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.cast_pick_title)) },
+        title = { Text(stringResource(if (media == null) R.string.cast_connect_title else R.string.cast_pick_title)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -169,6 +179,13 @@ private fun MobileCastDialog(
                         if (tvApp.devices.isEmpty()) Searching()
                         tvApp.devices.forEach { device ->
                             DeviceRow(device.name) { send { viewModel.connectTvApp(device, it) } }
+                        }
+                        if (media == null) {
+                            Text(
+                                text = stringResource(R.string.cast_connect_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         Text(
                             text = stringResource(R.string.cast_search_hint),
@@ -271,7 +288,12 @@ fun MobileCastRemoteScreen(onClose: () -> Unit, viewModel: CastRemoteViewModel =
     LaunchedEffect(state.deviceName) {
         if (state.deviceName == null) onClose()
     }
-    BackHandler(onBack = stop)
+    // Nazad samo zatvara daljinski: veza ostaje, pa sledeći izbor u spisku ide na isti TV.
+    BackHandler(onBack = onClose)
+    if (media == null) {
+        MobileCastConnectedOnly(deviceName = state.deviceName.orEmpty(), onBack = onClose, onDisconnect = stop)
+        return
+    }
 
     AppScaffold { padding ->
         Column(
@@ -279,7 +301,7 @@ fun MobileCastRemoteScreen(onClose: () -> Unit, viewModel: CastRemoteViewModel =
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            SectionTopBar(title = stringResource(R.string.cast_remote_title), onBack = stop)
+            SectionTopBar(title = stringResource(R.string.cast_remote_title), onBack = onClose)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -387,5 +409,46 @@ fun MobileCastRemoteScreen(onClose: () -> Unit, viewModel: CastRemoteViewModel =
 private fun RemoteButton(icon: ImageVector, description: String, onClick: () -> Unit) {
     FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(56.dp)) {
         Icon(imageVector = icon, contentDescription = description)
+    }
+}
+
+/** Daljinski dok je veza napravljena, a ništa još nije poslato: samo ime TV-a i prekid veze. */
+@Composable
+private fun MobileCastConnectedOnly(deviceName: String, onBack: () -> Unit, onDisconnect: () -> Unit) {
+    AppScaffold { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            SectionTopBar(title = stringResource(R.string.cast_remote_title), onBack = onBack)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Icon(
+                    imageVector = AppIcons.CastConnected,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(48.dp),
+                )
+                Text(
+                    text = stringResource(R.string.cast_connected_to, deviceName),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.cast_connected_pick),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.cast_disconnect)) }
+            }
+        }
     }
 }

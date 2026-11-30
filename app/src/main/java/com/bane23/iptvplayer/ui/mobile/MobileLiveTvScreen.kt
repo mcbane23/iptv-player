@@ -248,6 +248,7 @@ fun MobileLiveTvScreen(
                     ToolbarIcon(AppIcons.Guide, stringResource(R.string.guide_title)) { onGuide(playlistId, categoryId) }
                     ToolbarIcon(AppIcons.MultiView, stringResource(R.string.multiview_title), onMultiView)
                     if (withSearch) ToolbarIcon(AppIcons.Search, stringResource(R.string.action_search), onSearch)
+                    MobileCastButton()
                     FilterButton(
                         title = stringResource(R.string.filter_title_channels),
                         count = liveFilter.count,
@@ -329,6 +330,7 @@ fun MobileLiveTvScreen(
                     // desno, drugi dodir ili dugme ga otvara preko celog ekrana, kao fokus i OK na TV-u.
                     var previewId by rememberSaveable(playlistId) { mutableStateOf<Long?>(null) }
                     val showPreview = landscape
+                    val castNav = LocalCastNav.current
                     DisposableEffect(Unit) { onDispose { previewViewModel.stop() } }
                     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { previewViewModel.stop() }
                     LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -388,8 +390,11 @@ fun MobileLiveTvScreen(
                                         channel = channel,
                                         selected = showPreview && channel != null && channel.id == previewId,
                                         onClick = { tapped ->
-                                            if (!showPreview || tapped.id == previewId) open(tapped.id) else previewId = tapped.id
+                                            // Dok je TV povezan, pregled na telefonu bi zauzeo vezu kod provajdera.
+                                            val toTv = castNav?.isConnected() == true
+                                            if (!showPreview || toTv || tapped.id == previewId) open(tapped.id) else previewId = tapped.id
                                         },
+                                        castCategoryId = categoryId,
                                         onToggleFavorite = favoriteLists::favoriteAction,
                                         evenHeight = true,
                                         onGuide = { picked -> onGuide(picked.playlistId, categoryId) },
@@ -475,6 +480,7 @@ fun MobileLiveTvScreen(
                                     }
                                     PanelIcon(AppIcons.MultiView, stringResource(R.string.multiview_title), onMultiView)
                                     PanelIcon(AppIcons.Search, stringResource(R.string.search_channels), onSearch)
+                                    MobileCastButton(compact = true)
                                     FilterButton(
                                         title = stringResource(R.string.filter_title_channels),
                                         count = liveFilter.count,
