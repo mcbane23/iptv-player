@@ -141,6 +141,12 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+        <!-- Obaveštenje na telefonu dok se pušta na TV-u (Chromecast ili ova aplikacija na TV-u). -->
+        <service
+            android:name=".cast.CastNotificationService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <receiver
             android:name=".data.recording.RecordingAlarmReceiver"
             android:exported="false" />

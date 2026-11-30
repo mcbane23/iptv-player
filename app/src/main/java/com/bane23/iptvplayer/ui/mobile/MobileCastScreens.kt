@@ -1,6 +1,13 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -290,6 +297,20 @@ fun MobileCastRemoteScreen(onClose: () -> Unit, viewModel: CastRemoteViewModel =
     }
     // Nazad samo zatvara daljinski: veza ostaje, pa sledeći izbor u spisku ide na isti TV.
     BackHandler(onBack = onClose)
+    // Android 13+: dozvola za obaveštenje „Pušta se na TV-u”, da se vidi i kad je aplikacija u pozadini.
+    val context = LocalContext.current
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            try {
+                notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } catch (_: Exception) {
+                // nema ekrana za dozvole
+            }
+        }
+    }
     if (media == null) {
         MobileCastConnectedOnly(deviceName = state.deviceName.orEmpty(), onBack = onClose, onDisconnect = stop)
         return

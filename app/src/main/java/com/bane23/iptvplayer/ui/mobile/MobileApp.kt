@@ -67,7 +67,13 @@ import com.bane23.iptvplayer.ui.common.navigation.VodSearch
  * da je link iskorišćen.
  */
 @Composable
-fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) {
+fun MobileApp(
+    sendTarget: String? = null,
+    onSendTargetHandled: () -> Unit = {},
+    // Dodir na obaveštenje „Pušta se na TV-u”: otvara se daljinski.
+    openCastRemote: Boolean = false,
+    onCastRemoteHandled: () -> Unit = {},
+) {
     val backStack = rememberNavBackStack(LiveTv)
     // Poslednji kanal se pušta samo jednom, pri startu aplikacije, i ne kada je otvorena linkom.
     var resumeChecked by rememberSaveable { mutableStateOf(sendTarget != null) }
@@ -112,6 +118,12 @@ fun MobileApp(sendTarget: String? = null, onSendTargetHandled: () -> Unit = {}) 
     @Composable
     fun sendToTv(requested: Boolean): Boolean =
         rememberSaveable { requested || castPicker.state.value.deviceName != null }
+    LaunchedEffect(openCastRemote) {
+        if (openCastRemote) {
+            if (castNav.isConnected()) castNav.openRemote()
+            onCastRemoteHandled()
+        }
+    }
     CompositionLocalProvider(LocalCastNav provides castNav) {
     NavDisplay(
         backStack = backStack,

@@ -52,6 +52,9 @@ class MainActivity : ComponentActivity() {
     /** Adresa TV-a iz linka `iptvplayer://send`, dok je ekran za slanje ne preuzme. */
     private var sendTarget by mutableStateOf<String?>(null)
 
+    /** Telefon: dodir na obaveštenje dok se pušta na TV-u otvara daljinski. */
+    private var openCastRemote by mutableStateOf(false)
+
     /** Film ili serija izabrana u redu „Nastavite sa gledanjem” na početnom ekranu TV-a. */
     private var watchLink by mutableStateOf<WatchNextLink?>(null)
 
@@ -111,6 +114,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             sendTarget = sendTargetOf(intent)
             watchLink = WatchNextLink.of(intent)
+            openCastRemote = castRemoteRequested(intent)
             // TV: aplikaciju je otvorio Chromecast jer telefon šalje na nju (Cast Connect).
             if (isTv) castConnectLazy.get().handle(intent)
         }
@@ -156,7 +160,12 @@ class MainActivity : ComponentActivity() {
                             val position by settingsStore.screenPosition.collectAsStateWithLifecycle(initialValue = savedPosition)
                             AppOrientation(ScreenPosition.fromName(position)) {
                                 AppFullScreen(enabled = fullScreen) {
-                                    MobileApp(sendTarget = sendTarget, onSendTargetHandled = { sendTarget = null })
+                                    MobileApp(
+                                        sendTarget = sendTarget,
+                                        onSendTargetHandled = { sendTarget = null },
+                                        openCastRemote = openCastRemote,
+                                        onCastRemoteHandled = { openCastRemote = false },
+                                    )
                                 }
                             }
                         }
@@ -190,7 +199,11 @@ class MainActivity : ComponentActivity() {
         if (isTvDevice && castConnectLazy.get().handle(intent)) return
         sendTargetOf(intent)?.let { sendTarget = it }
         WatchNextLink.of(intent)?.let { watchLink = it }
+        if (castRemoteRequested(intent)) openCastRemote = true
     }
+
+    private fun castRemoteRequested(intent: Intent?): Boolean =
+        intent?.getBooleanExtra(com.bane23.iptvplayer.cast.CastNotificationService.EXTRA_OPEN_REMOTE, false) == true
 
     /** Adresa iz linka sa stranice TV-a. Proverava je ekran za slanje, pre nego što išta pošalje. */
     private fun sendTargetOf(intent: Intent?): String? {

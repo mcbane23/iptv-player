@@ -10,7 +10,7 @@ import com.google.android.gms.cast.framework.media.CastMediaOptions
 /**
  * Podešavanja za Google Cast (klasa je navedena u manifestu). Prijemnik je [CastAppId]; na TV-u sa
  * aplikacijom Chromecast otvara samu aplikaciju (Cast Connect). Obaveštenje i kontrole na
- * zaključanom ekranu su isključeni; telefonom se upravlja sa ekrana daljinskog u aplikaciji.
+ * zaključanom ekranu su Google-ovi isključeni; aplikacija ima svoje ([CastNotificationService]).
  */
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions = CastOptions.Builder()
