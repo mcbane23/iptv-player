@@ -52,6 +52,9 @@ class CastPickerViewModel @Inject constructor(private val hub: CastHub) : ViewMo
 
     fun cancelPairing() = hub.tvApp.cancelPairing()
 
+    /** Otkaži dok se povezuje sa Chromecast-om: pokušaj se prekida, da sledeći krene ispočetka. */
+    fun cancelConnect() = hub.chromecast.cancelConnect()
+
     fun play(media: CastMedia) = hub.play(media)
 }
 
