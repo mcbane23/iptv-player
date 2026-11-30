@@ -114,6 +114,8 @@ fun TvPlayerScreen(
     categoryId: Long?,
     onClose: () -> Unit,
     onArchive: (channelId: Long) -> Unit = {},
+    /** Otvoreno slanjem sa telefona; telefon je tada daljinski za ovaj plejer. */
+    castId: Int? = null,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -185,7 +187,10 @@ fun TvPlayerScreen(
     val panelOpen = channelList || tracks != null || recordPanel || settingsOpen || scheduleOpen || sourcesOpen ||
         favoritePick != null
 
-    LaunchedEffect(channelId) { viewModel.start(channelId, categoryId) }
+    LaunchedEffect(channelId) {
+        viewModel.start(channelId, categoryId)
+        viewModel.attachCast(castId)
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onBackground() }
     KeepScreenOn(playback.status)

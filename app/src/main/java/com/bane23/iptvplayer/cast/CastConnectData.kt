@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.cast
 
+import com.bane23.iptvplayer.data.cast.CastCodec
+import com.bane23.iptvplayer.data.cast.CastMatch
 import com.bane23.iptvplayer.data.cast.CastPlayRequest
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -16,11 +18,13 @@ object CastConnectData {
     private const val KEY_URLS = "glowboxUrls"
     private const val KEY_USER_AGENT = "glowboxUserAgent"
     private const val KEY_REFERRER = "glowboxReferrer"
+    private const val KEY_MATCH = "glowboxMatch"
 
     fun encode(media: CastMedia): JSONObject = JSONObject().apply {
         put(KEY_URLS, JSONArray(media.urls))
         media.userAgent?.let { put(KEY_USER_AGENT, it) }
         media.referrer?.let { put(KEY_REFERRER, it) }
+        media.match?.let { put(KEY_MATCH, CastCodec.encode(it)) }
     }
 
     /** Zahtev za plejer na TV-u, ili null kad u njemu nema nijedne adrese. */
@@ -48,6 +52,7 @@ object CastConnectData {
             referrer = extra?.optString(KEY_REFERRER)?.takeIf { it.isNotBlank() },
             live = info.streamType == MediaInfo.STREAM_TYPE_LIVE,
             positionMs = load.currentTime.coerceAtLeast(0),
+            match = extra?.optString(KEY_MATCH)?.takeIf { it.isNotBlank() }?.let { CastCodec.decode<CastMatch>(it) },
         )
     }
 }

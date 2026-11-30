@@ -6,6 +6,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.navigation3.runtime.NavKey
 import com.bane23.iptvplayer.ui.common.ReminderViewModel
 import com.bane23.iptvplayer.ui.common.UserActivity
 import com.bane23.iptvplayer.R
@@ -13,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,8 +96,19 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
     val castSession by castHost.session.collectAsStateWithLifecycle()
     val pairingCode by castHost.pairingCode.collectAsStateWithLifecycle()
     val incomingTransfer by castHost.transfer.collectAsStateWithLifecycle()
+    // Ono što stigne sa telefona otvara pravi plejer (isti kanal ili film iz liste ovog TV-a). Novo slanje
+    // zamenjuje ekran prethodnog, a kad telefon zaustavi, taj ekran se zatvara.
+    var castScreen by remember { mutableStateOf<NavKey?>(null) }
     LaunchedEffect(castSession?.id) {
-        if (castSession != null && backStack.lastOrNull() !is CastPlayback) backStack.push(CastPlayback)
+        val session = castSession
+        val previous = castScreen
+        if (previous != null && backStack.lastOrNull() == previous) backStack.removeLastOrNull()
+        castScreen = null
+        if (session != null) {
+            val screen = castHost.screenFor(session)
+            backStack.push(screen)
+            castScreen = screen
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -215,6 +228,7 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
                     TvPlayerScreen(
                         channelId = key.channelId,
                         categoryId = key.categoryId,
+                        castId = key.castId,
                         onClose = { backStack.removeLastOrNull() },
                         // Arhiva zamenjuje plejer, da kanal ne nastavi da troši vezu u pozadini.
                         onArchive = { channelId ->
@@ -252,7 +266,10 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
             entry<PlayMovie> { key ->
                 TvPinGate(LockTarget.Vod(series = false, itemId = key.movieId)) {
                     TvVodPlayerScreen(
-                        start = { it.startMovie(key.movieId, key.name, key.extension, key.startOver, key.poster) },
+                        start = {
+                            it.startMovie(key.movieId, key.name, key.extension, key.startOver, key.poster, key.startAtMs)
+                            it.attachCast(key.castId)
+                        },
                         onClose = { backStack.removeLastOrNull() },
                     )
                 }
@@ -260,7 +277,10 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
             entry<PlayEpisode> { key ->
                 TvPinGate(LockTarget.Vod(series = true, itemId = key.seriesId)) {
                     TvVodPlayerScreen(
-                        start = { it.startEpisode(key.seriesId, key.episodeId, key.startOver) },
+                        start = {
+                            it.startEpisode(key.seriesId, key.episodeId, key.startOver, key.startAtMs)
+                            it.attachCast(key.castId)
+                        },
                         onClose = { backStack.removeLastOrNull() },
                     )
                 }
@@ -268,9 +288,10 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
             entry<MultiView> {
                 TvMultiViewScreen(onOpen = { channelId -> backStack.push(Player(channelId, null)) })
             }
-            entry<CastPlayback> {
-                TvCastPlayerScreen(
-                    onClose = { if (backStack.lastOrNull() is CastPlayback) backStack.removeLastOrNull() },
+            entry<CastPlayback> { key ->
+                TvVodPlayerScreen(
+                    start = { it.startCast(key.castId) },
+                    onClose = { backStack.removeLastOrNull() },
                 )
             }
             entry<ParentalControl> { TvParentalScreen(onBack = { backStack.removeLastOrNull() }) }
