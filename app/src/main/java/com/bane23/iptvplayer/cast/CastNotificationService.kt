@@ -25,11 +25,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * Obaveštenje na telefonu dok se sadržaj pušta na TV-u (i dok je pauziran): naziv, uređaj,
+ * Obaveštenje na telefonu dok se sadržaj pušta na ovu aplikaciju na TV-u (i dok je pauziran); za
+ * Chromecast Android prikazuje svoje: naziv, uređaj,
  * pauza, premotavanje za filmove i prekid veze, i na zaključanom ekranu. Dodir otvara daljinski.
  * Servis drži aplikaciju živom, pa veza, daljinski i pamćenje pozicije rade i kad se ne vidi.
  * Pokreće ga [CastHub] kad na TV ode sadržaj; gasi se sam kad sadržaja ili veze više nema.
@@ -73,13 +74,15 @@ class CastNotificationService : Service() {
         }
         scope.launch {
             // Obaveštenje se osvežava samo kad se promeni ono što prikazuje, ne svake sekunde.
-            hub.state.map { View.of(it) }.distinctUntilChanged().collect { view ->
-                if (view == null) {
-                    if (foreground) shutdown()
-                } else {
-                    publish(view)
+            combine(hub.state, hub.showNotification) { state, show -> if (show) View.of(state) else null }
+                .distinctUntilChanged()
+                .collect { view ->
+                    if (view == null) {
+                        if (foreground) shutdown()
+                    } else {
+                        publish(view)
+                    }
                 }
-            }
         }
     }
 
@@ -102,7 +105,7 @@ class CastNotificationService : Service() {
             ACTION_FORWARD -> hub.seekBy(SEEK_MS)
             ACTION_STOP -> hub.stop()
         }
-        if (View.of(hub.state.value) == null) shutdown()
+        if (!hub.showNotification.value) shutdown()
         return START_NOT_STICKY
     }
 

@@ -50,12 +50,18 @@ class CastHub @Inject constructor(
     val connected: Boolean get() = state.value.deviceName != null
 
     private var idleJob: Job? = null
+
+    /** Naše obaveštenje se prikazuje: veza sa TV aplikacijom i na njoj sadržaj. */
+    val showNotification: StateFlow<Boolean> = combine(_kind, tvApp.state) { kind, lan ->
+        kind == CastKind.TV_APP && lan.deviceName != null && lan.media != null
+    }.stateIn(scope, SharingStarted.Eagerly, false)
     private var lastSavedAt = 0L
 
     init {
-        // Dok je na TV-u sadržaj (pušta ili pauza), telefon pokazuje obaveštenje; servis se sam gasi posle.
+        // Dok je na TV aplikaciji sadržaj (pušta ili pauza), telefon pokazuje obaveštenje; servis se sam gasi
+        // posle. Za Chromecast Android sam prikazuje svoje obaveštenje, pa naše ne bi bilo duplo.
         scope.launch {
-            state.map { it.deviceName != null && it.media != null }.distinctUntilChanged().collect { casting ->
+            showNotification.collect { casting ->
                 if (casting) CastNotificationService.start(context)
             }
         }
