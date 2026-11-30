@@ -61,7 +61,7 @@ class CastHub @Inject constructor(
         // Dok je na TV aplikaciji sadržaj (pušta ili pauza), telefon pokazuje obaveštenje; servis se sam gasi
         // posle. Za Chromecast Android sam prikazuje svoje obaveštenje, pa naše ne bi bilo duplo.
         scope.launch {
-            showNotification.distinctUntilChanged().collect { casting ->
+            showNotification.collect { casting ->
                 if (casting) CastNotificationService.start(context)
             }
         }
