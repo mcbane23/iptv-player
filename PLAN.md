@@ -448,7 +448,7 @@ ta stavka izbačena. Sinhronizacija ide samo preko Trakt naloga (stavke iznad).
       daljinski. Nazad iz daljinskog ne prekida vezu. „Pusti na TV-u” je prva stavka menija na dugi
       pritisak (kanal, film, epizoda). Veza bez sadržaja se sama prekida posle 10 minuta
 - [x] Obaveštenje na telefonu dok se pušta na TV-u ili je pauzirano (Chromecast i ova aplikacija na
-      TV-u): naziv, Pusti/Pauza, za filmove ±10 s, Prekini vezu, i na zaključanom ekranu; dodir otvara daljinski
+      Chromecast Android ima svoje): naziv, Pusti/Pauza, za filmove ±10 s, Prekini vezu, i na zaključanom ekranu; dodir otvara daljinski
 
 **Izlaz iz aplikacije**
 
