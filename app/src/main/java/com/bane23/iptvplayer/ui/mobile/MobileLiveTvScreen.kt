@@ -471,7 +471,7 @@ fun MobileLiveTvScreen(
                                                     chosen = null
                                                     playlistsViewModel.setActive(id)
                                                 },
-                                                maxWidth = 56.dp,
+                                                compact = true,
                                             )
                                         }
                                     }
@@ -593,34 +593,37 @@ fun MobileLiveTvScreen(
 }
 
 /** Naziv aktivne liste u zaglavlju; ako lista ima više, dodir otvara izbor druge liste. */
+/**
+ * Ikonica za brzu promenu liste (naziv liste ne zauzima mesto u zaglavlju). Otvara meni sa svim
+ * listama, aktivna je u boji teme. Sa jednom listom se ne prikazuje. [compact] je manje dugme.
+ */
 @Composable
 private fun PlaylistSwitcher(
     activeName: String,
     names: List<Pair<Long, String>>,
     onSelect: (Long) -> Unit,
-    maxWidth: Dp = 120.dp,
+    compact: Boolean = false,
 ) {
+    if (names.size < 2) return
     var open by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.playlists_title) + ": " + activeName
     Box {
-        TextButton(
-            onClick = { if (names.size > 1) open = true },
-            contentPadding = PaddingValues(horizontal = 8.dp),
-        ) {
-            Text(
-                text = activeName,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = maxWidth),
-            )
-            if (names.size > 1) {
-                Icon(AppIcons.ArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
-            }
+        if (compact) {
+            PanelIcon(AppIcons.Playlists, description) { open = true }
+        } else {
+            ToolbarIcon(AppIcons.Playlists, description) { open = true }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             names.forEach { (id, name) ->
                 DropdownMenuItem(
-                    text = { Text(text = name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    text = {
+                        Text(
+                            text = name,
+                            color = if (name == activeName) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     onClick = {
                         open = false
                         onSelect(id)
