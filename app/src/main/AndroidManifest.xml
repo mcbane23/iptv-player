@@ -98,12 +98,25 @@
                     android:host="send"
                     android:scheme="iptvplayer" />
             </intent-filter>
+            <!-- TV, Cast Connect: Chromecast na TV-u otvara aplikaciju i predaje joj ono što telefon šalje. -->
+            <intent-filter>
+                <action android:name="com.google.android.gms.cast.tv.action.LAUNCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.google.android.gms.cast.tv.action.LOAD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <!-- Google Cast (slanje sa telefona na Chromecast): klasa sa podešavanjima. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.bane23.iptvplayer.cast.CastOptionsProvider" />
+        <!-- Cast Connect (prijem na TV-u): klasa sa podešavanjima. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.tv.RECEIVER_OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.bane23.iptvplayer.cast.CastConnectOptionsProvider" />
 
         <service
             android:name=".data.recording.RecordingService"
