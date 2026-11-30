@@ -36,6 +36,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import com.bane23.iptvplayer.data.repo.LockRepository
+import com.bane23.iptvplayer.cast.CastConnect
 import com.bane23.iptvplayer.data.trakt.TraktRepository
 import com.bane23.iptvplayer.ui.common.ScreenPosition
 import com.bane23.iptvplayer.ui.mobile.AppFullScreen
@@ -60,6 +61,11 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var locks: LockRepository
 
+    /** Samo na TV-u; Lazy, da telefon pri pokretanju ništa od toga ne pravi. */
+    @Inject lateinit var castConnectLazy: dagger.Lazy<CastConnect>
+
+    private val isTvDevice by lazy { DeviceType.isTv(this) }
+
     /** Jezik izabran u podešavanjima važi za sve tekstove aktivnosti. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
@@ -69,6 +75,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         trakt.refreshIfStale()
+        if (isTvDevice) castConnectLazy.get().onStart()
     }
 
     /**
@@ -78,6 +85,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) locks.lockAgain()
+        if (isTvDevice) castConnectLazy.get().onStop()
     }
 
     /**
@@ -103,6 +111,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             sendTarget = sendTargetOf(intent)
             watchLink = WatchNextLink.of(intent)
+            // TV: aplikaciju je otvorio Chromecast jer telefon šalje na nju (Cast Connect).
+            if (isTv) castConnectLazy.get().handle(intent)
         }
         // Boja se čita pre prvog crtanja, da se pri pokretanju ne vidi podrazumevana pa tek onda izabrana.
         val savedAccent = runBlocking { settingsStore.accentColor.first() }
@@ -177,6 +187,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (isTvDevice && castConnectLazy.get().handle(intent)) return
         sendTargetOf(intent)?.let { sendTarget = it }
         WatchNextLink.of(intent)?.let { watchLink = it }
     }

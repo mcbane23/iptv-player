@@ -24,6 +24,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.contentcapture.ContentCaptureManager
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import com.bane23.iptvplayer.cast.CastConnect
 
 @HiltAndroidApp
 class IptvApplication : Application(), SingletonImageLoader.Factory {
@@ -32,6 +33,9 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context).crossfade(IMAGE_FADE_MS).build()
 
+
+    @Inject
+    lateinit var castConnect: dagger.Lazy<CastConnect>
 
     @Inject
     lateinit var epgScheduler: EpgScheduler
@@ -86,6 +90,8 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
         if (traktTokens.isAvailable) traktScheduler.syncSoon()
         // Red „Nastavite sa gledanjem” na početnom ekranu postoji samo na TV uređajima.
         if (DeviceType.isTv(this)) watchNext.start()
+        // TV: telefon preko Chromecast-a može da otvori aplikaciju i kad nije pokrenuta (Cast Connect).
+        if (DeviceType.isTv(this)) castConnect.get().init()
     }
 
     private companion object {

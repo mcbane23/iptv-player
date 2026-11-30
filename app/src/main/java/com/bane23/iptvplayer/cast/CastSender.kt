@@ -161,6 +161,7 @@ class CastSender @Inject constructor(@ApplicationContext private val context: Co
             .setMediaInfo(info)
             .setAutoplay(true)
             .setCurrentTime(if (media.live) 0 else media.positionMs.coerceAtLeast(0))
+            .setCustomData(CastConnectData.encode(media))
             .build()
         _state.update {
             it.copy(media = media, failed = false, buffering = true, playing = false, positionMs = media.positionMs, durationMs = 0)

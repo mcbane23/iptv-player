@@ -191,6 +191,9 @@ dependencies {
     // Slanje na Chromecast sa telefona.
     implementation(libs.play.services.cast.framework)
     implementation(libs.androidx.mediarouter)
+    // TV: Cast Connect (telefon preko Chromecast-a sam otvara ovu aplikaciju na TV-u).
+    implementation(libs.play.services.cast.tv)
+    implementation(libs.androidx.media)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)
 

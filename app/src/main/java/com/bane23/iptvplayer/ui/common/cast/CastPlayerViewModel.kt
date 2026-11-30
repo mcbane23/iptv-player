@@ -72,6 +72,8 @@ class CastPlayerViewModel @Inject constructor(
             receiver.commands.collect { command ->
                 when (command.action) {
                     CastCommand.TOGGLE -> togglePlayPause()
+                    CastCommand.PLAY -> if (engine.state.value.status in RESUMABLE) togglePlayPause()
+                    CastCommand.PAUSE -> if (engine.state.value.status == PlaybackStatus.PLAYING) engine.togglePlayPause()
                     CastCommand.SEEK_BY -> engine.seekBy(command.valueMs)
                     CastCommand.SEEK_TO -> engine.seekTo(command.valueMs)
                     CastCommand.VOLUME_UP -> changeVolume(AudioManager.ADJUST_RAISE)
@@ -128,5 +130,6 @@ class CastPlayerViewModel @Inject constructor(
 
     private companion object {
         const val STATUS_TICK_MS = 500L
+        val RESUMABLE = setOf(PlaybackStatus.PAUSED, PlaybackStatus.FAILED)
     }
 }

@@ -39,6 +39,8 @@ data class CastPlayRequest(
 data class CastCommand(val action: String = "", val valueMs: Long = 0) {
     companion object {
         const val TOGGLE = "toggle"
+        const val PLAY = "play"
+        const val PAUSE = "pause"
         const val SEEK_BY = "seekBy"
         const val SEEK_TO = "seekTo"
         const val VOLUME_UP = "volumeUp"
