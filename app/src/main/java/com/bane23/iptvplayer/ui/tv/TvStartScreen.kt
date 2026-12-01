@@ -156,28 +156,36 @@ fun TvStartScreen(
     }
 
     val channels = channelRow?.channels.orEmpty()
-    // Red kanala i „Nastavi gledanje” mogu da stignu malo posle ostalih. Ostali redovi ih kratko sačekaju,
-    // da ih oni ne gurnu nadole kad se pojave i da fokus ne stane na red ispod njih; ako kasne duže,
-    // prikazuju se bez njih.
-    var channelsWaited by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(CHANNELS_WAIT_MS)
-        channelsWaited = true
-    }
-    val holdRows = (channelRow == null || continueLoaded == null) && !channelsWaited
-    val nothing = holdRows ||
-        (channels.isEmpty() && continueItems.isEmpty() && !continueWaiting && added.movies.isEmpty() && added.series.isEmpty())
-    val empty = channelRow != null && continueLoaded != null && nothing && added.loaded
     // Poruka o učitavanju tek posle kratkog čekanja, da ne zatreperi kad redovi stignu odmah.
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(LOADING_DELAY_MS)
         waited = true
     }
+    // Redovi se pojavljuju redom kojim stoje, odozgo nadole (Bane, 1. 12. 2026): red koji još nije
+    // stigao čeka sa krugom, a redovi ispod njega se ne prikazuju dok on ne stigne. Tako red koji kasni
+    // (kanali, „Nastavi gledanje” na sporijem uređaju) ne gura nadole redove koji su već na ekranu.
+    val waitingRow: String? = when {
+        channelRow == null -> "channels"
+        continueLoaded == null -> "continue"
+        else -> null
+    }
+    val showContinue = channelRow != null
+    val showAdded = waitingRow == null
+    val rowKeys = listOfNotNull(
+        "channels".takeIf { channels.isNotEmpty() || (waitingRow == "channels" && waited) },
+        "continue".takeIf { showContinue && (continueItems.isNotEmpty() || (waitingRow == "continue" && (waited || continueWaiting))) },
+        "movies".takeIf { showAdded && added.movies.isNotEmpty() },
+        "series".takeIf { showAdded && added.series.isNotEmpty() },
+    )
+    val nothing = rowKeys.isEmpty()
+    val empty = waitingRow == null && nothing && added.loaded
+    // Prvi red ima stavke (ne čeka), pa fokus može na njegovu prvu stavku.
+    val firstReady = rowKeys.firstOrNull()?.let { it != waitingRow } == true
 
     // Fokus odmah na prvu stavku prvog reda čim redovi stignu (pokretanje aplikacije, povratak sa Nazad).
-    LaunchedEffect(autoFocus, nothing, continueWaiting) {
-        if (!autoFocus || nothing || continueWaiting) return@LaunchedEffect
+    LaunchedEffect(autoFocus, firstReady) {
+        if (!autoFocus || !firstReady) return@LaunchedEffect
         if (cameBack[0]) {
             cameBack[0] = false
             onAutoFocused()
@@ -206,7 +214,7 @@ fun TvStartScreen(
             return@Column
         }
         if (nothing) {
-            if (waited && !holdRows) {
+            if (waited && waitingRow == null) {
                 VodLoading(
                     series = added.loading == VodKind.SERIES,
                     accent = MaterialTheme.colorScheme.primary,
@@ -223,14 +231,7 @@ fun TvStartScreen(
         val edgeSpec = LocalBringIntoViewSpec.current
         // Redni broj reda se računa iz toga koji redovi postoje, a ne iz onoga što je na ekranu: red iznad,
         // na koji fokus pređe strelicom Gore, u tom trenutku još nije među vidljivim redovima.
-        val rowKeys by rememberUpdatedState(
-            listOfNotNull(
-                "channels".takeIf { channels.isNotEmpty() },
-                "continue".takeIf { continueItems.isNotEmpty() || continueWaiting },
-                "movies".takeIf { added.movies.isNotEmpty() },
-                "series".takeIf { added.series.isNotEmpty() },
-            ),
-        )
+        val rowKeysNow by rememberUpdatedState(rowKeys)
         // Gornji red je stigao tek pošto je fokus već sam postavljen na red ispod njega (sporiji uređaj):
         // dok se korisnik nije pomerio, fokus prelazi na prvu stavku novog prvog reda i spisak se vraća na vrh.
         // Isto i kad stavka sa fokusom nestane iz reda (spojene jezičke verzije u „Nastavi gledanje”).
@@ -254,12 +255,12 @@ fun TvStartScreen(
                 withFrameNanos { }
             }
         }
-        // Čita [rowKeys] pri crtanju stavke, da i već nacrtan red sazna kad prestane da bude prvi.
+        // Čita [rowKeysNow] pri crtanju stavke, da i već nacrtan red sazna kad prestane da bude prvi.
         val firstFocus: (String, Int) -> Modifier = { rowKey, index ->
-            if (index == 0 && rowKey == rowKeys.firstOrNull()) Modifier.focusRequester(firstItemFocus) else Modifier
+            if (index == 0 && rowKey == rowKeysNow.firstOrNull()) Modifier.focusRequester(firstItemFocus) else Modifier
         }
         val showRow: (String) -> Unit = { rowKey ->
-            val index = rowKeys.indexOf(rowKey)
+            val index = rowKeysNow.indexOf(rowKey)
             if (index >= 0 && (index != rowsState.firstVisibleItemIndex || rowsState.firstVisibleItemScrollOffset != 0)) {
                 rowsScope.launch { rowsState.animateScrollToItem(index) }
             }
@@ -275,7 +276,9 @@ fun TvStartScreen(
             contentPadding = PaddingValues(bottom = 27.dp),
         ) {
             // „Šta je sada na TV-u” je prvi red (Bane, 1. 12. 2026, predlog 3a).
-            if (channels.isNotEmpty()) {
+            if (waitingRow == "channels" && "channels" in rowKeys) {
+                item(key = "channels") { WaitingRow(stringResource(R.string.home_now_on_tv)) }
+            } else if (channels.isNotEmpty()) {
                 item(key = "channels") {
                     val group = channelRow?.group ?: ChannelGroups.FAVORITES
                     val favoritesLabel = stringResource(
@@ -315,9 +318,9 @@ fun TvStartScreen(
                     }
                 }
             }
-            if (continueWaiting) {
+            if (waitingRow == "continue" && "continue" in rowKeys) {
                 item(key = "continue") { WaitingRow(stringResource(R.string.vod_continue_watching)) }
-            } else if (continueItems.isNotEmpty()) {
+            } else if ("continue" in rowKeys) {
                 item(key = "continue") {
                     StartRow(stringResource(R.string.vod_continue_watching), edgeSpec) {
                         itemsIndexed(continueItems, key = { _, c -> (if (c.isSeries) "s" else "m") + c.id }) { index, item ->
@@ -342,7 +345,7 @@ fun TvStartScreen(
                     }
                 }
             }
-            if (added.movies.isNotEmpty()) {
+            if ("movies" in rowKeys) {
                 item(key = "movies") {
                     StartRow(stringResource(R.string.home_added_movies), edgeSpec) {
                         itemsIndexed(added.movies, key = { _, c -> c.id }) { index, item ->
@@ -367,7 +370,7 @@ fun TvStartScreen(
                     }
                 }
             }
-            if (added.series.isNotEmpty()) {
+            if ("series" in rowKeys) {
                 item(key = "series") {
                     StartRow(stringResource(R.string.home_added_series), edgeSpec) {
                         itemsIndexed(added.series, key = { _, c -> c.id }) { index, item ->
@@ -393,7 +396,7 @@ fun TvStartScreen(
                 }
             }
             // Prvo preuzimanje spiska sa servera (na uređaju još nema sačuvanog reda).
-            added.loading?.let { kind ->
+            added.loading?.takeIf { showAdded }?.let { kind ->
                 item(key = "loading") { LoadingRow(series = kind == VodKind.SERIES) }
             }
             // Prazno mesto na kraju, da i poslednji red može da dođe na vrh.
@@ -808,4 +811,3 @@ private val CHANNEL_HEIGHT = 84.dp
 private const val REFOCUS_DELAY_MS = 150L
 private const val RETURN_FOCUS_FRAMES = 30
 private const val LOADING_DELAY_MS = 300L
-private const val CHANNELS_WAIT_MS = 700L
