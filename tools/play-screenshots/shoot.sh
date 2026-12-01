@@ -12,6 +12,9 @@ mkdir -p "$OUT"
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
 adb install -r -g "$APK"
+# Sistemske napomene i spori pokretač na emulatoru ne smeju da upadnu u snimke.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
 
 # Čista statusna traka (demo režim sistema): fiksno vreme, pun signal i baterija, bez obaveštenja.
 adb shell settings put global sysui_demo_allowed 1 || true
@@ -39,7 +42,8 @@ sleep 15
 adb shell am start -W -n "$PKG/com.bane23.iptvplayer.MainActivity"
 sleep 8
 
-while read -r cmd a b c d e; do
+exec 3< "$STEPS"
+while read -r -u 3 cmd a b c d e; do
   case "$cmd" in
     ''|'#'*) continue ;;
     tap) adb shell input tap "$a" "$b" ;;
@@ -51,4 +55,4 @@ while read -r cmd a b c d e; do
     *) echo "Nepoznat korak: $cmd"; exit 1 ;;
   esac
   sleep 1
-done < "$STEPS"
+done
