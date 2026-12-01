@@ -14,8 +14,6 @@ sealed interface XmltvItem {
         val stopMs: Long,
         val title: String,
         val description: String?,
-        /** Oznake vrste emisije (`<category>`), npr. „Sport”; prazno kad ih vodič nema. */
-        val categories: List<String> = emptyList(),
     ) : XmltvItem
 }
 
@@ -26,9 +24,6 @@ sealed interface XmltvItem {
  * Emisije bez početka, kraja, kanala ili naslova se preskaču.
  */
 object XmltvParser {
-
-    /** Više oznaka vrste emisije nije potrebno (koriste se za odeljak Sport). */
-    private const val MAX_CATEGORIES = 3
 
     fun parse(reader: Reader): Sequence<XmltvItem> = sequence {
         val xml = XmlScanner(reader)
@@ -63,7 +58,6 @@ object XmltvParser {
         val stop = tag.attributes["stop"]?.let(::parseTime)
         var title: String? = null
         var description: String? = null
-        val categories = ArrayList<String>(2)
         if (!tag.selfClosing) {
             xml.readChildren("programme") { child ->
                 when {
@@ -71,8 +65,6 @@ object XmltvParser {
                     // Ako ima više naslova (na više jezika), uzima se prvi.
                     child.name == "title" && title == null -> title = xml.readText("title").trim()
                     child.name == "desc" && description == null -> description = xml.readText("desc").trim()
-                    child.name == "category" && categories.size < MAX_CATEGORIES ->
-                        xml.readText("category").trim().takeIf { it.isNotEmpty() && it !in categories }?.let(categories::add)
                     else -> xml.skip(child)
                 }
             }
@@ -81,7 +73,7 @@ object XmltvParser {
         if (xml.ended) return null
         val cleanTitle = title?.takeIf { it.isNotEmpty() }
         if (channelId.isEmpty() || start == null || stop == null || stop <= start || cleanTitle == null) return null
-        return XmltvItem.Program(channelId, start, stop, cleanTitle, description?.takeIf { it.isNotEmpty() }, categories)
+        return XmltvItem.Program(channelId, start, stop, cleanTitle, description?.takeIf { it.isNotEmpty() })
     }
 
     /**

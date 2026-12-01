@@ -1034,22 +1034,4 @@
     <string name="settings_author">Made by</string>
     <string name="settings_author_name" translatable="false">Branislav Panajotović</string>
     <string name="settings_author_summary">Author of the Glowbox app</string>
-    <string name="sport_title">Sport</string>
-    <string name="sport_today">Today</string>
-    <string name="sport_tomorrow">Tomorrow</string>
-    <string name="sport_all">All</string>
-    <string name="sport_kind_football">Football</string>
-    <string name="sport_kind_basketball">Basketball</string>
-    <string name="sport_kind_tennis">Tennis</string>
-    <string name="sport_kind_volleyball">Volleyball</string>
-    <string name="sport_kind_handball">Handball</string>
-    <string name="sport_kind_water_polo">Water polo</string>
-    <string name="sport_kind_hockey">Hockey</string>
-    <string name="sport_kind_other">Other</string>
-    <string name="sport_live">LIVE</string>
-    <string name="sport_watch">Watch on %1$s</string>
-    <string name="sport_other_channels">Other channels with this match (%1$d)</string>
-    <string name="sport_more_channels">+%1$d more</string>
-    <string name="sport_pick_channel">Choose a channel</string>
-    <string name="sport_reminder_on">Reminder is on</string>
 </resources>
