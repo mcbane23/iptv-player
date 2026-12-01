@@ -1,5 +1,9 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
+import com.bane23.iptvplayer.ui.common.AppMessages
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -140,6 +144,19 @@ fun TvGuideScreen(
     // Kanal na čijem je nazivu dugo držan OK: ručno povezivanje sa programom iz vodiča.
     var linkChannel by remember { mutableStateOf<Channel?>(null) }
     linkChannel?.let { channel -> TvEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
+    // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val linkContext = LocalContext.current
+    val linkFlow = remember {
+        GuideLinkFlowState(
+            onFinish = viewModel::reloadMissing,
+            onDone = { AppMessages.show(linkContext, R.string.epg_flow_done) },
+        )
+    }
+    LaunchedEffect(status.refreshedAt) { viewModel.reloadMissing() }
+    linkFlow.current?.let { channel ->
+        TvEpgLinkDialog(channel = channel, onClose = linkFlow::finish, flow = linkFlow.flow(viewModel::markNoGuide))
+    }
     RecordingNotices(viewModel.recordingNotice)
     val channels = viewModel.channelList.collectAsLazyPagingItems()
     val firstFocus = remember { FocusRequester() }
@@ -187,6 +204,11 @@ fun TvGuideScreen(
             // Dok traje osvežavanje dugme samo ne radi ništa: isključeno dugme bi izgubilo fokus.
             TvOutlinedButton(onClick = { if (!status.loading) viewModel.refresh() }) {
                 Text(stringResource(R.string.action_refresh))
+            }
+            if (missing.isNotEmpty()) {
+                TvOutlinedButton(onClick = { linkFlow.start(missing) }) {
+                    Text("⚠ " + pluralStringResource(R.plurals.guide_missing, missing.size, missing.size))
+                }
             }
             TvClock(modifier = Modifier.padding(start = 12.dp))
         }

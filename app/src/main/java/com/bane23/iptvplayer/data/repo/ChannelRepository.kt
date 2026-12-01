@@ -260,6 +260,20 @@ class ChannelRepository @Inject constructor(
         return ChannelGroups.RECENT to withNext(channelDao.recentTop(playlistId, now, limit))
     }
 
+    /**
+     * Kanali liste bez programa u vodiču, redom iz liste, bez onih za koje je korisnik rekao da
+     * program nemaju; za znak u vodiču i povezivanje jedan po jedan.
+     */
+    suspend fun channelsWithoutGuide(playlistId: Long): List<Channel> {
+        val excluded = settings.noGuideChannels.first()
+        return channelDao.withoutGuide(playlistId, System.currentTimeMillis())
+            .filter { "$playlistId|${it.stableKey}" !in excluded }
+            .map { it.toDomain() }
+    }
+
+    /** Kanal nema program (radio, lokalni kanal): više se ne broji među kanalima bez programa. */
+    suspend fun markNoGuide(channel: Channel) = settings.addNoGuideChannel(channel.playlistId, channel.stableKey)
+
     /** Kanali sa naslovom emisije posle tekuće, kad vodič zna kada se tekuća završava. */
     private suspend fun withNext(rows: List<ChannelWithFavorite>): List<Channel> = rows.map { row ->
         val key = row.channel.epgKey
