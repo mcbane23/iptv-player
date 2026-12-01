@@ -72,6 +72,7 @@ class ChannelRepository @Inject constructor(
     private val favoriteListDao = db.favoriteListDao()
     private val historyDao = db.historyDao()
     private val qualityDao = db.channelQualityDao()
+    private val epgDao = db.epgDao()
 
     val activePlaylistId: Flow<Long?> = settings.activePlaylistId
 
@@ -243,14 +244,28 @@ class ChannelRepository @Inject constructor(
         channelDao.searchPrograms(playlistId, likePattern(query), System.currentTimeMillis(), limit)
 
     /**
-     * Kanali za red na „Početnoj” na TV-u: omiljeni, a kad ih nema, nedavno gledani. Prva vrednost
-     * je grupa iz [ChannelGroups] kojoj kanali pripadaju, da plejer lista kroz istu grupu.
+     * Kanali za red „Šta je sada na TV-u” na „Početnoj”: izabrana lista omiljenih [group], ili omiljeni,
+     * a kad ih nema, nedavno gledani. Prva vrednost je grupa iz [ChannelGroups] kojoj kanali stvarno
+     * pripadaju, da plejer lista kroz istu grupu. Svaki kanal nosi i naslov sledeće emisije.
      */
-    suspend fun homeChannels(playlistId: Long, limit: Int): Pair<Long, List<Channel>> {
+    suspend fun homeChannels(playlistId: Long, limit: Int, group: Long = ChannelGroups.FAVORITES): Pair<Long, List<Channel>> {
         val now = System.currentTimeMillis()
+        val listId = ChannelGroups.favoriteListId(group)
+        if (listId != null) {
+            val listed = channelDao.favoriteListTop(playlistId, listId, now, limit)
+            if (listed.isNotEmpty()) return group to withNext(listed)
+        }
         val favorites = channelDao.favoritesTop(playlistId, now, limit)
-        if (favorites.isNotEmpty()) return ChannelGroups.FAVORITES to favorites.map { it.toDomain() }
-        return ChannelGroups.RECENT to channelDao.recentTop(playlistId, now, limit).map { it.toDomain() }
+        if (favorites.isNotEmpty()) return ChannelGroups.FAVORITES to withNext(favorites)
+        return ChannelGroups.RECENT to withNext(channelDao.recentTop(playlistId, now, limit))
+    }
+
+    /** Kanali sa naslovom emisije posle tekuće, kad vodič zna kada se tekuća završava. */
+    private suspend fun withNext(rows: List<ChannelWithFavorite>): List<Channel> = rows.map { row ->
+        val key = row.channel.epgKey
+        val stop = row.nowStopMs
+        val next = if (key != null && stop != null) epgDao.nextTitle(row.channel.playlistId, key, stop) else null
+        row.toDomain().copy(nextTitle = next)
     }
 
     /** ID-jevi kanala posebne grupe (favoriti, nedavno gledano), redom kojim se prikazuju. */

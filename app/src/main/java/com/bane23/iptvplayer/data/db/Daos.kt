@@ -352,6 +352,10 @@ interface ChannelDao {
     @Query("SELECT ch.*, 1 AS favorite, $NOW_COLUMN $FAVORITE_CHANNELS LIMIT :limit")
     suspend fun favoritesTop(playlistId: Long, now: Long, limit: Int): List<ChannelWithFavorite>
 
+    /** Prvih [limit] kanala imenovane liste omiljenih [listId], za red „Šta je sada na TV-u”. */
+    @Query("SELECT ch.*, 1 AS favorite, $NOW_COLUMN $LISTED_CHANNELS LIMIT :limit")
+    suspend fun favoriteListTop(playlistId: Long, listId: Long, now: Long, limit: Int): List<ChannelWithFavorite>
+
     /** Prvih [limit] nedavno gledanih kanala, za „Početnu” kad omiljenih nema. */
     @Query("SELECT ch.*, $FAVORITE_COLUMN, $NOW_COLUMN $RECENT_CHANNELS LIMIT :limit")
     suspend fun recentTop(playlistId: Long, now: Long, limit: Int): List<ChannelWithFavorite>
@@ -564,6 +568,13 @@ interface EpgDao {
             "AND stopMs > :now GROUP BY startMs ORDER BY startMs LIMIT :limit",
     )
     suspend fun upcoming(playlistId: Long, channelKey: String, now: Long, limit: Int): List<EpgProgramEntity>
+
+    /** Naslov prve emisije kanala koja počinje u [from] ili posle, za „zatim …” na „Početnoj”. */
+    @Query(
+        "SELECT title FROM epg_programs WHERE playlistId = :playlistId AND channelKey = :channelKey " +
+            "AND startMs >= :from ORDER BY startMs LIMIT 1",
+    )
+    suspend fun nextTitle(playlistId: Long, channelKey: String, from: Long): String?
 
     /** Emisije kanala koje se bar delom prikazuju u periodu od [from] do [to]. */
     @Query(

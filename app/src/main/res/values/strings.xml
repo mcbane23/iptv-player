@@ -332,8 +332,12 @@
     <string name="accent_purple">Purple</string>
     <string name="accent_pink">Pink</string>
     <string name="nav_home">Home</string>
-    <string name="home_favorite_channels">Favorite channels</string>
-    <string name="home_recent_channels">Recently watched channels</string>
+    <string name="home_now_on_tv">On TV now</string>
+    <string name="home_now_favorites">Favorites</string>
+    <string name="home_now_recent">Recently watched</string>
+    <string name="home_now_no_guide">No programme info</string>
+    <string name="home_now_left">%1$d min left</string>
+    <string name="home_now_next">then %1$s</string>
     <string name="home_added_movies">Recently added movies</string>
     <string name="home_added_series">Recently added series</string>
     <string name="home_empty">Your favorite channels and what you started watching will show up here.</string>

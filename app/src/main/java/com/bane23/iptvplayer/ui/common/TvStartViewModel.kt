@@ -10,6 +10,8 @@ import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.data.repo.mergeContinue
 import com.bane23.iptvplayer.domain.Channel
 import com.bane23.iptvplayer.domain.ChannelGroups
+import com.bane23.iptvplayer.domain.FavoriteList
+import com.bane23.iptvplayer.data.prefs.SettingsStore
 import com.bane23.iptvplayer.ui.common.vod.vodFavoriteIds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
@@ -94,7 +97,25 @@ internal fun StartPreview.withDetails(plot: String?, genre: String?, releaseDate
 class TvStartViewModel @Inject constructor(
     private val channels: ChannelRepository,
     private val vod: VodRepository,
+    private val settings: SettingsStore,
 ) : ViewModel() {
+
+    /**
+     * Imenovane liste omiljenih koje imaju bar jedan kanal u aktivnoj listi, za čipove iznad reda
+     * „Šta je sada na TV-u”. Bez njih čipova nema.
+     */
+    val nowGroups: StateFlow<List<FavoriteList>> = vod.activePlaylistId
+        .flatMapLatest { playlistId ->
+            if (playlistId == null) flowOf(emptyList()) else channels.observeFavoriteLists(playlistId)
+        }
+        .map { lists -> lists.filter { it.channelCount > 0 } }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Izabran čip: grupa iz `ChannelGroups` (omiljeni ili jedna lista omiljenih); pamti se. */
+    fun selectNowGroup(group: Long) {
+        viewModelScope.launch { settings.setHomeNowGroup(group) }
+    }
 
     /**
      * Započeti filmovi i serije u jednom redu, poslednje gledano prvo; null dok se još čitaju.
@@ -117,8 +138,9 @@ class TvStartViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
-     * Omiljeni kanali (ili nedavno gledani kad omiljenih nema) sa emisijom koja je sada na programu.
-     * Čita se iznova svakog minuta i kad se promeni broj omiljenih, da „sada” ne zaostaje.
+     * Red „Šta je sada na TV-u”: kanali izabrane liste omiljenih, ili omiljeni (nedavno gledani kad
+     * omiljenih nema), sa emisijom koja je sada na programu i onom posle nje. Čita se iznova svakog
+     * minuta i kad se promene omiljeni, da „sada” ne zaostaje.
      */
     val channelRow: StateFlow<StartChannels?> = vod.activePlaylistId
         .flatMapLatest { playlistId ->
@@ -128,10 +150,13 @@ class TvStartViewModel @Inject constructor(
                 combine(
                     channels.observeFavoriteCount(playlistId),
                     channels.observeRecentCount(playlistId),
+                    // Promena sastava lista omiljenih (dodat ili uklonjen kanal iz liste).
+                    channels.observeFavoriteLists(playlistId),
+                    settings.homeNowGroup,
                     minuteTicks(),
-                ) { favorites, recent, tick -> Triple(favorites, recent, tick) }
-                    .mapLatest {
-                        val (group, list) = channels.homeChannels(playlistId, CHANNEL_LIMIT)
+                ) { _, _, _, group, _ -> group ?: ChannelGroups.FAVORITES }
+                    .mapLatest { wanted ->
+                        val (group, list) = channels.homeChannels(playlistId, CHANNEL_LIMIT, wanted)
                         StartChannels(group, list)
                     }
             }
