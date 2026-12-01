@@ -1,30 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ikonica „Glowbox”: brušeni znak za puštanje u tankom okviru (predlog 2 „Fasete”, krug 4).
-     Crtež je umanjen oko središta da ceo stane u bezbednu zonu adaptivne ikonice (prečnik 66). -->
+<!-- Ikonica „Glowbox”: ledeno plavi prsten sa brušenim znakom za puštanje (izbor 2A-2), isti znak kao „o” u TV baneru.
+     Ceo crtež je u bezbednoj zoni adaptivne ikonice (prečnik 66). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.86"
-        android:scaleY="0.86">
-        <!-- Tanak oštar okvir, ledeno plav. -->
-        <path
-            android:strokeColor="#FF6FD0FF"
-            android:strokeWidth="2.4"
-            android:pathData="M35,31H73A8,8 0,0 1,81 39V69A8,8 0,0 1,73 77H35A8,8 0,0 1,27 69V39A8,8 0,0 1,35 31Z" />
-        <!-- Znak za puštanje brušen kao dragulj: podloga pa tri ravna lica u tri tona narandžaste. -->
-        <path
-            android:fillColor="#FFFF9E3D"
-            android:pathData="M44,39L70,54L44,69Z" />
-        <path
-            android:fillColor="#FFFFC26B"
-            android:pathData="M44,39L70,54L52.7,54Z" />
-        <path
-            android:fillColor="#FFF07A22"
-            android:pathData="M70,54L44,69L52.7,54Z" />
-    </group>
+    <path
+        android:strokeColor="#FF6FD0FF"
+        android:strokeWidth="6.25"
+        android:pathData="M32.12,54A21.88,21.88 0,1 1,75.88,54A21.88,21.88 0,1 1,32.12,54Z" />
+    <path
+        android:fillColor="#FFFF9E3D"
+        android:pathData="M45.08,41.78L66.33,54L45.08,66.22Z" />
+    <path
+        android:fillColor="#FFFFC26B"
+        android:pathData="M45.08,41.78L66.33,54L52.19,54Z" />
+    <path
+        android:fillColor="#FFF07A22"
+        android:pathData="M66.33,54L45.08,66.22L52.19,54Z" />
 </vector>

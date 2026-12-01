@@ -59,6 +59,8 @@ Predlog SDK nivoa: `minSdk 24`, `targetSdk` i `compileSdk` na najnovijem stabiln
       (`AccentColor`), podrazumevana je svetlo narandžasta. Ikonica rešena 16. 11. 2026: ekran
       sa znakom za puštanje i postoljem; TV baner je ta slika + „Glowbox”. Od 19. 11. 2026.
       pozadina ikonice i banera je tamno teget, sa toplim sjajem iza ekrana.
+      Od 1. 12. 2026. ikonica je ledeno plavi prsten sa brušenim znakom za puštanje, a TV baner
+      krupan naziv „Glowbox” u kome je „o” taj prsten (Glowbox Dev: iste, u obrnutim bojama).
 - [x] Distribucija van GitHub-a: zvanična izdanja idu na Google Play (odluka vlasnika 2026-12-01), test
       verzija ostaje na GitHub-u kao posebna aplikacija Glowbox Dev. Vidi Fazu 8, „Google Play”.
 - [x] **Sinhronizacija preko naloga (Faza 9).** Rešeno 16. 11. 2026: sopstvena prijava
