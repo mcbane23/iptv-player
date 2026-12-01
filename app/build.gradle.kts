@@ -98,9 +98,10 @@ android {
 
     sourceSets {
         // Ažuriranje sa GitHub-a postoji samo u test verziji i debug buildu; verzija za Play ima praznu zamenu.
-        getByName("debug").java.srcDir("src/updater/java")
-        getByName("dev").java.srcDir("src/updater/java")
-        getByName("release").java.srcDir("src/play/java")
+        // Kotlin fajlovi, pa idu u kotlin skup izvora (ugrađena Kotlin podrška u AGP 9).
+        getByName("debug").kotlin.directories.add("src/updater/java")
+        getByName("dev").kotlin.directories.add("src/updater/java")
+        getByName("release").kotlin.directories.add("src/play/java")
     }
 
     compileOptions {
