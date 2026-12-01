@@ -29,7 +29,7 @@ demo notifications -e visible false
 # Lista sa lažnog servera (samo debug build ima ovaj prijemnik).
 adb logcat -c
 adb shell am broadcast -n "$PKG/com.bane23.iptvplayer.demo.DemoSeedReceiver" \
-  --es server http://10.0.2.2:8080 --es username demo --es password demo --es name "My playlist"
+  --es server http://10.0.2.2:8080 --es username demo --es password demo --es name Home
 for i in $(seq 1 120); do
   if adb logcat -d -s GlowboxDemo:* | grep -q "SEED OK"; then break; fi
   if adb logcat -d -s GlowboxDemo:* | grep -q "SEED FAILED"; then adb logcat -d -s GlowboxDemo:*; exit 1; fi
