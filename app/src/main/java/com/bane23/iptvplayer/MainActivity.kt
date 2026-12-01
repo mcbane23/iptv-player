@@ -127,6 +127,8 @@ class MainActivity : ComponentActivity() {
         val savedScale = runBlocking { settingsStore.uiScale.first() }
         // I zatamnjenje na TV-u, da slika pri pokretanju ne blesne punim sjajem.
         val savedDim = if (isTv) runBlocking { settingsStore.screenDim.first() } else 0
+        // I margine, da se prikaz pri pokretanju ne iscrta preko celog ekrana pa tek onda smanji.
+        val savedMargin = if (isTv) runBlocking { settingsStore.screenMargin.first() } else 0
         // I ceo ekran na telefonu, da se trake pri pokretanju ne pojave pa tek onda sakriju.
         val savedFullScreen = !isTv && runBlocking { settingsStore.appFullScreen.first() }
         // I položaj ekrana, da se aplikacija ne otvori uspravno pa tek onda okrene.
@@ -154,7 +156,10 @@ class MainActivity : ComponentActivity() {
                     SemanticsWhenNeeded {
                         if (isTv) {
                             // Na celom TV interfejsu se pomera fokus, a spisak tek kad fokus priđe ivici.
-                            TvEdgeScroll { TvApp(watchLink = watchLink, onWatchLinkHandled = { watchLink = null }) }
+                            val margin by settingsStore.screenMargin.collectAsStateWithLifecycle(initialValue = savedMargin)
+                            TvEdgeScroll {
+                                TvApp(watchLink = watchLink, onWatchLinkHandled = { watchLink = null }, screenMargin = margin)
+                            }
                         } else {
                             val fullScreen by settingsStore.appFullScreen.collectAsStateWithLifecycle(initialValue = savedFullScreen)
                             val position by settingsStore.screenPosition.collectAsStateWithLifecycle(initialValue = savedPosition)

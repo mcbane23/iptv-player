@@ -10,6 +10,7 @@ import androidx.paging.PagingDataEvent
 import androidx.paging.PagingDataPresenter
 import androidx.paging.cachedIn
 import com.bane23.iptvplayer.data.prefs.ScreenDim
+import com.bane23.iptvplayer.data.prefs.ScreenMargin
 import com.bane23.iptvplayer.data.prefs.SettingsStore
 import com.bane23.iptvplayer.data.repo.ChannelRepository
 import com.bane23.iptvplayer.domain.Category
@@ -475,6 +476,14 @@ class SettingsViewModel @Inject constructor(
     /** TV: zatamnjenje cele aplikacije u procentima. */
     val screenDim: StateFlow<Int> = settings.screenDim
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScreenDim.OFF)
+
+    /** TV: margine ekrana u procentima (vidi `ScreenMargin`). */
+    val screenMargin: StateFlow<Int> = settings.screenMargin
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScreenMargin.DEFAULT)
+
+    fun setScreenMargin(percent: Int) {
+        viewModelScope.launch { settings.setScreenMargin(percent) }
+    }
 
     fun setScreenDim(percent: Int) {
         viewModelScope.launch { settings.setScreenDim(percent) }

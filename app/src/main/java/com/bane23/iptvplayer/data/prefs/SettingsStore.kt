@@ -506,6 +506,13 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[SCREEN_DIM] = ScreenDim.fromStored(percent) }
     }
 
+    /** TV: margine ekrana u procentima (vidi [ScreenMargin]). */
+    val screenMargin: Flow<Int> = dataStore.data.map { ScreenMargin.fromStored(it[SCREEN_MARGIN]) }.distinctUntilChanged()
+
+    suspend fun setScreenMargin(percent: Int) {
+        dataStore.edit { it[SCREEN_MARGIN] = ScreenMargin.fromStored(percent) }
+    }
+
     /** Grad za temperaturu u čuvaru ekrana; prazno znači da se mesto pogađa po IP adresi. */
     val weatherCity: Flow<String> = dataStore.data.map { it[WEATHER_CITY].orEmpty() }.distinctUntilChanged()
 
@@ -670,7 +677,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
     private fun storeText(prefs: androidx.datastore.preferences.core.MutablePreferences, key: Preferences.Key<*>, text: String) {
         when (key) {
             in BOOLEAN_KEYS, CLASSIC_LOOK -> text.toBooleanStrictOrNull()?.let { prefs[key as Preferences.Key<Boolean>] = it }
-            in INT_KEYS -> text.toIntOrNull()?.let { prefs[key as Preferences.Key<Int>] = it }
+            in INT_KEYS, SCREEN_MARGIN -> text.toIntOrNull()?.let { prefs[key as Preferences.Key<Int>] = it }
             in SET_KEYS -> prefs[key as Preferences.Key<Set<String>>] = text.split(SET_SEPARATOR).filter { it.isNotEmpty() }.toSet()
             else -> prefs[key as Preferences.Key<String>] = text
         }
@@ -746,6 +753,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val UI_SCALE = stringPreferencesKey("ui_scale")
         val SCREENSAVER_MINUTES = intPreferencesKey("screensaver_minutes")
         val SCREEN_DIM = intPreferencesKey("screen_dim")
+        val SCREEN_MARGIN = intPreferencesKey("screen_margin")
         val WEATHER_CITY = stringPreferencesKey("weather_city")
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val ACTIVE_PLAYLIST_ID = longPreferencesKey("active_playlist_id")
@@ -774,6 +782,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         /** Podešavanja koja imaju smisla samo na istoj vrsti uređaja (telefon ili TV). */
         val DEVICE_KEYS: List<Preferences.Key<*>> = listOf(
             PLAYER_DECODER, UI_SCALE, RECORDING_DIR, CAST_KEY, CAST_PEERS, SCREEN_POSITION, CLASSIC_LOOK,
+            SCREEN_MARGIN,
         )
     }
 }

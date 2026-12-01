@@ -28,6 +28,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.bane23.iptvplayer.data.prefs.ScreenMargin
 import com.bane23.iptvplayer.data.watchnext.WatchNextLink
 import com.bane23.iptvplayer.ui.common.LiveTvViewModel
 import com.bane23.iptvplayer.ui.common.WatchLinkViewModel
@@ -65,7 +66,11 @@ import com.bane23.iptvplayer.ui.common.navigation.VodSearch
 
 /** Koren UI-ja za TV. */
 @Composable
-fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {}) {
+fun TvApp(
+    watchLink: WatchNextLink? = null,
+    onWatchLinkHandled: () -> Unit = {},
+    screenMargin: Int = ScreenMargin.DEFAULT,
+) {
     val backStack = rememberNavBackStack(LiveTv)
     // Poslednji kanal se pušta samo jednom, pri startu aplikacije; ne i kad je aplikacija otvorena
     // izborom filma ili serije sa početnog ekrana TV-a.
@@ -110,9 +115,15 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
         }
     }
 
+    // Video ide preko celog ekrana; ostali ekrani ostaju unutar margina (TV koji odseca ivice).
+    val fullScreen = backStack.lastOrNull().let {
+        it is Player || it is PlayMovie || it is PlayEpisode || it is PlayArchive || it is PlayRecording ||
+            it is MultiView || it is CastPlayback
+    }
     Box(modifier = Modifier.fillMaxSize()) {
     NavDisplay(
         backStack = backStack,
+        modifier = if (fullScreen) Modifier else Modifier.screenMargin(screenMargin),
         onBack = { backStack.removeLastOrNull() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -357,6 +368,7 @@ fun TvApp(watchLink: WatchNextLink? = null, onWatchLinkHandled: () -> Unit = {})
         top is EditPlaylist || top is TraktAccount || top is OpenSubtitlesAccount
     // Podsetnik, kod za uparivanje i prenos sa telefona ga gase, da se vide.
     LaunchedEffect(dueReminder, pairingCode, incomingTransfer) { UserActivity.touch() }
+    TvScreenMarginFrame(screenMargin)
     TvScreensaver(blocked = screensaverBlocked)
     TvCastPairingCode(
         code = pairingCode,
