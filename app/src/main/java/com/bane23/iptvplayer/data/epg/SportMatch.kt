@@ -48,6 +48,8 @@ object SportMatch {
     ): SportInfo? {
         val lowerTitle = title.lower()
         if (SKIP.containsMatchIn(lowerTitle)) return null
+        // Pun datum u naslovu („Leeds – Coventry 28/11/26”) znači snimak ranije utakmice.
+        if (FULL_DATE.containsMatchIn(title)) return null
         val clean = MARKERS.replace(title, " ").replace(SPACES, " ").trim().trim(':', '|', '-', '–', '—', ' ')
         // „Fudbal: Liga šampiona: Real – Bayern” → oznake „Fudbal”, „Liga šampiona” i sama utakmica.
         val segments = clean.split(LABEL_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
@@ -63,8 +65,14 @@ object SportMatch {
         }
         val sides = matchText.split(SEPARATOR)
         if (sides.size != 2) return null
-        val home = sides[0].trim()
+        var home = sides[0].trim()
         var away = sides[1].trim()
+        // „BSL (26-27) 04.Hafta Körfez Basket”: liga i kolo ispred domaćina idu u takmičenje.
+        var round: String? = null
+        ROUND_PREFIX.matchEntire(home)?.let { found ->
+            round = found.groupValues[1].trim()
+            home = found.groupValues[2].trim()
+        }
         val comma = away.indexOf(", ")
         if (comma > 0) {
             extra = listOfNotNull(away.substring(comma + 2).trim().takeIf { it.isNotEmpty() }, extra).joinToString(", ")
@@ -72,7 +80,7 @@ object SportMatch {
         }
         if (!isTeam(home) || !isTeam(away)) return null
 
-        val labelText = labels.joinToString(" ").lower()
+        val labelText = (labels + listOfNotNull(round, extra)).joinToString(" ").lower()
         val sportChannel = isSportChannel(channelName, categoryName)
         val sportCategory = isSportCategory(epgCategory)
         val ownKind = kindIn(labelText) ?: kindIn(epgCategory?.lower().orEmpty())
@@ -83,13 +91,12 @@ object SportMatch {
             ?: categoryName?.let { kindIn(it.lower()) }
             ?: SportKind.OTHER
         // Oznaka koja je samo naziv sporta („Fudbal”) nije takmičenje.
-        val competition = labels.firstOrNull { !isOnlySport(it) } ?: extra?.takeIf { it.isNotEmpty() }
+        val competition = labels.firstOrNull { !isOnlySport(it) } ?: round ?: extra?.takeIf { it.isNotEmpty() }
         return SportInfo(match = "$home – $away", competition = competition, kind = kind)
     }
 
-    /** Ključ za spajanje iste utakmice sa više kanala (HD, SD, druga lista). */
-    fun sameMatchKey(info: SportInfo, startMs: Long): String =
-        info.match.lower().filter { it.isLetterOrDigit() } + "|" + startMs
+    /** Ključ iste utakmice (bez vremena): isti par ekipa, bez obzira na velika slova i znakove. */
+    fun sameMatchKey(info: SportInfo): String = info.match.lower().filter { it.isLetterOrDigit() }
 
     private fun isTeam(side: String): Boolean {
         if (side.length < 2 || side.length > MAX_TEAM) return false
@@ -123,6 +130,8 @@ object SportMatch {
     /** Razdvaja oznake od utakmice: „Fudbal: ...”, „Liga | ...”. */
     private val LABEL_SPLIT = Regex(":\\s+|\\s+\\|\\s+")
 
+    private val FULL_DATE = Regex("\\b\\d{1,2}[/.]\\d{1,2}[/.](?:\\d{4}|\\d{2})\\b")
+
     private val PAREN_TAIL = Regex("\\(([^()]*)\\)\\s*$")
 
     /** Oznake uživo prenosa koje se brišu iz naziva. */
@@ -142,7 +151,11 @@ object SportMatch {
     private val NOT_TEAM = Regex(
         "\\bepizoda\\b|\\bepisode\\b|\\bep\\.|\\bdeo\\b|\\bdio\\b|\\bpart\\b|\\bsezona\\b|\\bseason\\b|\\bserija\\b|" +
             "\\bs\\d+\\s*e\\d+\\b|^\\d+\\s*[:.]\\s*\\d+$|\\bliga\\b|\\bleague\\b|\\bkup\\b|\\bcup\\b|\\bturnir\\b|" +
-            "\\btournament\\b|\\bprvenstvo\\b|\\bchampionship\\b|\\bvesti\\b|\\bnews\\b|\\bdnevnik\\b|епизода|сезона|лига|куп",
+            "\\btournament\\b|\\bprvenstvo\\b|\\bchampionship\\b|\\bvesti\\b|\\bnews\\b|\\bdnevnik\\b|\\bshow\\b|\\bemisija\\b|" +
+            "епизода|сезона|лига|куп|" +
+            // Datum ili dan umesto ekipe: „Tue, 12/1 – ...”, „Sre 3. 12. – ...”.
+            "\\b\\d{1,2}/\\d{1,2}\\b|\\b\\d{1,2}\\.\\s?\\d{1,2}\\.(?:\\s|$)|" +
+            "^(?:mon|tue|wed|thu|fri|sat|sun|pon|uto|sre|čet|cet|pet|sub|ned)[a-zčćšžđ]*\\.?,",
     )
 
     private val SPORT_WORD = Regex("sport|спорт|deporte|esporte")
@@ -151,20 +164,43 @@ object SportMatch {
         "sport|спорт|\\barena\\b|арена|\\bespn|\\bdazn\\b|\\bbein\\b|\\bsk\\s?\\d|\\bnba\\b|\\bnfl\\b|\\bnhl\\b|\\bmlb\\b|setanta",
     )
 
+    /**
+     * Ključne reči po sportu, i na jezicima čestih stranih vodiča (nemački, poljski, turski, italijanski,
+     * španski, mađarski...). Redosled je bitan: prvi sport čija se reč nađe pobeđuje, pa su sportovi koji
+     * nisu u čipovima (američki fudbal, kriket, ragbi...) prvi, a fudbal poslednji.
+     */
     private val KINDS: List<Pair<SportKind, Regex>> = listOf(
-        SportKind.WATER_POLO to Regex("vaterpolo|water ?polo|ватерполо"),
-        SportKind.BASKETBALL to Regex(
-            "košark|kosark|basket|кошарк|\\bnba\\b|euroleague|evroliga|eurocup|\\baba\\b|евролига",
+        SportKind.OTHER to Regex(
+            "american football|amerikan|am\\.? nogomet|ameri[čc]ki fudbal|college football|\\bnfl\\b|\\bncaa|cricket|kriket|\\bodi\\b|\\bt20\\b|rugby|ragbi|" +
+                "baseball|bejzbol|\\bmlb\\b|\\bgolf|formula 1|\\bf1\\b|motogp|boxing|\\bboks|\\bufc\\b|\\bmma\\b|darts|pikado|snooker|futsal",
         ),
-        SportKind.TENNIS to Regex("\\btenis|\\btennis|тенис|\\batp\\b|\\bwta\\b|wimbledon|roland garros|davis cup|dejvis kup"),
-        SportKind.VOLLEYBALL to Regex("odbojk|volleyball|volley|одбојк"),
-        SportKind.HANDBALL to Regex("rukomet|handball|\\behf\\b|рукомет"),
-        SportKind.HOCKEY to Regex("hokej|hockey|\\bnhl\\b|хокеј"),
+        SportKind.WATER_POLO to Regex("vaterpolo|water ?polo|ватерполо|pallanuoto|vízilabda|vizilabda|wasserball|waterpolo|polo acu"),
+        SportKind.BASKETBALL to Regex(
+            "košark|kosark|basket|кошарк|\\bnba\\b|euroleague|evroliga|eurocup|\\baba\\b|евролига|koszyk|baloncesto|" +
+                "pallacanestro|basquete|kosárlabda|kosarlabda|\\bacb\\b|liga endesa|\\bbsl\\b|\\bbbl\\b|\\blnb\\b",
+        ),
+        SportKind.TENNIS to Regex(
+            "\\btenis|\\btennis|тенис|\\batp\\b|\\bwta\\b|\\bitf\\b|wimbledon|roland garros|davis cup|dejvis kup|tenisz|tênis",
+        ),
+        SportKind.VOLLEYBALL to Regex("odbojk|volleyball|volley|одбојк|siatk|pallavolo|voleibol|voleybol|volei|röplabda|roplabda"),
+        SportKind.HANDBALL to Regex(
+            "rukomet|handball|handbal|\\behf\\b|рукомет|piłka ręczna|pilka reczna|balonmano|pallamano|kézilabda|kezilabda|hentbol|andebol",
+        ),
+        SportKind.HOCKEY to Regex("hokej|hockey|\\bnhl\\b|хокеј|jégkorong|jegkorong|\\bkhl\\b"),
         SportKind.FOOTBALL to Regex(
             "fudbal|football|soccer|nogomet|futbol|fussball|fußball|calcio|фудбал|premier league|premijer liga|" +
                 "\\bla liga\\b|\\bserie a\\b|bundesliga|ligue 1|champions league|liga šampiona|liga sampiona|europa league|" +
-                "liga evrope|conference league|liga konferencija|лига шампиона",
+                "liga evrope|conference league|liga konferencija|лига шампиона|pokal|coppa|copa del rey|\\bfa cup|carabao|" +
+                "\\befl\\b|eredivisie|süper lig|super lig|ekstraklasa|primeira liga|\\bmls\\b|\\buefa\\b|piłka nożna|" +
+                "pilka nozna|futebol|fútbol|voetbal|labdarúgás|labdarugas|superliga|prva liga",
         ),
+    )
+
+    /** Liga i kolo ispred domaćina („BSL (26-27) 04.Hafta Körfez Basket”): grupa 1 je takmičenje, 2 ekipa. */
+    private val ROUND_PREFIX = Regex(
+        "(.*?(?:\\d+\\s*\\.?\\s*(?:hafta|kolo|round|runda|matchday|spieltag|giornata|jornada|journée|kolejka|forduló|week)|" +
+            "(?:hafta|kolo|round|runda|matchday|spieltag|giornata|jornada|kolejka|week)\\s*\\d+))\\s+(.+)",
+        RegexOption.IGNORE_CASE,
     )
 
     /** Oznaka koja je samo naziv sporta ili reč „sport”. */

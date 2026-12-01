@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -31,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +65,7 @@ import com.bane23.iptvplayer.ui.tv.text.Text
  * Odeljak Sport na TV-u: utakmice iz vodiča liste. Levo dani, gore sportovi, u redu vreme, utakmica i
  * kanal koji je prenosi. OK na utakmici nudi gledanje, podsetnik i druge kanale sa istom utakmicom.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TvSportScreen(onPlay: (channelId: Long) -> Unit, viewModel: SportViewModel = hiltViewModel()) {
     val events by viewModel.events.collectAsStateWithLifecycle()
@@ -70,6 +75,9 @@ fun TvSportScreen(onPlay: (channelId: Long) -> Unit, viewModel: SportViewModel =
     var kind by rememberSaveable { mutableStateOf<SportKind?>(null) }
     val view = remember(events, now, day, kind) { sportView(events.orEmpty(), now, day, kind) }
     val firstFocus = remember { FocusRequester() }
+    // Ulazak u dane, odnosno čipove, ide na izabranu stavku, a ne na onu koja je slučajno u visini fokusa.
+    val dayFocus = remember { FocusRequester() }
+    val kindFocus = remember { FocusRequester() }
     var menu by remember { mutableStateOf<SportEvent?>(null) }
     var channelsOf by remember { mutableStateOf<SportEvent?>(null) }
     RecordingNotices(viewModel.notice)
@@ -82,34 +90,53 @@ fun TvSportScreen(onPlay: (channelId: Long) -> Unit, viewModel: SportViewModel =
     ) {
         TvHeader(title = stringResource(R.string.sport_title), modifier = Modifier.padding(bottom = 12.dp))
         Row(modifier = Modifier.weight(1f)) {
-            LazyColumn(
+            // Najviše nedelju dana i nekoliko sportova: obični Column i Row, da izabrana stavka uvek postoji
+            // (na nju vodi focusRestorer).
+            Column(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(vertical = 4.dp),
                 modifier = Modifier
                     .width(180.dp)
                     .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp)
+                    .focusRestorer(dayFocus)
                     .focusGroup(),
             ) {
-                items(view.days) { item ->
+                view.days.forEach { item ->
                     TvTextRow(
                         text = sportDayLabel(item, now),
                         selected = item == view.day,
                         onClick = { day = item },
+                        modifier = if (item == view.day) Modifier.focusRequester(dayFocus) else Modifier,
                     )
                 }
             }
             Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
                 if (view.kinds.size > 1) {
-                    LazyRow(
+                    Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        contentPadding = PaddingValues(vertical = 4.dp),
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier
+                            .padding(bottom = 8.dp)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(vertical = 4.dp)
+                            .focusRestorer(kindFocus)
+                            .focusGroup(),
                     ) {
-                        item {
-                            SportChip(text = stringResource(R.string.sport_all), selected = view.kind == null, onClick = { kind = null })
+                        run {
+                            SportChip(
+                                text = stringResource(R.string.sport_all),
+                                selected = view.kind == null,
+                                onClick = { kind = null },
+                                modifier = if (view.kind == null) Modifier.focusRequester(kindFocus) else Modifier,
+                            )
                         }
-                        items(view.kinds) { item ->
-                            SportChip(text = item.label(), selected = view.kind == item, onClick = { kind = item })
+                        view.kinds.forEach { item ->
+                            SportChip(
+                                text = item.label(),
+                                selected = view.kind == item,
+                                onClick = { kind = item },
+                                modifier = if (view.kind == item) Modifier.focusRequester(kindFocus) else Modifier,
+                            )
                         }
                     }
                 }
@@ -173,12 +200,12 @@ fun TvSportScreen(onPlay: (channelId: Long) -> Unit, viewModel: SportViewModel =
 private enum class SportAction { WATCH, REMIND, CHANNELS }
 
 @Composable
-private fun SportChip(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun SportChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(shape)
             .glassState(colors.primary, focused, selected = selected, shape = shape)
             .onFocusChanged { focused = it.isFocused }

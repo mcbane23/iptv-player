@@ -97,7 +97,36 @@ class SportMatchTest {
     fun `same match on two channels has the same key`() {
         val a = parse("Plavi Grad - Severni Lav")!!
         val b = parse("Fudbal: Plavi grad – Severni lav (U)", channel = "Gama Sport 1 HD")!!
-        assertEquals(SportMatch.sameMatchKey(a, 1_000), SportMatch.sameMatchKey(b, 1_000))
+        assertEquals(SportMatch.sameMatchKey(a), SportMatch.sameMatchKey(b))
+    }
+
+    @Test
+    fun `foreign guide words give the sport`() {
+        assertEquals(SportKind.FOOTBALL, parse("Plavi Grad – 1. FC Sever", description = "DFB-Pokal, 2. Runde")!!.kind)
+        assertEquals(SportKind.BASKETBALL, parse("Plavi Grad – Sever", description = "Koszykówka mężczyzn")!!.kind)
+        assertEquals(SportKind.VOLLEYBALL, parse("Plavi Grad – Sever", description = "Siatkówka, PlusLiga")!!.kind)
+        assertEquals(SportKind.OTHER, parse("Am. nogomet (M): Zlatni – Srebrni")!!.kind)
+        assertEquals(SportKind.OTHER, parse("1st ODI Jug – Sever", channel = "Gama Cricket")!!.kind)
+    }
+
+    @Test
+    fun `competition in brackets or after comma also gives the sport`() {
+        assertEquals(SportKind.HANDBALL, parse("Jug – Sever (EHF Liga)", channel = "Kanal Alfa")!!.kind)
+    }
+
+    @Test
+    fun `league and round before the home team go to competition`() {
+        val info = parse("BSL (26-27) 04.Hafta Plavi Basket – Sever")!!
+        assertEquals("Plavi Basket – Sever", info.match)
+        assertEquals("BSL (26-27) 04.Hafta", info.competition)
+        assertEquals(SportKind.BASKETBALL, info.kind)
+    }
+
+    @Test
+    fun `dates and shows are not teams`() {
+        assertNull(parse("Tue, 12/1 – The Big Talk Show"))
+        assertNull(parse("Sre 3. 12. – Jutarnji program"))
+        assertNull(parse("Plavi Grad – Severni Lav 28/11/26"))
     }
 
     @Test
@@ -111,35 +140,56 @@ class SportMatchTest {
 
 class SportScheduleTest {
 
-    private fun row(id: Long, channel: String, title: String, start: Long = 1_000) = com.bane23.iptvplayer.data.db.SportRow(
-        channelId = id,
-        channelName = channel,
-        logo = null,
-        playlistId = 1,
-        stableKey = "k$id",
-        categoryName = "Sport",
-        startMs = start,
-        stopMs = start + 7_200_000,
-        title = title,
-        description = null,
-        epgCategory = null,
-    )
+    private val min = 60_000L
+
+    private fun row(id: Long, channel: String, title: String, start: Long, length: Long = 110 * min) =
+        com.bane23.iptvplayer.data.db.SportRow(
+            channelId = id,
+            channelName = channel,
+            logo = null,
+            playlistId = 1,
+            stableKey = "k$id",
+            categoryName = "Sport",
+            startMs = start,
+            stopMs = start + length,
+            title = title,
+            description = null,
+            epgCategory = null,
+        )
 
     @Test
-    fun `same match on several channels becomes one event`() {
+    fun `overlapping airings are one event and later ones are replays`() {
+        val t = 1_000 * min
         val events = SportSchedule.events(
             listOf(
-                row(1, "Gama Sport 1", "Plavi Grad - Severni Lav"),
-                row(2, "Gama Sport 1 HD", "Fudbal: Plavi Grad – Severni Lav (U)"),
-                row(3, "Gama Sport 2", "Jug - Sever"),
-                row(4, "Gama Sport 3", "Sportski pregled"),
-                row(5, "Gama Sport 1", "Plavi Grad - Severni Lav", start = 500),
+                row(1, "Gama Sport 1", "Plavi Grad - Severni Lav", start = t),
+                row(2, "Gama Sport 1 HD", "Fudbal: Plavi Grad – Severni Lav (U)", start = t + 5 * min),
+                row(3, "Gama Sport 2", "Jug - Sever", start = t),
+                row(4, "Gama Sport 3", "Sportski pregled", start = t),
+                row(5, "Gama Sport 3", "Plavi Grad - Severni Lav", start = t + 180 * min),
+                row(1, "Gama Sport 1", "Plavi Grad - Severni Lav", start = t + 10 * min),
             ),
+            now = t,
         )
-        assertEquals(listOf(500L, 1_000L, 1_000L), events.map { it.startMs })
-        assertEquals(listOf(1L, 2L), events[1].channels.map { it.channelId })
-        assertEquals("1|k1|1000", events[1].reminderKey())
-        assertTrue(events[1].isLive(1_500))
-        assertFalse(events[1].isLive(500))
+        assertEquals(2, events.size)
+        val match = events.first { it.info.match.startsWith("Plavi") }
+        assertEquals(listOf(1L, 2L), match.channels.map { it.channelId })
+        assertEquals(SportKind.FOOTBALL, match.info.kind)
+        assertEquals("1|k1|${t}", match.reminderKey())
+        assertTrue(match.isLive(t + min))
+        assertFalse(match.isLive(t - min))
+    }
+
+    @Test
+    fun `replay is hidden when the live airing already ended`() {
+        val t = 1_000 * min
+        val events = SportSchedule.events(
+            listOf(
+                row(1, "Gama Sport 1", "Jug - Sever", start = t),
+                row(2, "Gama Sport 2", "Jug - Sever", start = t + 300 * min),
+            ),
+            now = t + 200 * min,
+        )
+        assertTrue(events.isEmpty())
     }
 }

@@ -284,8 +284,9 @@ class ChannelRepository @Inject constructor(
     /** Utakmice iz vodiča liste od sada do nedelju dana unapred (odeljak Sport). */
     suspend fun sportEvents(playlistId: Long): List<SportEvent> {
         val now = System.currentTimeMillis()
-        val rows = channelDao.sportCandidates(playlistId, now, now + SPORT_AHEAD_MS)
-        return withContext(Dispatchers.Default) { SportSchedule.events(rows) }
+        // I nedavno završene emisije, da se repriza prepozna i kad je prenos uživo već prošao.
+        val rows = channelDao.sportCandidates(playlistId, now - SPORT_BEHIND_MS, now + SPORT_AHEAD_MS)
+        return withContext(Dispatchers.Default) { SportSchedule.events(rows, now) }
     }
 
     /** Vreme poslednjeg učitavanja vodiča liste; menja se posle svakog osvežavanja vodiča. */
@@ -600,6 +601,7 @@ class ChannelRepository @Inject constructor(
     private companion object {
         const val PAGE_SIZE = 60
         const val SPORT_AHEAD_MS = 8 * 24 * 60 * 60_000L
+        const val SPORT_BEHIND_MS = 6 * 60 * 60_000L
 
         /** Najviše kanala koji se u pretrazi nude uz promašeno slovo (ograničenje broja vrednosti u upitu). */
         const val NEAR_LIMIT = 200
