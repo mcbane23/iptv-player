@@ -1,0 +1,7 @@
+Radio stanice iz liste imaju svoj odeljak
+Podešavanja su podeljena na osnovna i napredna
+Uvoz podešavanja na TV-u: pošalji fajl sa telefona preko kućne mreže ili ga izaberi u biraču fajlova
+Aplikacija više ne traži dozvolu za pristup svim fajlovima
+Margine ekrana na TV-u su isključene i nalaze se u Naprednim podešavanjima
+Oštriji baner na TV-u
+Kartice na Početnoj se više ne vide ispod bočnog menija
