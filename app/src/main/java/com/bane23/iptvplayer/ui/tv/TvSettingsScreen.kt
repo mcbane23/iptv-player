@@ -148,6 +148,8 @@ fun TvSettingsScreen(
         selected = ScreenMargin.choices.indexOf(screenMargin).coerceAtLeast(0),
         group = SettingsGroup.LOOK,
         keepOpen = true,
+        // Treba samo TV-u koji odseca ivice slike (Bane: ostaje samo u Naprednim).
+        advanced = true,
         onSelect = { index -> ScreenMargin.choices.getOrNull(index)?.let(viewModel::setScreenMargin) },
     )
     val screensaverMinutes by viewModel.screensaverMinutes.collectAsStateWithLifecycle()
