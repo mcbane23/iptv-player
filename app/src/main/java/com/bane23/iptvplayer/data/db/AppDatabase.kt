@@ -26,7 +26,7 @@ import androidx.room.RoomDatabase
         LockedItemEntity::class,
         ChannelQualityEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

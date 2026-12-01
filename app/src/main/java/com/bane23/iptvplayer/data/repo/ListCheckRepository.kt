@@ -27,6 +27,8 @@ data class ListStats(
     val guideUntil: Long?,
     /** Koliko kanala ima program u vodiču (emisiju koja se još nije završila). */
     val guideChannels: Int,
+    /** Radio stanice (vidi `RadioMatch`); 0 kad ih lista nema. */
+    val radio: Int = 0,
 ) {
     /** Udeo kanala sa programom, 0 do 100. */
     val guidePercent: Int get() = if (channels <= 0) 0 else (guideChannels * 100 / channels)
@@ -104,6 +106,7 @@ class ListCheckRepository @Inject constructor(
             series = playlist?.seriesCount,
             guideUntil = epgDao.guideUntil(playlistId)?.takeIf { it > now },
             guideChannels = channelDao.withGuideCount(playlistId, now),
+            radio = channelDao.radioCount(playlistId),
         )
     }
 

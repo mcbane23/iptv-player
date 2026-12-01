@@ -139,6 +139,8 @@ data class ChannelEntity(
      * `ChannelRulesSync` ne izračuna. Po njemu plejer nalazi ostale verzije kanala.
      */
     val variantKey: String? = null,
+    /** Radio stanica (vidi `RadioMatch`): Xtream oznaka za radio ili kategorija „Radio”. */
+    val radio: Boolean = false,
 )
 
 /**

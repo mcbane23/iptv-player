@@ -1006,6 +1006,12 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       pregled kanala i dugmad daljinskog (TV), ujednačenu jačinu zvuka, OpenSubtitles, bafer, dekoder, usklađivanje
       frekvencije, uštedu podataka i proveru kvaliteta (telefon), Watch Next, pokretanje sa uređajem, izveštaj o
       padu i ponovno otvaranje posle ažuriranja. „Brzina veze” ostaje uvek vidljiva. Vrednosti se ne menjaju
+- [x] Radio (Bane, 1. 12. 2026, predlog 8): radio stanica je kanal sa Xtream oznakom `radio_streams` ili iz
+      kategorije čiji naziv sadrži „radio” (DB v28 `channels.radio`, migracija označi postojeće po kategoriji);
+      ostaju i u Uživo. TV: stavka „Radio” u meniju levo (samo kad lista ima stanice), pločice, čipovi po
+      kategorijama, traka „svira” sa Pauza/Zaustavi. Telefon: čip „Radio” u Uživo (uspravno), spisak i traka dole,
+      svira i sa ugašenim ekranom. Radio svira bez ekrana plejera i staje čim krene drugo puštanje (jedna veza).
+      Kartica liste pokazuje broj radio stanica
 
 ## 7. Testiranje
 

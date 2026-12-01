@@ -546,6 +546,7 @@ class PlaylistRepository @Inject constructor(
                                 userAgent = item.userAgent,
                                 referrer = item.referrer,
                                 sortOrder = order,
+                                radio = RadioMatch.isRadioCategory(item.group),
                             )
                         }
                     }
@@ -625,6 +626,7 @@ class PlaylistRepository @Inject constructor(
     private suspend fun importXtream(playlist: PlaylistEntity, fetched: Fetched) {
         val writer = ChannelWriter(playlist.id)
         for ((key, name) in fetched.categories) writer.ensureCategory(key, name)
+        val radioCategories = fetched.categories.filter { (_, name) -> RadioMatch.isRadioCategory(name) }.map { it.first }.toHashSet()
         fetched.file!!.inputStream().buffered(COPY_BUFFER).use { input ->
             val streams = XtreamJson.decodeToSequence(
                 input,
@@ -649,6 +651,7 @@ class PlaylistRepository @Inject constructor(
                         catchupType = if (hasArchive) "xtream" else null,
                         catchupDays = if (hasArchive) archiveDays else null,
                         sortOrder = order,
+                        radio = RadioMatch.isRadio(stream.streamType, null) || stream.categoryId in radioCategories,
                     )
                 }
             }

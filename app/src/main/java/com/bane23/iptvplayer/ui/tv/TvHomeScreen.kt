@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.RadioViewModel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,7 +77,7 @@ import com.bane23.iptvplayer.ui.common.theme.glassState
 import com.bane23.iptvplayer.ui.common.theme.focusHalo
 
 /** Sekcije koje se otvaraju u početnom ekranu, pored bočnog menija. */
-private enum class TvTab { SEARCH, HOME, LIVE, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
+private enum class TvTab { SEARCH, HOME, LIVE, RADIO, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
 
 /** Širina skupljenog menija (samo ikonice) i raširenog (ikonice i nazivi). */
 private val RailCollapsed = 88.dp
@@ -115,7 +116,10 @@ fun TvHomeScreen(
     onMultiView: () -> Unit,
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    radioViewModel: RadioViewModel = hiltViewModel(),
 ) {
+    // Odeljak Radio postoji samo kad lista ima radio stanice.
+    val hasRadio = radioViewModel.stations.collectAsStateWithLifecycle().value.isNotEmpty()
     val iconsOnly by settingsViewModel.tvRailIconsOnly.collectAsStateWithLifecycle()
     val recording by recordingsViewModel.active.collectAsStateWithLifecycle()
     val liveState by liveTvViewModel.state.collectAsStateWithLifecycle()
@@ -131,6 +135,7 @@ fun TvHomeScreen(
             tab = TvTab.LIVE
         }
     }
+    LaunchedEffect(hasRadio) { if (!hasRadio && tab == TvTab.RADIO) tab = TvTab.LIVE }
     // Nazad iz druge sekcije prvo vraća na početnu sekciju, tek odatle izlazi iz aplikacije.
     // Pri pokretanju, posle povratka dugmetom Nazad i kad se „Početna” izabere iz menija fokus ide pravo
     // na prvu stavku „Početne”, da prvi pritisak ne troši vreme na bočni meni.
@@ -253,6 +258,8 @@ fun TvHomeScreen(
                         onCategories = { onCategories(CategorySection.LIVE) },
                         viewModel = liveTvViewModel,
                     )
+
+                    TvTab.RADIO -> TvRadioScreen(viewModel = radioViewModel)
 
                     // Pretraga svega kao kartica, sa bočnim menijem kao ostale sekcije (Bane).
                     TvTab.SEARCH -> TvSearchAllScreen(
@@ -391,6 +398,17 @@ fun TvHomeScreen(
                 onClick = { pickTab(TvTab.LIVE) },
                 modifier = if (tab == TvTab.LIVE) Modifier.focusRequester(selectedFocus) else Modifier,
             )
+            if (hasRadio) {
+                RailItem(
+                    icon = AppIcons.Radio,
+                    label = stringResource(R.string.radio_title),
+                    expanded = railExpanded,
+                    showFocus = !railHold,
+                    selected = tab == TvTab.RADIO,
+                    onClick = { pickTab(TvTab.RADIO) },
+                    modifier = if (tab == TvTab.RADIO) Modifier.focusRequester(selectedFocus) else Modifier,
+                )
+            }
             if (playlistId != null) {
                 RailItem(
                     icon = AppIcons.Guide,

@@ -26,6 +26,7 @@ import com.bane23.iptvplayer.data.xtream.XtreamUrls
 import com.bane23.iptvplayer.domain.Category
 import com.bane23.iptvplayer.domain.CategoryArrange
 import com.bane23.iptvplayer.domain.Channel
+import com.bane23.iptvplayer.domain.RadioStation
 import com.bane23.iptvplayer.domain.ChannelFilter
 import com.bane23.iptvplayer.domain.ChannelRules
 import com.bane23.iptvplayer.domain.PlaylistType
@@ -269,6 +270,12 @@ class ChannelRepository @Inject constructor(
         return channelDao.withoutGuide(playlistId, System.currentTimeMillis())
             .filter { "$playlistId|${it.stableKey}" !in excluded }
             .map { it.toDomain() }
+    }
+
+    /** Radio stanice liste sa nazivom kategorije; prazno kad lista nema radio. */
+    fun radioStations(playlistId: Long): Flow<List<RadioStation>> = channelDao.observeRadio(playlistId).map { rows ->
+        val names = if (rows.isEmpty()) emptyMap() else categoryDao.getByPlaylist(playlistId).associate { it.id to it.name }
+        rows.map { RadioStation(it.toDomain(), it.categoryId?.let(names::get)) }
     }
 
     /** Kanal nema program (radio, lokalni kanal): više se ne broji među kanalima bez programa. */
