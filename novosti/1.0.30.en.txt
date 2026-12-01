@@ -1,0 +1,2 @@
+New app icon and a more readable TV banner
+TV Home loads from top to bottom, without rows jumping
