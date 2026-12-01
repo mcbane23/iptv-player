@@ -9,6 +9,7 @@ import com.bane23.iptvplayer.data.db.EpgProgramEntity
 import com.bane23.iptvplayer.data.db.PlaylistEntity
 import com.bane23.iptvplayer.work.EpgScheduler
 import com.bane23.iptvplayer.data.epg.GuideChannel
+import com.bane23.iptvplayer.data.epg.SportMatch
 import com.bane23.iptvplayer.data.epg.XmltvItem
 import com.bane23.iptvplayer.data.epg.XmltvParser
 import com.bane23.iptvplayer.data.text.TextCharset
@@ -243,6 +244,15 @@ class EpgRepository @Inject constructor(
             val key = links[channel.stableKey] ?: channel.tvgId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
             key?.let(archiveKeys::add)
         }
+        // Sportski kanali čuvaju vodič nedelju dana unapred, za odeljak Sport (ostali dva dana).
+        val sportIds = HashSet<Long>()
+        val sportKeys = HashSet<String>()
+        for (channel in channels) {
+            if (!SportMatch.isSportChannel(channel.name, channel.categoryName)) continue
+            sportIds.add(channel.id)
+            val key = links[channel.stableKey] ?: channel.tvgId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            key?.let(sportKeys::add)
+        }
         val guideChannels = ArrayList<EpgChannelEntity>()
 
         val shiftMs = playlist.epgShiftHours * HOUR_MS
@@ -250,6 +260,7 @@ class EpgRepository @Inject constructor(
         val from = now - KEEP_PAST_MS
         val archiveFrom = now - KEEP_ARCHIVE_MS
         val to = now + KEEP_FUTURE_MS
+        val sportTo = now + KEEP_SPORT_FUTURE_MS
         val previewTo = now + KEEP_PREVIEW_MS
         val batch = ArrayList<EpgProgramEntity>(BATCH_SIZE)
 
@@ -265,6 +276,7 @@ class EpgRepository @Inject constructor(
                             val ids = idsByName[name.lowercase()] ?: continue
                             matchedByName.getOrPut(key) { ArrayList() }.addAll(ids)
                             if (ids.any { it in archiveIds }) archiveKeys.add(key)
+                            if (ids.any { it in sportIds }) sportKeys.add(key)
                         }
                     }
 
@@ -278,8 +290,11 @@ class EpgRepository @Inject constructor(
                         val preview = key !in wanted && key !in matchedByName
                         if (preview) {
                             if (stop <= now || start >= previewTo) continue
-                        } else if (stop <= (if (key in archiveKeys) archiveFrom else from) || start >= to) {
+                        } else if (stop <= (if (key in archiveKeys) archiveFrom else from)) {
                             continue
+                        } else if (start >= to) {
+                            val sport = key in sportKeys || item.categories.any(SportMatch::isSportCategory)
+                            if (!sport || start >= sportTo) continue
                         }
                         batch.add(
                             EpgProgramEntity(
@@ -289,6 +304,7 @@ class EpgRepository @Inject constructor(
                                 stopMs = stop,
                                 title = item.title,
                                 description = if (preview) null else item.description?.take(MAX_DESCRIPTION),
+                                category = if (preview) null else item.categories.joinToString(", ").take(MAX_CATEGORY).ifEmpty { null },
                                 generation = generation,
                             ),
                         )
@@ -372,11 +388,13 @@ class EpgRepository @Inject constructor(
         const val KEEP_PAST_MS = 6 * HOUR_MS
         const val KEEP_ARCHIVE_MS = ArchiveRepository.MAX_DAYS * ArchiveRepository.DAY_MS
         const val KEEP_FUTURE_MS = 48 * HOUR_MS
+        const val KEEP_SPORT_FUTURE_MS = 7 * 24 * HOUR_MS
         const val KEEP_PREVIEW_MS = 8 * HOUR_MS
         const val STALE_AFTER_MS = 6 * HOUR_MS
         const val BATCH_SIZE = 1_000
         const val ID_CHUNK = 500
         const val MAX_DESCRIPTION = 1_000
+        const val MAX_CATEGORY = 120
         const val IO_BUFFER = 64 * 1024
         const val GZIP_MAGIC_1 = 0x1f
         const val GZIP_MAGIC_2 = 0x8b

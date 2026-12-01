@@ -1036,4 +1036,22 @@
     <string name="settings_disclaimer">Napomena o sadržaju</string>
     <string name="settings_author">Napravio</string>
     <string name="settings_author_summary">Autor aplikacije Glowbox</string>
+    <string name="sport_title">Sport</string>
+    <string name="sport_today">Danas</string>
+    <string name="sport_tomorrow">Sutra</string>
+    <string name="sport_all">Sve</string>
+    <string name="sport_kind_football">Fudbal</string>
+    <string name="sport_kind_basketball">Košarka</string>
+    <string name="sport_kind_tennis">Tenis</string>
+    <string name="sport_kind_volleyball">Odbojka</string>
+    <string name="sport_kind_handball">Rukomet</string>
+    <string name="sport_kind_water_polo">Vaterpolo</string>
+    <string name="sport_kind_hockey">Hokej</string>
+    <string name="sport_kind_other">Ostalo</string>
+    <string name="sport_live">UŽIVO</string>
+    <string name="sport_watch">Gledaj na %1$s</string>
+    <string name="sport_other_channels">Drugi kanali sa ovom utakmicom (%1$d)</string>
+    <string name="sport_more_channels">još %1$d</string>
+    <string name="sport_pick_channel">Izaberi kanal</string>
+    <string name="sport_reminder_on">Podsetnik je uključen</string>
 </resources>
