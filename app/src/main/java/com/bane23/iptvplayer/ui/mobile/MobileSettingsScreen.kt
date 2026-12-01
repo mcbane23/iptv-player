@@ -495,19 +495,24 @@ fun MobileSettingsScreen(
                                         onClick = { handOverCrashReport(context) },
                                     )
                                 }
-                                // Samo za čitanje: napomena da aplikacija nema sadržaj i ko ju je napravio.
+                                // Samo za čitanje: napomena da aplikacija nema sadržaj.
+                                // Autor je skriveno iznenađenje: vidi se posle 10 dodira na napomenu,
+                                // dok se ne izađe iz grupe (brojač živi samo dok je grupa otvorena).
+                                var disclaimerTaps by rememberSaveable { mutableStateOf(0) }
                                 SettingsValueRow(
                                     title = stringResource(R.string.settings_disclaimer),
                                     summary = stringResource(R.string.disclaimer_text),
                                     value = "",
-                                    onClick = {},
+                                    onClick = { if (disclaimerTaps < AUTHOR_REVEAL_TAPS) disclaimerTaps++ },
                                 )
-                                SettingsValueRow(
-                                    title = stringResource(R.string.settings_author),
-                                    summary = stringResource(R.string.settings_author_summary),
-                                    value = stringResource(R.string.settings_author_name),
-                                    onClick = {},
-                                )
+                                if (disclaimerTaps >= AUTHOR_REVEAL_TAPS) {
+                                    SettingsValueRow(
+                                        title = stringResource(R.string.settings_author),
+                                        summary = stringResource(R.string.settings_author_summary),
+                                        value = stringResource(R.string.settings_author_name),
+                                        onClick = {},
+                                    )
+                                }
                             }
                         }
                     }
@@ -822,3 +827,6 @@ private fun QualityScanNotices(scan: QualityScanState) {
         AppMessages.show(text, long = true)
     }
 }
+
+/** Broj dodira na napomenu o sadržaju posle kog se pokaže autor. */
+private const val AUTHOR_REVEAL_TAPS = 10

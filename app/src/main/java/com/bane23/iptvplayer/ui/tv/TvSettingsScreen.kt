@@ -208,6 +208,12 @@ fun TvSettingsScreen(
     var openSlot by remember(openChoice) { mutableStateOf<Int?>(null) }
     // Mesto na koje se fokus vraća posle izbora vrednosti.
     var lastSlot by remember(openChoice) { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Pritisci na napomenu o sadržaju; posle 10 se vidi autor. Ne pamti se: kad fokus napusti
+    // stavke grupe „O aplikaciji” (ili se izađe iz podešavanja), autor se ponovo sakrije.
+    var disclaimerPresses by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    LaunchedEffect(inItems, currentGroup) {
+        if (!inItems || currentGroup != SettingsGroup.ABOUT) disclaimerPresses = 0
+    }
     // Red na kome je fokus, zbog objašnjenja desno; null dok fokus nije ni na jednom.
     var focusedChoice by remember { mutableStateOf<Int?>(null) }
     // Probni titl se vidi dok je fokus na podešavanju izgleda titlova ili se bira njegova vrednost.
@@ -388,8 +394,13 @@ fun TvSettingsScreen(
             }
         } + listOf(
             // Samo za čitanje: ceo tekst je u objašnjenju desno.
-            TvItem(DISCLAIMER_ROW, stringResource(R.string.settings_disclaimer)) {},
-            TvItem(AUTHOR_ROW, stringResource(R.string.settings_author), stringResource(R.string.settings_author_name)) {},
+            TvItem(DISCLAIMER_ROW, stringResource(R.string.settings_disclaimer)) {
+                if (disclaimerPresses < AUTHOR_REVEAL_PRESSES) disclaimerPresses++
+            },
+        ) + listOfNotNull(
+            // Skriveno iznenađenje: autor se vidi posle 10 pritisaka OK na napomenu.
+            TvItem(AUTHOR_ROW, stringResource(R.string.settings_author), stringResource(R.string.settings_author_name)) {}
+                .takeIf { disclaimerPresses >= AUTHOR_REVEAL_PRESSES },
         )
     }
 
@@ -739,6 +750,7 @@ private const val CLASSIC_LOOK_ROW = -30
 private const val WEATHER_CITY_ROW = -31
 private const val DISCLAIMER_ROW = -32
 private const val AUTHOR_ROW = -33
+private const val AUTHOR_REVEAL_PRESSES = 10
 private const val SPEED_TEST_ROW = -34
 private const val ADVANCED_ROW = -35
 
