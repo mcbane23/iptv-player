@@ -1,0 +1,17 @@
+# Android TV 1920x1080, samo D-pad.
+shot 01-start
+key DPAD_LEFT
+wait 2
+shot 02-rail
+key DPAD_DOWN
+wait 3
+shot 03-down1
+key DPAD_DOWN
+wait 3
+shot 04-down2
+key DPAD_DOWN
+wait 3
+shot 05-down3
+key DPAD_CENTER
+wait 4
+shot 06-center

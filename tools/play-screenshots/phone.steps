@@ -1,0 +1,13 @@
+# Telefon 1080x1920 (gustina 420: 1 dp = 2.625 px). Donja traka: Uživo, Filmovi, Serije, Pretraga, Podešavanja.
+shot 01-home
+tap 335 1780
+wait 4
+shot 02-movies
+tap 540 1780
+wait 4
+shot 03-series
+tap 133 1780
+wait 2
+tap 540 700
+wait 6
+shot 04-tap-channel
