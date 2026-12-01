@@ -1,0 +1,7 @@
+Radio stations from the playlist have their own section
+Settings are split into basic and advanced
+Settings import on TV: send the file from your phone over the home network or pick it in the file picker
+The app no longer asks for access to all files
+Screen margins on TV are off by default and live in Advanced settings
+Sharper banner on TV
+Home cards no longer show under the side menu
