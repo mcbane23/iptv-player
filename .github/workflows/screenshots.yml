@@ -2,9 +2,16 @@ name: Snimci za Play
 
 # Snimci ekrana za Google Play: debug build na emulatoru telefona i TV-a, sa listom sa lažnog servera
 # (tools/play-screenshots/demo_server.py, sav sadržaj je izmišljen). Pokreće se ručno
-# (Actions → Snimci za Play → Run workflow); snimci su u ZIP-u u skrivenom (draft) izdanju „play-snimci”.
+# (Actions → Snimci za Play → Run workflow). ZIP sa svim za Play (ikona, feature graphic, TV baner,
+# opisi iz tools/play-screenshots/store i novi snimci) ide u skriveno (draft) izdanje „play-snimci”,
+# a ako je zadat tag izdanja i u to izdanje.
 on:
   workflow_dispatch:
+    inputs:
+      izdanje:
+        description: 'Tag izdanja u koje ide ZIP za Play (npr. v1.0.28); prazno = samo skriveno izdanje play-snimci'
+        required: false
+        default: ''
   push:
     branches: ['claude/**']
     paths:
@@ -111,13 +118,31 @@ jobs:
         with:
           pattern: play-snimci-*
           path: snimci
-      - name: Skriveno izdanje „play-snimci”
+      - uses: actions/checkout@v5
+        with:
+          path: repo
+      - name: ZIP za Play
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          IZDANJE: ${{ inputs.izdanje }}
         run: |
-          cd snimci && zip -qr ../play-snimci.zip . && cd ..
+          D=glowbox-play-assets
+          mkdir -p "$D/phone-screenshots" "$D/tv-screenshots"
+          cp repo/tools/play-screenshots/store/* "$D/"
+          # U ZIP idu samo konačni snimci (0N-ime.png); x-* su međukoraci za proveru.
+          for KIND in phone tv; do
+            cp snimci/play-snimci-$KIND/0*.png "$D/$KIND-screenshots/" 2>/dev/null || true
+          done
+          # Play ne prihvata PNG sa providnošću (snimci sa emulatora su RGBA).
+          python3 -m pip install --quiet pillow
+          python3 -c "import glob; from PIL import Image; [Image.open(f).convert('RGB').save(f) for f in glob.glob('$D/*-screenshots/*.png')]"
+          zip -qr "$D.zip" "$D"
+          (cd snimci && zip -qr ../play-snimci.zip .)
           if ! gh release view play-snimci > /dev/null 2>&1; then
             gh release create play-snimci --draft --title "Snimci za Play" --notes "Snimci ekrana za Google Play (izmišljen sadržaj)."
           fi
-          gh release upload play-snimci play-snimci.zip --clobber
+          gh release upload play-snimci play-snimci.zip "$D.zip" --clobber
+          if [ -n "$IZDANJE" ]; then
+            gh release upload "$IZDANJE" "$D.zip" --clobber
+          fi

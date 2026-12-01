@@ -104,6 +104,15 @@ korisnika. Bez ta dva fajla build na grani pada i izdanje se ne pravi. Glowbox D
 nabraja naslove izmena spojenih u `main` posle instaliranog builda. Naslov je na srpskom, a engleski
 prevod je red `EN: ...` u opisu squash commita; izmena bez tog reda prikazuje se na srpskom.
 
+### Slike za Google Play
+
+Workflow **Snimci za Play** (Actions → Snimci za Play → Run workflow) pravi snimke ekrana na emulatoru
+telefona i Android TV-a. Debug build dobija listu sa lažnog Xtream servera koji se pokreće samo u CI-ju
+(`tools/play-screenshots/demo_server.py`); svi kanali, filmovi, serije i slike su izmišljeni. Koraci
+snimanja su u `tools/play-screenshots/phone.steps` i `tv.steps`. Rezultat je `glowbox-play-assets.zip`:
+ikona 512, feature graphic, TV baner, opisi na engleskom (`tools/play-screenshots/store/`) i snimci.
+Ako se pri pokretanju upiše tag izdanja (npr. `v1.0.28`), ZIP se kači i na to izdanje.
+
 ## Build
 
 Lokalni build: `./gradlew assembleDebug` (potreban JDK 17 ili noviji i Android SDK).

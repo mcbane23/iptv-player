@@ -26,5 +26,6 @@ shot x-channel
 tap 904 452
 wait 8
 shot x-landscape
-tap 960 540
+# Meni plejera: tamna traka sa vremenom (y 710-810 u 1920x1080).
+showbar 960 400 715 805
 shot 06-player
