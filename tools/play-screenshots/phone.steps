@@ -22,7 +22,10 @@ wait 3
 tap 540 1320
 wait 10
 shot x-channel
-# Napomena „Veća slika vodoravno”: dugme Okreni.
+# Napomena „Veća slika vodoravno”: dugme Okreni. Napomena je na y 452 ili 552 (zavisno od toga da li se
+# vidi statusna traka); dodir pored nje samo pokaže meni plejera, pa se dodiruju oba mesta.
+tap 904 552
+wait 3
 tap 904 452
 wait 8
 shot x-landscape
