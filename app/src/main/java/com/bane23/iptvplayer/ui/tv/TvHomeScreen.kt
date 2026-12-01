@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
 import com.bane23.iptvplayer.ui.common.RadioViewModel
+import com.bane23.iptvplayer.ui.common.SportViewModel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -77,7 +78,7 @@ import com.bane23.iptvplayer.ui.common.theme.glassState
 import com.bane23.iptvplayer.ui.common.theme.focusHalo
 
 /** Sekcije koje se otvaraju u početnom ekranu, pored bočnog menija. */
-private enum class TvTab { SEARCH, HOME, LIVE, RADIO, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
+private enum class TvTab { SEARCH, HOME, LIVE, SPORT, RADIO, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
 
 /** Širina skupljenog menija (samo ikonice) i raširenog (ikonice i nazivi). */
 private val RailCollapsed = 88.dp
@@ -117,9 +118,13 @@ fun TvHomeScreen(
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     radioViewModel: RadioViewModel = hiltViewModel(),
+    sportViewModel: SportViewModel = hiltViewModel(),
 ) {
     // Odeljak Radio postoji samo kad lista ima radio stanice.
     val hasRadio = radioViewModel.stations.collectAsStateWithLifecycle().value.isNotEmpty()
+    // Odeljak Sport postoji samo kad vodič liste ima utakmica.
+    val sportEvents = sportViewModel.events.collectAsStateWithLifecycle().value
+    val hasSport = !sportEvents.isNullOrEmpty()
     val iconsOnly by settingsViewModel.tvRailIconsOnly.collectAsStateWithLifecycle()
     val recording by recordingsViewModel.active.collectAsStateWithLifecycle()
     val liveState by liveTvViewModel.state.collectAsStateWithLifecycle()
@@ -136,6 +141,9 @@ fun TvHomeScreen(
         }
     }
     LaunchedEffect(hasRadio) { if (!hasRadio && tab == TvTab.RADIO) tab = TvTab.LIVE }
+    // Dok se utakmice učitavaju (null) odeljak ostaje otvoren, da se ne zatvori posle okretanja ili povratka.
+    val sportLoaded = sportEvents != null
+    LaunchedEffect(hasSport, sportLoaded) { if (sportLoaded && !hasSport && tab == TvTab.SPORT) tab = TvTab.LIVE }
     // Nazad iz druge sekcije prvo vraća na početnu sekciju, tek odatle izlazi iz aplikacije.
     // Pri pokretanju, posle povratka dugmetom Nazad i kad se „Početna” izabere iz menija fokus ide pravo
     // na prvu stavku „Početne”, da prvi pritisak ne troši vreme na bočni meni.
@@ -258,6 +266,8 @@ fun TvHomeScreen(
                         onCategories = { onCategories(CategorySection.LIVE) },
                         viewModel = liveTvViewModel,
                     )
+
+                    TvTab.SPORT -> TvSportScreen(onPlay = { channelId -> onPlay(channelId, null) }, viewModel = sportViewModel)
 
                     TvTab.RADIO -> TvRadioScreen(viewModel = radioViewModel)
 
@@ -398,6 +408,17 @@ fun TvHomeScreen(
                 onClick = { pickTab(TvTab.LIVE) },
                 modifier = if (tab == TvTab.LIVE) Modifier.focusRequester(selectedFocus) else Modifier,
             )
+            if (hasSport) {
+                RailItem(
+                    icon = AppIcons.Sport,
+                    label = stringResource(R.string.sport_title),
+                    expanded = railExpanded,
+                    showFocus = !railHold,
+                    selected = tab == TvTab.SPORT,
+                    onClick = { pickTab(TvTab.SPORT) },
+                    modifier = if (tab == TvTab.SPORT) Modifier.focusRequester(selectedFocus) else Modifier,
+                )
+            }
             if (hasRadio) {
                 RailItem(
                     icon = AppIcons.Radio,

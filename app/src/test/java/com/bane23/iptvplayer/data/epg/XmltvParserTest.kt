@@ -40,10 +40,29 @@ class XmltvParserTest {
                     stopMs = 1_768_503_600_000,
                     title = "Evening News",
                     description = "Today's headlines.",
+                    categories = listOf("News"),
                 ),
             ),
             items,
         )
+    }
+
+    @Test
+    fun `reads up to three distinct categories`() {
+        val program = programs(
+            """
+            <tv><programme start="20260115180000" stop="20260115190000" channel="s1">
+              <title>Plavi Grad - Severni Lav</title>
+              <category lang="en">Sports</category>
+              <category lang="sr">Fudbal</category>
+              <category>Sports</category>
+              <category/>
+              <category>Liga</category>
+              <category>Extra</category>
+            </programme></tv>
+            """.trimIndent(),
+        ).single()
+        assertEquals(listOf("Sports", "Fudbal", "Liga"), program.categories)
     }
 
     @Test
