@@ -42,6 +42,13 @@ private const val NOT_HIDDEN_CHANNEL =
 private const val SHOWN =
     "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) AND $NOT_HIDDEN_CHANNEL"
 
+/** Radio stanica sme da se vidi: korisnik je nije sakrio i nije zaključana (filter kanala ne važi za radio). */
+private const val RADIO_SHOWN =
+    "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) " +
+        "AND NOT EXISTS(SELECT 1 FROM hidden_channels hx WHERE hx.playlistId = ch.playlistId AND hx.channelKey = ch.stableKey) " +
+        "AND NOT EXISTS(SELECT 1 FROM locked_items lx WHERE lx.playlistId = ch.playlistId AND lx.kind = 'channel' " +
+        "AND lx.itemKey = ch.stableKey AND lx.active = 1)"
+
 /**
  * Liste čiji se sadržaj prikazuje zajedno sa listom `:playlistId`: ona sama, a ako je označena kao
  * spojena (`merged`), i sve ostale spojene liste. Za bilo koju listu iz grupe daje isti skup.
@@ -381,16 +388,20 @@ interface ChannelDao {
     )
     suspend fun withoutGuide(playlistId: Long, now: Long): List<ChannelEntity>
 
-    /** Radio stanice liste (svaka jednom, redom iz liste), bez sakrivenih i zaključanih. */
+    /**
+     * Radio stanice liste (svaka jednom, redom iz liste), bez onih koje je korisnik sakrio i zaključanih.
+     * Filter kanala iz Uživo (kvalitet, zemlja) i pravila za kanale ne važe za radio: stanice nemaju HD
+     * ni oznaku zemlje, pa bi ih filter sve sklonio.
+     */
     @Query(
-        "SELECT ch.* FROM channels ch WHERE ch.playlistId = :playlistId AND ch.radio = 1 AND $SHOWN " +
+        "SELECT ch.* FROM channels ch WHERE ch.playlistId = :playlistId AND ch.radio = 1 AND $RADIO_SHOWN " +
             "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
             "ORDER BY ch.sortOrder",
     )
     fun observeRadio(playlistId: Long): Flow<List<ChannelEntity>>
 
-    /** Broj različitih radio stanica liste. */
-    @Query("SELECT COUNT(DISTINCT stableKey) FROM channels WHERE playlistId = :playlistId AND radio = 1")
+    /** Broj različitih radio stanica liste, istih koje prikazuje odeljak Radio. */
+    @Query("SELECT COUNT(DISTINCT ch.stableKey) FROM channels ch WHERE ch.playlistId = :playlistId AND ch.radio = 1 AND $RADIO_SHOWN")
     suspend fun radioCount(playlistId: Long): Int
 
     /** Poslednji gledan kanal liste, a kad ga nema, prvi kanal; za probno puštanje pri proveri liste. */
