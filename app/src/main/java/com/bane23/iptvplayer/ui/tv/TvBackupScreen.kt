@@ -4,9 +4,6 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,7 +49,8 @@ import java.util.Date
 
 /**
  * Izvoz svih lista i podešavanja u fajl i uvoz iz njega, na TV-u. Fajl ide u Downloads/Glowbox, a
- * uvoz nudi fajlove nađene u tom folderu i pregledač za fajl iz bilo kog drugog foldera ili sa USB-a. Koraci (lozinka, izbor između dopune i zamene, potvrda
+ * uvoz nudi fajlove koje je ova instalacija tu napravila, sistemski birač fajlova (gde ga uređaj ima)
+ * i fajl poslat sa telefona, koji otvara ovaj ekran sam. Koraci (lozinka, izbor između dopune i zamene, potvrda
  * zamene) se smenjuju na istom ekranu; Nazad vraća korak unazad.
  *
  * Sa [importOnly] (dugme „Vrati iz fajla” na praznom početnom ekranu) izvoza nema: odmah se vidi
@@ -91,6 +89,26 @@ fun TvBackupScreen(importOnly: Boolean = false, onClose: () -> Unit = {}, viewMo
         viewModel.refreshFiles()
         afterPermission?.invoke()
         afterPermission = null
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            viewModel.clearImportResult()
+            viewModel.open(uri)
+        }
+    }
+    val hasPicker = remember { hasFilePicker(context) }
+    // Fajl poslat sa telefona se preuzima čim ekran može da ga otvori.
+    val incoming by viewModel.incoming.collectAsStateWithLifecycle()
+    val readyForIncoming = !state.working && importState !is BackupImportState.Running
+    LaunchedEffect(incoming != null, readyForIncoming) {
+        if (incoming != null && readyForIncoming) {
+            askExportPassword = false
+            exportPassword = ""
+            importPassword = ""
+            confirmReplace = false
+            viewModel.clearImportResult()
+            viewModel.openIncoming()
+        }
     }
     // Posle povratka sa sistemskog ekrana za dozvolu spisak fajlova se čita iznova.
     LifecycleResumeEffect(Unit) {
@@ -187,17 +205,32 @@ fun TvBackupScreen(importOnly: Boolean = false, onClose: () -> Unit = {}, viewMo
                 }
                 if (!importOnly) Heading(stringResource(R.string.backup_import))
                 Note(stringResource(R.string.backup_import_summary))
-                if (!state.canReadForeign) {
+                if (hasPicker) {
+                    TvTextRow(
+                        text = stringResource(R.string.backup_tv_pick_file),
+                        onClick = {
+                            if (busy) return@TvTextRow
+                            try {
+                                // Birači ne prijavljuju svi istu vrstu za .json, pa se nude svi fajlovi.
+                                pickFile.launch(arrayOf("*/*"))
+                            } catch (_: ActivityNotFoundException) {
+                                AppMessages.show(context, R.string.backup_tv_no_picker, long = true)
+                            }
+                        },
+                        icon = AppIcons.Folder,
+                        modifier = rowWidth.firstImportRow(),
+                    )
+                    Note(stringResource(R.string.backup_tv_pick_file_summary))
+                }
+                Note(stringResource(R.string.backup_tv_from_phone))
+                // Pre Androida 11 dozvola za memoriju otkriva i fajlove koje ova instalacija nije napravila.
+                if (!state.canReadForeign && PublicFolder.needsPermission) {
                     TvTextRow(
                         text = stringResource(R.string.backup_tv_allow_files),
                         onClick = {
-                            if (PublicFolder.needsPermission) {
-                                try {
-                                    storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                                } catch (_: Exception) {
-                                    AppMessages.show(context, R.string.backup_tv_allow_files_missing, long = true)
-                                }
-                            } else if (!openAllFilesAccess(context)) {
+                            try {
+                                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            } catch (_: Exception) {
                                 AppMessages.show(context, R.string.backup_tv_allow_files_missing, long = true)
                             }
                         },
@@ -391,27 +424,14 @@ private fun Note(text: String) {
     )
 }
 
-/**
- * Otvara sistemski ekran na kome se aplikaciji uključuje pristup svim fajlovima (Android 11+).
- * Vraća false kad uređaj takav ekran nema.
- */
-private fun openAllFilesAccess(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-    val intents = listOf(
-        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}")),
-        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
-    )
-    for (intent in intents) {
-        try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return true
-        } catch (_: ActivityNotFoundException) {
-            // probati sledeći oblik
-        } catch (_: SecurityException) {
-            // probati sledeći oblik
-        }
+/** Da li uređaj ima sistemski birač fajlova (mnogi TV-i ga nemaju). */
+private fun hasFilePicker(context: Context): Boolean {
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+    return try {
+        intent.resolveActivity(context.packageManager) != null
+    } catch (_: RuntimeException) {
+        false
     }
-    return false
 }
 
 private const val MAX_PASSWORD = 100

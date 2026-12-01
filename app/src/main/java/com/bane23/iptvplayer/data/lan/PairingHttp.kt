@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.data.lan
 
+import com.bane23.iptvplayer.data.backup.BackupCodec
+import com.bane23.iptvplayer.data.cast.CastServer
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.URLDecoder
@@ -27,6 +29,9 @@ object PairingHttp {
     /** Paket sa svim listama može da nosi mnogo omiljenih kanala, pa sme da bude veći od forme. */
     private const val MAX_BUNDLE_BYTES = 2 * 1024 * 1024
 
+    /** Fajl izvoza podešavanja poslat sa telefona sme da bude velik koliko i fajl koji se uvozi sa diska. */
+    private val MAX_BACKUP_BYTES = BackupCodec.MAX_FILE_BYTES.toInt()
+
     /** Putevi čije se telo čita sirovo (JSON), vidi `CastServer`. */
     private const val RAW_BODY_PREFIX = "/cast/"
 
@@ -49,9 +54,15 @@ object PairingHttp {
             }
         }
         val isBundle = path.endsWith(TransferTarget.BUNDLE_PATH)
+        val isBackup = path.startsWith(RAW_BODY_PREFIX) && path.endsWith("/" + CastServer.BACKUP_ACTION)
         // Zahtevi za puštanje na TV-u nose JSON, a ne formu.
         val isRaw = isBundle || path.startsWith(RAW_BODY_PREFIX)
-        if (contentLength < 0 || contentLength > (if (isBundle) MAX_BUNDLE_BYTES else MAX_BODY_BYTES)) return null
+        val limit = when {
+            isBackup -> MAX_BACKUP_BYTES
+            isBundle -> MAX_BUNDLE_BYTES
+            else -> MAX_BODY_BYTES
+        }
+        if (contentLength < 0 || contentLength > limit) return null
         var rawBody = ""
         val form = if (method == "POST" && contentLength > 0) {
             val body = ByteArray(contentLength)

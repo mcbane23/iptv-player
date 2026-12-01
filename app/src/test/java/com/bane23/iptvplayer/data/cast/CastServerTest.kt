@@ -45,6 +45,12 @@ class CastServerTest {
             received = bundle
             return TransferResult(added = bundle.playlists.size)
         }
+
+        var backup: String? = null
+
+        override fun receiveBackup(text: String) {
+            backup = text
+        }
     }
 
     private val handler = FakeHandler()
@@ -130,6 +136,27 @@ class CastServerTest {
         val body = "x".repeat(100_000)
         val raw = "POST /cast/k/$KEY/bundle HTTP/1.1\r\nContent-Length: ${body.length}\r\n\r\n$body"
         assertEquals(body, PairingHttp.readRequest(ByteArrayInputStream(raw.toByteArray()))?.body)
+    }
+
+    @Test
+    fun `backup file needs the key and is handed to the tv as is`() {
+        val file = """{"format":"glowbox-backup","version":1}"""
+        assertEquals(403, call("POST", "/cast/k/other/backup", file).first)
+        assertNull(handler.backup)
+        assertEquals(400, call("POST", "/cast/k/$KEY/backup", "").first)
+        assertEquals(404, call("GET", "/cast/k/$KEY/backup").first)
+        assertEquals(200, call("POST", "/cast/k/$KEY/backup", file).first)
+        assertEquals(file, handler.backup)
+    }
+
+    @Test
+    fun `a backup file larger than a bundle is read whole`() {
+        val body = "x".repeat(3 * 1024 * 1024)
+        val raw = "POST /cast/k/$KEY/backup HTTP/1.1\r\nContent-Length: ${body.length}\r\n\r\n$body"
+        assertEquals(body.length, PairingHttp.readRequest(ByteArrayInputStream(raw.toByteArray()))?.body?.length)
+        // Isti sadržaj kao paket je prevelik.
+        val bundle = "POST /cast/k/$KEY/bundle HTTP/1.1\r\nContent-Length: ${body.length}\r\n\r\n$body"
+        assertNull(PairingHttp.readRequest(ByteArrayInputStream(bundle.toByteArray())))
     }
 
     @Test

@@ -32,6 +32,9 @@ interface CastHandler {
 
     /** Primenjuje liste, omiljene, podešavanja i naloge poslate sa telefona. Sme da traje. */
     fun transfer(bundle: TransferBundle): TransferResult
+
+    /** Prima fajl izvoza podešavanja poslat sa telefona; uvoz se nastavlja na ekranu TV-a. */
+    fun receiveBackup(text: String)
 }
 
 /**
@@ -165,6 +168,14 @@ class CastServer(private val handler: CastHandler) {
                 if (bundle == null) PairingHttp.jsonResponse(400, "{}") else ok(TransferCodec.encodeResult(handler.transfer(bundle)))
             }
 
+            action == BACKUP_ACTION && post ->
+                if (request.body.isBlank()) {
+                    PairingHttp.jsonResponse(400, "{}")
+                } else {
+                    handler.receiveBackup(request.body)
+                    ok("{}")
+                }
+
             else -> PairingHttp.jsonResponse(404, "{}")
         }
     }
@@ -181,6 +192,9 @@ class CastServer(private val handler: CastHandler) {
 
         /** Isti završetak puta kao kod prenosa preko QR koda, da telo sme da bude veliko. */
         const val BUNDLE_ACTION = "bundle"
+
+        /** Fajl izvoza podešavanja sa telefona; telo je sam fajl. */
+        const val BACKUP_ACTION = "backup"
 
         /** Vrsta servisa pod kojom se TV oglašava u lokalnoj mreži. */
         const val SERVICE_TYPE = "_iptvcast._tcp"

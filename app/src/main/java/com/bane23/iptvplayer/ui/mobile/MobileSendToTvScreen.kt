@@ -268,7 +268,7 @@ private fun TraktForTv(login: TvTraktLogin, onRequest: () -> Unit, onCancel: () 
 
 /** Spisak televizora u kućnoj mreži na kojima je aplikacija otvorena; jedan je izabran za slanje. */
 @Composable
-private fun TvPicker(devices: List<LanDevice>, selected: LanDevice?, searching: Boolean, onSelect: (LanDevice) -> Unit) {
+internal fun TvPicker(devices: List<LanDevice>, selected: LanDevice?, searching: Boolean, onSelect: (LanDevice) -> Unit) {
     Column {
         Text(text = stringResource(R.string.transfer_pick_tv), style = MaterialTheme.typography.titleMedium)
         for (device in devices) {

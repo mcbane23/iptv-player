@@ -3,7 +3,6 @@ package com.bane23.iptvplayer.data.backup
 import android.content.Context
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.storage.StorageManager
 import com.bane23.iptvplayer.BuildConfig
 import com.bane23.iptvplayer.data.db.AppDatabase
@@ -150,12 +149,12 @@ class BackupRepository @Inject constructor(
     }
 
     /**
-     * Aplikacija vidi i fajlove u Downloads/Glowbox koje nije sama napravila (posle ponovne
-     * instalacije, ili kad su preneti sa drugog uređaja). Pre Androida 11 za to je dovoljna dozvola
-     * za memoriju, a od njega treba pristup svim fajlovima.
+     * Aplikacija vidi i fajlove koje nije sama napravila (posle ponovne instalacije, ili kad su
+     * preneti sa drugog uređaja). To ide samo pre Androida 11, uz dozvolu za memoriju; od njega bi
+     * trebao pristup svim fajlovima, koji aplikacija ne traži, pa takav fajl stiže sa telefona ili
+     * iz sistemskog birača.
      */
-    fun canReadForeignFiles(): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Environment.isExternalStorageManager() else PublicFolder.hasPermission(context)
+    fun canReadForeignFiles(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R && PublicFolder.hasPermission(context)
 
     /** Fajlovi izvoza u Downloads/Glowbox, najnoviji prvi. */
     suspend fun publicFiles(): List<BackupFileInfo> = withContext(Dispatchers.IO) {

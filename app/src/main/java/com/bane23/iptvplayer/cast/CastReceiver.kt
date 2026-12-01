@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import com.bane23.iptvplayer.data.backup.IncomingBackup
 import com.bane23.iptvplayer.data.cast.CastCommand
 import com.bane23.iptvplayer.data.cast.CastHandler
 import com.bane23.iptvplayer.data.cast.CastInfo
@@ -55,6 +56,7 @@ class CastReceiver @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsStore,
     private val transfers: TransferRepository,
+    private val incomingBackup: IncomingBackup,
 ) : CastHandler {
     private val pairing = CastPairing()
     private val server = CastServer(this)
@@ -180,6 +182,8 @@ class CastReceiver @Inject constructor(
         }
         return TransferResult(accepted = true, loading = bundle.playlists.size)
     }
+
+    override fun receiveBackup(text: String) = incomingBackup.offer(text)
 
     /** Učitava u pozadini i ishod pokazuje na ekranu TV-a. */
     private suspend fun show(load: suspend () -> TransferResult) {
