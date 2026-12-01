@@ -506,6 +506,16 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[SCREEN_DIM] = ScreenDim.fromStored(percent) }
     }
 
+    /**
+     * Kanali za koje je korisnik rekao da nemaju program („Ovaj kanal nema program” pri povezivanju
+     * vodiča), kao „ID liste|stableKey”; ne broje se među kanalima bez programa.
+     */
+    val noGuideChannels: Flow<Set<String>> = dataStore.data.map { it[NO_GUIDE_CHANNELS].orEmpty() }.distinctUntilChanged()
+
+    suspend fun addNoGuideChannel(playlistId: Long, stableKey: String) {
+        dataStore.edit { it[NO_GUIDE_CHANNELS] = it[NO_GUIDE_CHANNELS].orEmpty() + "$playlistId|$stableKey" }
+    }
+
     /** Grupa kanala za red „Šta je sada na TV-u” na „Početnoj” (vidi `ChannelGroups`); null = omiljeni. */
     val homeNowGroup: Flow<Long?> = dataStore.data.map { it[HOME_NOW_GROUP] }.distinctUntilChanged()
 
@@ -752,6 +762,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val SCREEN_DIM = intPreferencesKey("screen_dim")
         val SCREEN_MARGIN = intPreferencesKey("screen_margin")
         val HOME_NOW_GROUP = longPreferencesKey("home_now_group")
+        val NO_GUIDE_CHANNELS = stringSetPreferencesKey("no_guide_channels")
         val WEATHER_CITY = stringPreferencesKey("weather_city")
         val ACTIVE_PLAYLIST_ID = longPreferencesKey("active_playlist_id")
         val VOD_SORT_MOVIES = stringPreferencesKey("vod_sort_movies")

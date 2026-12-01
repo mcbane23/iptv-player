@@ -997,6 +997,10 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Brzina veze (Bane, 1. 12. 2026, predlog 5): Podešavanja › Slika i veza › „Brzina veze” meri brzinu do
       servera aktivne liste kratkim preuzimanjem filma (bez filmova preko kanala uživo), do 8 s; prosek,
       odziv, najsporija i najbrža sekunda i da li je dovoljno za HD i 4K; telefon i TV
+- [x] Kanali bez programa u Vodiču (Bane, 1. 12. 2026, predlog 6): kad je vodič učitan, zaglavlje Vodiča
+      pokazuje „⚠ N kanala bez programa”; dugme otvara povezivanje kanal po kanal (izbor predloga povezuje i
+      ide na sledeći, „Preskoči kanal”, „Ovaj kanal nema program” ga trajno skida sa spiska, Nazad završava,
+      povezano ostaje). Broje se vidljivi kanali liste bez emisije koja još traje; telefon i TV
 
 ## 7. Testiranje
 

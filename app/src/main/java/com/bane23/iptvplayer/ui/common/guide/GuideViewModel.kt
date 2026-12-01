@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -176,6 +177,32 @@ class GuideViewModel @Inject constructor(
 
     fun open(playlistId: Long, categoryId: Long?) {
         scope.value = Scope(playlistId, categoryId)
+        reloadMissing()
+    }
+
+    /**
+     * Kanali liste bez programa u vodiču, za znak sa brojem i povezivanje jedan po jedan. Prazno dok
+     * vodič nije učitan: tada nema šta da se poveže.
+     */
+    private val _missing = MutableStateFlow<List<Channel>>(emptyList())
+    val missing: StateFlow<List<Channel>> = _missing.asStateFlow()
+
+    fun reloadMissing() {
+        val playlistId = scope.value?.playlistId ?: return
+        viewModelScope.launch {
+            _missing.value = try {
+                if (!epg.observeStatus(playlistId).first().hasPrograms) emptyList() else channels.channelsWithoutGuide(playlistId)
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    /** „Ovaj kanal nema program”: kanal se više ne broji među kanalima bez programa. */
+    fun markNoGuide(channel: Channel) {
+        viewModelScope.launch { channels.markNoGuide(channel) }
     }
 
     /** Pomera prozor za [steps] koraka od pola sata; ne ide dalje u prošlost nego što se vodič čuva. */

@@ -83,3 +83,15 @@ class EpgLinkViewModel @Inject constructor(private val epg: EpgRepository) : Vie
         const val LIMIT = 20
     }
 }
+
+/**
+ * Povezivanje vodiča kanal po kanal: izbor predloga povezuje i prelazi na sledeći kanal, „Preskoči”
+ * ostavlja kanal za kasnije, a „Nema program” ga skida sa spiska kanala bez programa.
+ */
+data class EpgLinkFlow(
+    /** Redni broj kanala (od 1) i koliko ih ima. */
+    val position: Int,
+    val total: Int,
+    val onNext: () -> Unit,
+    val onNoGuide: () -> Unit,
+)

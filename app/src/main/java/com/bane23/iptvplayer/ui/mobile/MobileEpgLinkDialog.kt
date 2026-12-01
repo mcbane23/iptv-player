@@ -2,6 +2,7 @@ package com.bane23.iptvplayer.ui.mobile
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.domain.Channel
+import com.bane23.iptvplayer.ui.common.guide.EpgLinkFlow
 import com.bane23.iptvplayer.ui.common.guide.EpgLinkViewModel
 import com.bane23.iptvplayer.ui.common.guide.nowUntil
 
@@ -31,7 +33,14 @@ import com.bane23.iptvplayer.ui.common.guide.nowUntil
  * sa najsličnijim nazivom, uz svaki šta je sada na njemu. Dodir bira i zatvara.
  */
 @Composable
-fun MobileEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLinkViewModel = hiltViewModel()) {
+fun MobileEpgLinkDialog(
+    channel: Channel,
+    onClose: () -> Unit,
+    flow: EpgLinkFlow? = null,
+    viewModel: EpgLinkViewModel = hiltViewModel(),
+) {
+    // U toku „Poveži vodič” izbor ide na sledeći kanal umesto da zatvori prozor.
+    val afterPick: () -> Unit = flow?.onNext ?: onClose
     LaunchedEffect(channel.id) { viewModel.open(channel) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     AlertDialog(
@@ -46,7 +55,8 @@ fun MobileEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLin
         text = {
             Column {
                 Text(
-                    text = stringResource(R.string.epg_link_subtitle),
+                    text = flow?.let { stringResource(R.string.epg_flow_progress, it.position, it.total) }
+                        ?: stringResource(R.string.epg_link_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -74,7 +84,7 @@ fun MobileEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLin
                                 .fillMaxWidth()
                                 .clickable {
                                     viewModel.pick(candidate.key)
-                                    onClose()
+                                    afterPick()
                                 }
                                 .padding(vertical = 10.dp),
                         ) {
@@ -101,10 +111,16 @@ fun MobileEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLin
                         }
                     }
                 }
+                if (flow != null) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        TextButton(onClick = flow.onNext) { Text(stringResource(R.string.epg_flow_skip), maxLines = 1) }
+                        TextButton(onClick = flow.onNoGuide) { Text(stringResource(R.string.epg_flow_no_guide), maxLines = 1) }
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) } },
-        dismissButton = if (ui.linkedKey != null) {
+        dismissButton = if (ui.linkedKey != null && flow == null) {
             {
                 TextButton(onClick = {
                     viewModel.pick(null)

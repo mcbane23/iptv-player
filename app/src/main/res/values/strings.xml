@@ -787,6 +787,14 @@
     <string name="epg_link_guide_empty">The guide for this playlist is not loaded yet. Refresh the guide and try again.</string>
     <string name="epg_link_remove">Remove link</string>
     <string name="epg_link_hint_tv">Long OK: link guide</string>
+    <string name="epg_flow_progress">Channel %1$d of %2$d · Back ends, links stay</string>
+    <string name="epg_flow_skip">Skip channel</string>
+    <string name="epg_flow_no_guide">This channel has no guide</string>
+    <string name="epg_flow_done">All channels are checked</string>
+    <plurals name="guide_missing">
+        <item quantity="one">%1$d channel without guide</item>
+        <item quantity="other">%1$d channels without guide</item>
+    </plurals>
     <string name="player_sources">Sources</string>
     <string name="player_source_current">%1$s · playing now</string>
     <string name="player_source_failed">%1$s · not responding</string>

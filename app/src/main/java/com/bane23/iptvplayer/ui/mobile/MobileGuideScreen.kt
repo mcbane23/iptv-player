@@ -1,5 +1,9 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
+import com.bane23.iptvplayer.ui.common.AppMessages
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalContext
 import com.bane23.iptvplayer.ui.common.ChannelLogo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
@@ -89,6 +93,19 @@ fun MobileGuideScreen(
     RecordingNotices(viewModel.recordingNotice)
     var linkChannel by remember { mutableStateOf<Channel?>(null) }
     linkChannel?.let { channel -> MobileEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
+    // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
+    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val linkContext = LocalContext.current
+    val linkFlow = remember {
+        GuideLinkFlowState(
+            onFinish = viewModel::reloadMissing,
+            onDone = { AppMessages.show(linkContext, R.string.epg_flow_done) },
+        )
+    }
+    LaunchedEffect(status.refreshedAt) { viewModel.reloadMissing() }
+    linkFlow.current?.let { channel ->
+        MobileEpgLinkDialog(channel = channel, onClose = linkFlow::finish, flow = linkFlow.flow(viewModel::markNoGuide))
+    }
     val channels = viewModel.channelList.collectAsLazyPagingItems()
     val now = System.currentTimeMillis()
     val portrait = !isLandscape()
@@ -116,6 +133,18 @@ fun MobileGuideScreen(
                 color = if (status.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
+            if (missing.isNotEmpty()) {
+                TextButton(
+                    onClick = { linkFlow.start(missing) },
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                ) {
+                    Text(
+                        text = "⚠ " + pluralStringResource(R.plurals.guide_missing, missing.size, missing.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

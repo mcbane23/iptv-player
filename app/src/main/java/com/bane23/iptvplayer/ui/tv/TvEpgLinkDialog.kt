@@ -32,6 +32,7 @@ import androidx.tv.material3.MaterialTheme
 import com.bane23.iptvplayer.ui.tv.text.Text
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.domain.Channel
+import com.bane23.iptvplayer.ui.common.guide.EpgLinkFlow
 import com.bane23.iptvplayer.ui.common.guide.EpgLinkViewModel
 import com.bane23.iptvplayer.ui.common.guide.nowUntil
 
@@ -40,7 +41,14 @@ import com.bane23.iptvplayer.ui.common.guide.nowUntil
  * kanali vodiča sa najsličnijim nazivom, uz svaki šta je sada na njemu. OK bira i zatvara.
  */
 @Composable
-fun TvEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLinkViewModel = hiltViewModel()) {
+fun TvEpgLinkDialog(
+    channel: Channel,
+    onClose: () -> Unit,
+    flow: EpgLinkFlow? = null,
+    viewModel: EpgLinkViewModel = hiltViewModel(),
+) {
+    // U toku „Poveži vodič” izbor ide na sledeći kanal umesto da zatvori prozor.
+    val afterPick: () -> Unit = flow?.onNext ?: onClose
     LaunchedEffect(channel.id) { viewModel.open(channel) }
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val firstFocus = remember { FocusRequester() }
@@ -66,7 +74,8 @@ fun TvEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLinkVie
                         modifier = Modifier.padding(start = 16.dp),
                     )
                     Text(
-                        text = stringResource(R.string.epg_link_subtitle),
+                        text = flow?.let { stringResource(R.string.epg_flow_progress, it.position, it.total) }
+                            ?: stringResource(R.string.epg_link_subtitle),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 12.dp),
@@ -98,7 +107,7 @@ fun TvEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLinkVie
                     TvListRow(
                         onClick = {
                             viewModel.pick(candidate.key)
-                            onClose()
+                            afterPick()
                         },
                         selected = candidate.key == ui.linkedKey,
                         modifier = if (first) Modifier.focusRequester(firstFocus) else Modifier,
@@ -137,9 +146,13 @@ fun TvEpgLinkDialog(channel: Channel, onClose: () -> Unit, viewModel: EpgLinkVie
                         )
                     }
                 }
+                if (flow != null) {
+                    item { TvTextRow(text = stringResource(R.string.epg_flow_skip), onClick = flow.onNext) }
+                    item { TvTextRow(text = stringResource(R.string.epg_flow_no_guide), onClick = flow.onNoGuide) }
+                }
             }
         }
     }
     // Fokus ide na prvi predlog čim stigne; polje za naziv ostaje iznad za drugačiju pretragu.
-    LaunchedEffect(ui.loading) { if (!ui.loading) firstFocus.tryRequestFocus() }
+    LaunchedEffect(ui.loading, channel.id) { if (!ui.loading) firstFocus.tryRequestFocus() }
 }

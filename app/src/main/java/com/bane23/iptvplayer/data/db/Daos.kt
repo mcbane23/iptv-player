@@ -369,6 +369,18 @@ interface ChannelDao {
     )
     suspend fun withGuideCount(playlistId: Long, now: Long): Int
 
+    /**
+     * Kanali liste (svaki jednom, redom iz liste) koji u vodiču nemaju nijednu emisiju koja se još nije
+     * završila; bez kanala koje su sakrila pravila ili filter.
+     */
+    @Query(
+        "SELECT ch.* FROM channels ch WHERE ch.playlistId = :playlistId AND ch.ruleHidden = 0 AND ch.filterHidden = 0 " +
+            "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
+            "AND NOT (ch.epgKey IS NOT NULL AND EXISTS(SELECT 1 FROM epg_programs e WHERE e.playlistId = ch.playlistId " +
+            "AND e.channelKey = ch.epgKey AND e.stopMs > :now)) ORDER BY ch.sortOrder",
+    )
+    suspend fun withoutGuide(playlistId: Long, now: Long): List<ChannelEntity>
+
     /** Poslednji gledan kanal liste, a kad ga nema, prvi kanal; za probno puštanje pri proveri liste. */
     @Query(
         "SELECT ch.* FROM channels ch LEFT JOIN history h ON h.playlistId = ch.playlistId AND h.channelKey = ch.stableKey " +
