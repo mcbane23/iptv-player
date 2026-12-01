@@ -94,6 +94,10 @@ data object TransferToTv : NavKey
 @Serializable
 data object BackupRestore : NavKey
 
+/** Slanje izabranog fajla izvoza na TV u kućnoj mreži. [uri] je fajl iz sistemskog birača. Koristi se na telefonu. */
+@Serializable
+data class SendBackupToTv(val uri: String) : NavKey
+
 /** Samo uvoz iz fajla, sa praznog početnog ekrana: izbor fajla se otvara odmah, bez dela za izvoz. */
 @Serializable
 data object RestoreFromFile : NavKey

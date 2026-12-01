@@ -12,6 +12,7 @@ import com.bane23.iptvplayer.data.backup.BackupFileInfo
 import com.bane23.iptvplayer.data.backup.BackupImportState
 import com.bane23.iptvplayer.data.backup.BackupRead
 import com.bane23.iptvplayer.data.backup.BackupRepository
+import com.bane23.iptvplayer.data.backup.IncomingBackup
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +60,10 @@ data class BackupUiState(
 
 /** Izvoz i uvoz podešavanja i lista, za telefon i TV. */
 @HiltViewModel
-class BackupViewModel @Inject constructor(private val backups: BackupRepository) : ViewModel() {
+class BackupViewModel @Inject constructor(
+    private val backups: BackupRepository,
+    private val received: IncomingBackup,
+) : ViewModel() {
     private val _state = MutableStateFlow(BackupUiState())
     val state: StateFlow<BackupUiState> = _state.asStateFlow()
 
@@ -124,6 +128,21 @@ class BackupViewModel @Inject constructor(private val backups: BackupRepository)
 
     /** TV: fajl sa spiska. */
     fun open(path: String) = load { backups.readText(path) }
+
+    /** TV: fajl izvoza poslat sa telefona, koji čeka da ga ekran preuzme. */
+    val incoming: StateFlow<String?> = received.text
+
+    /**
+     * TV: preuzima fajl poslat sa telefona i otvara ga kao da je izabran ovde. Ranije započet izbor
+     * (lozinka, način uvoza) se napušta; dok se fajl čita ili uvoz traje, poslati fajl čeka.
+     */
+    fun openIncoming() {
+        if (_state.value.working || backups.importState.value is BackupImportState.Running) return
+        val text = received.take() ?: return
+        cancelPending()
+        _state.update { it.copy(browse = null, notice = BackupNotice(R.string.backup_received)) }
+        load { text }
+    }
 
     private fun load(read: suspend () -> String?) {
         if (_state.value.working) return

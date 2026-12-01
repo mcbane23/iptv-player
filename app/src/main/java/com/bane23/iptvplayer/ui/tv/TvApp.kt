@@ -104,6 +104,7 @@ fun TvApp(
     val castSession by castHost.session.collectAsState()
     val pairingCode by castHost.pairingCode.collectAsStateWithLifecycle()
     val incomingTransfer by castHost.transfer.collectAsStateWithLifecycle()
+    val incomingBackup by castHost.incomingBackup.collectAsStateWithLifecycle()
     // Ono što stigne sa telefona otvara pravi plejer (isti kanal ili film iz liste ovog TV-a). Novo slanje
     // zamenjuje ekran prethodnog, a kad telefon zaustavi, taj ekran se zatvara. Ekrani slanja se prepoznaju
     // po castId, pa se uklanjaju i posle ponovnog stvaranja aktivnosti (sačuvan spisak ekrana).
@@ -113,6 +114,13 @@ fun TvApp(
         if (session != null && backStack.none { castIdOf(it) == session.id }) {
             backStack.push(castHost.screenFor(session))
         }
+    }
+
+    // Fajl izvoza poslat sa telefona otvara ekran za uvoz (ako već nije otvoren), koji ga preuzima.
+    LaunchedEffect(incomingBackup != null) {
+        if (incomingBackup == null) return@LaunchedEffect
+        val top = backStack.lastOrNull()
+        if (top !is RestoreFromFile && top !is BackupRestore) backStack.push(RestoreFromFile)
     }
 
     // Video ide preko celog ekrana; ostali ekrani ostaju unutar margina (TV koji odseca ivice).

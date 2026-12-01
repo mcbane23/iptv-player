@@ -8,13 +8,10 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="29" />
     <!--
-        TV: uvoz podešavanja čita fajl iz Downloads/Glowbox koji ova instalacija nije sama napravila
-        (prenet sa drugog uređaja ili ostao od ranije instalacije). Od Androida 11 to traži pristup
-        svim fajlovima, koji korisnik sam uključuje na sistemskom ekranu.
+        Bez pristupa svim fajlovima (MANAGE_EXTERNAL_STORAGE): mnogi TV-i nemaju ekran za tu dozvolu, a
+        Google Play je ne dozvoljava plejerima. Fajl sa drugog uređaja TV dobija sa telefona ili iz
+        sistemskog birača fajlova.
     -->
-    <uses-permission
-        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
-        tools:ignore="ScopedStorage" />
     <!-- Preuzimanje na telefon ide samo preko Wi-Fi mreže, pa aplikacija mora da zna na kojoj je mreži. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- TV: upis započetih filmova i serija u red „Nastavite sa gledanjem” na početnom ekranu uređaja. -->
@@ -54,6 +51,11 @@
     <queries>
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <!-- TV: da se vidi da li uređaj ima sistemski birač fajlova (uvoz podešavanja). -->
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <data android:mimeType="*/*" />
         </intent>
     </queries>
 

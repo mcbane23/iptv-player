@@ -50,7 +50,12 @@ import com.bane23.iptvplayer.ui.common.backup.text
  * otvara odmah, odustajanje vraća nazad, a posle uspešnog uvoza ekran se zatvara.
  */
 @Composable
-fun MobileBackupScreen(onBack: () -> Unit, importOnly: Boolean = false, viewModel: BackupViewModel = hiltViewModel()) {
+fun MobileBackupScreen(
+    onBack: () -> Unit,
+    importOnly: Boolean = false,
+    onSendToTv: (String) -> Unit = {},
+    viewModel: BackupViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importState by viewModel.importState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -77,6 +82,10 @@ fun MobileBackupScreen(onBack: () -> Unit, importOnly: Boolean = false, viewMode
         } catch (_: ActivityNotFoundException) {
             AppMessages.show(context, R.string.backup_file_unreadable)
         }
+    }
+    // Fajl za TV se samo bira ovde; čitanje i slanje su na posebnom ekranu.
+    val pickForTv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) onSendToTv(uri.toString())
     }
     val busy = state.working || importState is BackupImportState.Running
     // Izbor fajla se otvara samo jednom, ne i posle okretanja telefona ili povratka u aplikaciju.
@@ -141,6 +150,26 @@ fun MobileBackupScreen(onBack: () -> Unit, importOnly: Boolean = false, viewMode
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!importOnly) {
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                pickForTv.launch(arrayOf("*/*"))
+                            } catch (_: ActivityNotFoundException) {
+                                AppMessages.show(context, R.string.backup_file_unreadable)
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.backup_send_to_tv))
+                    }
+                    Text(
+                        text = stringResource(R.string.backup_send_to_tv_summary),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 val status = importState.text() ?: stringResource(R.string.backup_working).takeIf { state.working }
                 if (status != null) {
                     Text(

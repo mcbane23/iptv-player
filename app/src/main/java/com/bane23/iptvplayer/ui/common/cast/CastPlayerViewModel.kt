@@ -7,6 +7,7 @@ import com.bane23.iptvplayer.cast.CastReceiver
 import com.bane23.iptvplayer.cast.CastSession
 import com.bane23.iptvplayer.cast.CastTarget
 import com.bane23.iptvplayer.cast.IncomingTransfer
+import com.bane23.iptvplayer.data.backup.IncomingBackup
 import com.bane23.iptvplayer.ui.common.navigation.CastPlayback
 import com.bane23.iptvplayer.ui.common.navigation.PlayEpisode
 import com.bane23.iptvplayer.ui.common.navigation.PlayMovie
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 class CastHostViewModel @Inject constructor(
     private val receiver: CastReceiver,
     private val matcher: CastMatcher,
+    received: IncomingBackup,
 ) : ViewModel() {
     val session: StateFlow<CastSession?> = receiver.session
     val pairingCode: StateFlow<String?> = receiver.pairingCode
@@ -29,6 +31,9 @@ class CastHostViewModel @Inject constructor(
     fun stop() = receiver.stop()
 
     val transfer: StateFlow<IncomingTransfer?> = receiver.transfer
+
+    /** Fajl izvoza podešavanja stigao sa telefona i čeka ekran za uvoz. */
+    val incomingBackup: StateFlow<String?> = received.text
 
     fun dismissPairing() = receiver.dismissPairing()
 

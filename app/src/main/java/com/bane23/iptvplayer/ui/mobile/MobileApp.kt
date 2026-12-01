@@ -54,6 +54,7 @@ import com.bane23.iptvplayer.ui.common.navigation.PlayMovie
 import com.bane23.iptvplayer.ui.common.navigation.Player
 import com.bane23.iptvplayer.ui.common.navigation.Playlists
 import com.bane23.iptvplayer.ui.common.navigation.Search
+import com.bane23.iptvplayer.ui.common.navigation.SendBackupToTv
 import com.bane23.iptvplayer.ui.common.navigation.SendToTv
 import com.bane23.iptvplayer.ui.common.navigation.TransferToTv
 import com.bane23.iptvplayer.ui.common.navigation.BackupRestore
@@ -324,7 +325,13 @@ fun MobileApp(
                 )
             }
             entry<BackupRestore> {
-                MobileBackupScreen(onBack = { backStack.removeLastOrNull() })
+                MobileBackupScreen(
+                    onBack = { backStack.removeLastOrNull() },
+                    onSendToTv = { uri -> backStack.push(SendBackupToTv(uri)) },
+                )
+            }
+            entry<SendBackupToTv> { key ->
+                MobileSendBackupToTvScreen(fileUri = key.uri, onClose = { backStack.removeLastOrNull() })
             }
             entry<RestoreFromFile> {
                 MobileBackupScreen(onBack = { backStack.removeLastOrNull() }, importOnly = true)

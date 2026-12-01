@@ -368,8 +368,8 @@ treba promeniti”):
       `glowbox.apk` se više ne menjaju.
 - [x] Cast Connect samo za verziju sa Play-a (Glowbox Dev nije registrovan u Cast konzoli).
 - [ ] Interno testiranje na Play-u, pa zatvoreno testiranje i objava (radi vlasnik u Play Console).
-- [ ] Posebne dozvole za Play pregled: pristup svim fajlovima, tačan alarm, prikaz preko drugih
-      aplikacija, servis posebne namene.
+- [ ] Posebne dozvole za Play pregled: tačan alarm, prikaz preko drugih aplikacija, servis posebne namene.
+      Pristup svim fajlovima je uklonjen (Bane, 1. 12. 2026), vidi „Izvoz i uvoz u fajl”.
 
 ### Faza 9: Naknadne ideje
 
@@ -646,6 +646,10 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
   otvara isti ekran. Fajl se zove `glowbox-export-<datum>.json` (Bane: naziv na engleskom).
   TV ima i sopstveni pregledač fajlova („Izaberi fajl iz drugog foldera”, Bane 22. 11. 2026): unutrašnja
   memorija i priključeni USB, folderi i `.json` fajlovi, Nazad vraća folder naviše.
+  Bez pristupa svim fajlovima (Bane, 1. 12. 2026: mnogi TV-i nemaju ekran za tu dozvolu, a Play je ne
+  dozvoljava): fajl sa drugog uređaja TV dobija sa telefona („Pošalji fajl na TV” u Izvoz i uvoz: telefon
+  bira fajl i šalje ga TV-u u kućnoj mreži, TV sam otvara uvoz i pita za lozinku i način) ili iz sistemskog
+  birača fajlova („Izaberi fajl”, samo gde ga uređaj ima). Pregledač ostaje samo do Androida 10.
 - [x] Program kanala u plejeru (Bane, 18. 11. 2026, treći krug predloga): dugme „Program” otvara raspored
       kanala koji se gleda (emisija u toku i narednih 24 sata) preko slike, na TV-u i telefonu. Buduća
       emisija nudi „Podseti me” i zakazivanje snimanja, tekuća snimanje do kraja; kanal sa arhivom ima
