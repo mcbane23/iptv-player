@@ -2,7 +2,7 @@ name: Snimci za Play
 
 # Snimci ekrana za Google Play: debug build na emulatoru telefona i TV-a, sa listom sa lažnog servera
 # (tools/play-screenshots/demo_server.py, sav sadržaj je izmišljen). Pokreće se ručno
-# (Actions → Snimci za Play → Run workflow); snimci su u artefaktu „play-snimci”.
+# (Actions → Snimci za Play → Run workflow); snimci su u ZIP-u u skrivenom (draft) izdanju „play-snimci”.
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  # write samo za skriveni (draft) release „play-snimci”, u koji se stavlja ZIP sa snimcima.
+  contents: write
 
 jobs:
   apk:
@@ -98,3 +99,25 @@ jobs:
         with:
           name: play-snimci-${{ matrix.uredjaj }}
           path: out/${{ matrix.uredjaj }}
+
+  paket:
+    name: ZIP sa snimcima
+    needs: snimci
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: play-snimci-*
+          path: snimci
+      - name: Skriveno izdanje „play-snimci”
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd snimci && zip -qr ../play-snimci.zip . && cd ..
+          if ! gh release view play-snimci > /dev/null 2>&1; then
+            gh release create play-snimci --draft --title "Snimci za Play" --notes "Snimci ekrana za Google Play (izmišljen sadržaj)."
+          fi
+          gh release upload play-snimci play-snimci.zip --clobber
