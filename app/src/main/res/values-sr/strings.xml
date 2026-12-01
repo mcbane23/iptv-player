@@ -315,6 +315,9 @@
     <string name="settings_screen_dim">Zatamnjenje</string>
     <string name="settings_screen_dim_summary">Tamni sliku i celu aplikaciju, za gledanje uveče. TV ne dozvoljava aplikaciji da smanji osvetljenje ekrana, pa preko svega ide crni providan sloj. Menja se i u plejeru, u meniju Podešavanja. Pritisni OK i izaberi koliko.</string>
     <string name="screen_dim_percent">%1$d%%</string>
+    <string name="settings_screen_margin">Margine ekrana</string>
+    <string name="settings_screen_margin_summary">Ako TV odseca ivice slike, povećaj dok se ceo okvir u boji ne vidi na sva četiri ugla. Video u plejeru ostaje preko celog ekrana. Pritisni OK i izaberi koliko.</string>
+    <string name="screen_margin_percent">%1$d%%</string>
     <string name="settings_weather_city">Grad za temperaturu</string>
     <string name="settings_weather_city_summary">Čuvar ekrana pored datuma prikazuje trenutnu temperaturu. Mesto se pogađa po internet vezi; ako je pogrešno, ovde upiši svoj grad. Vreme stiže sa Open-Meteo. Bez interneta se vidi samo datum.</string>
     <string name="settings_weather_city_auto">Automatski</string>

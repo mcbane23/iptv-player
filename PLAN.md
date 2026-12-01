@@ -267,7 +267,8 @@ početnom ekranu se pomera ako ne stane. Stavke ostaju otvorene dok se ne potvrd
 
 - [ ] Pregled svih ekrana samo sa daljinskim: fokus nikad ne sme da se izgubi
 - [ ] Brzina listanja dugih lista, učitavanje logotipa bez zastajkivanja
-- [ ] Margine za overscan, čitljivost sa daljine
+- [x] Margine za overscan (Podešavanja › Izgled › Margine ekrana, TV, podrazumevano 2 %; video ostaje preko celog ekrana)
+- [ ] Čitljivost sa daljine
 - [ ] Proba na pravom Android TV uređaju i na slabijem TV box-u
 
 ### Faza 7: Podešavanja i dodatne funkcije

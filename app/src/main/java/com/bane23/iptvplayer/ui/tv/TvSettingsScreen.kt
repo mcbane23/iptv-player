@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -54,6 +55,7 @@ import com.bane23.iptvplayer.ui.common.label
 import com.bane23.iptvplayer.ui.common.languageSummary
 import com.bane23.iptvplayer.ui.common.theme.AccentColor
 import com.bane23.iptvplayer.ui.common.theme.UiScale
+import com.bane23.iptvplayer.data.prefs.ScreenMargin
 import com.bane23.iptvplayer.ui.common.theme.label
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.data.update.UpdateChannel
@@ -133,6 +135,17 @@ fun TvSettingsScreen(
         group = SettingsGroup.LOOK,
         onSelect = { index -> scales.getOrNull(index)?.let(viewModel::setUiScale) },
     )
+    val screenMargin by viewModel.screenMargin.collectAsStateWithLifecycle()
+    // Promena se vidi odmah, pa spisak ostaje otvoren dok se ne nađe vrednost na kojoj se vidi ceo okvir.
+    val marginChoice = SettingChoice(
+        title = stringResource(R.string.settings_screen_margin),
+        summary = stringResource(R.string.settings_screen_margin_summary),
+        options = ScreenMargin.choices.map { stringResource(R.string.screen_margin_percent, it) },
+        selected = ScreenMargin.choices.indexOf(screenMargin).coerceAtLeast(0),
+        group = SettingsGroup.LOOK,
+        keepOpen = true,
+        onSelect = { index -> ScreenMargin.choices.getOrNull(index)?.let(viewModel::setScreenMargin) },
+    )
     val screensaverMinutes by viewModel.screensaverMinutes.collectAsStateWithLifecycle()
     val screensaverOff = stringResource(R.string.settings_screensaver_off)
     val screensaverChoice = SettingChoice(
@@ -157,7 +170,7 @@ fun TvSettingsScreen(
         TvWeatherCityDialog(city = weatherCity, onSave = viewModel::setWeatherCity, onClose = { weatherCityOpen = false })
     }
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
-        accentChoice + scaleChoice + dimChoice + screensaverChoice
+        accentChoice + scaleChoice + marginChoice + dimChoice + screensaverChoice
     // Jezik se bira sa spiska u bočnom prozoru; red jezika je u levoj koloni, van stavki grupa.
     var languageOpen by remember { mutableStateOf(false) }
     if (languageOpen) {
@@ -197,6 +210,14 @@ fun TvSettingsScreen(
     val showPreview by remember {
         derivedStateOf { (openChoice ?: focusedChoice)?.let { currentChoices.getOrNull(it)?.subtitleLook } == true }
     }
+
+    // Okvir margina se vidi dok je fokus na stavci „Margine ekrana” ili se bira njena vrednost.
+    val marginTitle = marginChoice.title
+    val marginPreview by remember {
+        derivedStateOf { (openChoice ?: focusedChoice)?.let { currentChoices.getOrNull(it)?.title } == marginTitle }
+    }
+    LaunchedEffect(marginPreview) { ScreenMarginPreview.visible = marginPreview }
+    DisposableEffect(Unit) { onDispose { ScreenMarginPreview.visible = false } }
 
     // Podešavanja plejera koja pripadaju grupi, kao redovi; redni broj u [choices] im je oznaka.
     fun choiceItems(group: SettingsGroup): List<TvItem> = choices.mapIndexedNotNull { index, choice ->

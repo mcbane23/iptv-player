@@ -317,6 +317,9 @@
     <string name="settings_screen_dim">Dimming</string>
     <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. The TV does not let apps lower the screen brightness, so a translucent black layer goes over everything. You can also change it in the player, in the Settings menu. Press OK and pick how much.</string>
     <string name="screen_dim_percent">%1$d%%</string>
+    <string name="settings_screen_margin">Screen margins</string>
+    <string name="settings_screen_margin_summary">If the TV cuts off the edges of the picture, increase this until the whole colored frame is visible in all four corners. Video in the player stays full screen. Press OK and pick how much.</string>
+    <string name="screen_margin_percent">%1$d%%</string>
     <string name="settings_weather_city">Temperature city</string>
     <string name="settings_weather_city_summary">The screensaver shows the current temperature next to the date. The place is guessed from your internet connection; if it is wrong, type your city here. Weather comes from Open-Meteo. Without internet only the date is shown.</string>
     <string name="settings_weather_city_auto">Automatic</string>
