@@ -69,6 +69,9 @@ import com.bane23.iptvplayer.ui.common.label
 import com.bane23.iptvplayer.ui.common.languageSummary
 import com.bane23.iptvplayer.ui.common.SettingsGroup
 import com.bane23.iptvplayer.ui.common.SettingsViewModel
+import com.bane23.iptvplayer.ui.common.SpeedTestViewModel
+import com.bane23.iptvplayer.ui.common.lines
+import com.bane23.iptvplayer.ui.common.shortValue
 import com.bane23.iptvplayer.ui.common.UpdateViewModel
 import com.bane23.iptvplayer.ui.common.HiddenChannelsViewModel
 import com.bane23.iptvplayer.ui.common.crashReportValue
@@ -98,6 +101,7 @@ fun MobileSettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
     hiddenViewModel: HiddenChannelsViewModel = hiltViewModel(),
+    speedViewModel: SpeedTestViewModel = hiltViewModel(),
 ) {
     val resumeLastChannel by viewModel.resumeLastChannel.collectAsStateWithLifecycle()
     val autoRefreshPlaylists by viewModel.autoRefreshPlaylists.collectAsStateWithLifecycle()
@@ -115,6 +119,13 @@ fun MobileSettingsScreen(
     val dataSaver by viewModel.dataSaver.collectAsStateWithLifecycle()
     val qualityScan by viewModel.qualityScan.collectAsStateWithLifecycle()
     QualityScanNotices(qualityScan)
+    val speedShown by speedViewModel.shown.collectAsStateWithLifecycle()
+    val speedShownResult by speedViewModel.result.collectAsStateWithLifecycle()
+    if (speedShown) {
+        speedShownResult?.let { result ->
+            CheckResultDialog(stringResource(R.string.speed_title), result.lines(), speedViewModel::dismiss)
+        }
+    }
     val accentColor by viewModel.accentColor.collectAsStateWithLifecycle()
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val blackTheme by viewModel.blackTheme.collectAsStateWithLifecycle()
@@ -428,6 +439,17 @@ fun MobileSettingsScreen(
                                 )
                                 val scanStart = stringResource(R.string.settings_quality_scan_start)
                                 val scanRunning = stringResource(R.string.settings_quality_scan_running, qualityScan.done, qualityScan.total)
+                                val speedRunning by speedViewModel.running.collectAsStateWithLifecycle()
+                                val speedResult by speedViewModel.result.collectAsStateWithLifecycle()
+                                val speedMeasure = stringResource(R.string.speed_measure)
+                                val speedBusy = stringResource(R.string.speed_running)
+                                SettingsValueRow(
+                                    title = stringResource(R.string.settings_speed_test),
+                                    summary = stringResource(R.string.settings_speed_test_summary),
+                                    value = if (speedRunning) speedBusy else speedResult.shortValue() ?: speedMeasure,
+                                    options = listOf(speedMeasure, speedBusy),
+                                    onClick = speedViewModel::start,
+                                )
                                 SettingsValueRow(
                                     title = stringResource(R.string.settings_quality_scan),
                                     summary = stringResource(R.string.settings_quality_scan_summary),

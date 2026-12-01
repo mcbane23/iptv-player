@@ -48,3 +48,19 @@ class ListCheckLevelsTest {
         assertEquals(CheckLevel.FAIL, ListCheckRepository.accountLevel(false, null, null, now))
     }
 }
+
+class SpeedOfTest {
+    @Test
+    fun `speed from bytes per second`() {
+        val result = ListCheckRepository.speedOf(120, listOf(1_000_000L, 2_000_000L, 3_000_000L), live = false)!!
+        assertEquals(16.0, result.averageMbps, 0.001)
+        assertEquals(8.0, result.minMbps, 0.001)
+        assertEquals(24.0, result.maxMbps, 0.001)
+        assertEquals(120L, result.latencyMs)
+    }
+
+    @Test
+    fun `no data means no result`() {
+        assertEquals(null, ListCheckRepository.speedOf(0, emptyList(), live = true))
+    }
+}

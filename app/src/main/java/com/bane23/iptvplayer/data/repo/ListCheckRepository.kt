@@ -35,6 +35,20 @@ data class ListStats(
     val withoutGuide: Int get() = (channels - guideChannels).coerceAtLeast(0)
 }
 
+/** Rezultat merenja brzine veze do servera liste. */
+sealed interface SpeedResult {
+    /**
+     * Izmerena brzina u Mb/s: prosek i najmanja i najveća u pojedinačnim sekundama, i odziv (ms do
+     * prvih podataka). [live] kad se merilo preko kanala uživo (lista bez filmova): tada je rezultat
+     * najviše brzina samog kanala, a ne cele veze.
+     */
+    data class Measured(val averageMbps: Double, val minMbps: Double, val maxMbps: Double, val latencyMs: Long, val live: Boolean) : SpeedResult
+    /** Nešto se gleda; merenje bi zauzelo vezu koju lista možda dozvoljava samo jednu. */
+    data object Busy : SpeedResult
+    /** Nema aktivne liste ili server nije poslao podatke. */
+    data object Failed : SpeedResult
+}
+
 /** Ishod jednog koraka provere liste. */
 enum class CheckLevel { OK, WARN, FAIL, SKIPPED }
 
@@ -69,6 +83,8 @@ class ListCheckRepository @Inject constructor(
     private val api: XtreamApi,
     private val cipher: PasswordCipher,
     private val channels: ChannelRepository,
+    private val vod: VodRepository,
+    private val settings: com.bane23.iptvplayer.data.prefs.SettingsStore,
     private val client: OkHttpClient,
 ) {
     // Provera ne sme da visi: cela veza (i čitanje prvih podataka) ima rok.
@@ -145,6 +161,89 @@ class ListCheckRepository @Inject constructor(
         )
     }
 
+    /**
+     * Meri brzinu veze do servera aktivne liste: kratko preuzimanje filma (server ga šalje punom
+     * brzinom), a za listu bez filmova preko kanala uživo. Traje najviše [SPEED_MS].
+     */
+    suspend fun speedTest(): SpeedResult = withContext(Dispatchers.IO) {
+        if (PlaybackActivity.playing.first()) return@withContext SpeedResult.Busy
+        val playlistId = settings.activePlaylistId.first() ?: return@withContext SpeedResult.Failed
+        val playlist = playlistDao.getById(playlistId) ?: return@withContext SpeedResult.Failed
+        val movie = if (playlist.type == PlaylistType.XTREAM) {
+            try {
+                vod.allItems(VodKind.MOVIES).firstOrNull { !it.extension.isNullOrBlank() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+        val source = if (movie != null) {
+            vod.movieSource(movie.id, movie.extension!!)
+        } else {
+            val channel = channelDao.probeChannel(playlistId) ?: return@withContext SpeedResult.Failed
+            channels.streamSource(channel.id) ?: return@withContext SpeedResult.Failed
+        }
+        for (url in source.urls) {
+            val measured = try {
+                measure(url, source)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (measured != null) {
+                val (latency, perSecond) = measured
+                return@withContext speedOf(latency, perSecond, live = movie == null) ?: continue
+            }
+        }
+        SpeedResult.Failed
+    }
+
+    /** Odziv i broj bajtova u svakoj celoj sekundi preuzimanja; null kad server ne pošalje ništa. */
+    private fun measure(url: String, source: StreamSource): Pair<Long, List<Long>>? {
+        val request = Request.Builder().url(url).apply {
+            source.userAgent?.let { header("User-Agent", it) }
+            source.referrer?.let { header("Referer", it) }
+        }.build()
+        val speedClient = client.newBuilder().callTimeout(SPEED_MS + TIMEOUT_MS, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        speedClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return null
+            val input = response.body.byteStream()
+            val buffer = ByteArray(SPEED_BUFFER)
+            val start = System.nanoTime()
+            var first = -1L
+            var windowStart = 0L
+            var windowBytes = 0L
+            val windows = ArrayList<Long>()
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                val now = System.nanoTime()
+                if (first < 0) {
+                    first = now
+                    windowStart = now
+                }
+                windowBytes += read
+                if (now - windowStart >= 1_000_000_000L) {
+                    windows += windowBytes
+                    windowBytes = 0
+                    windowStart = now
+                }
+                if ((now - first) / 1_000_000 >= SPEED_MS) break
+            }
+            if (first < 0) return null
+            if (windows.isEmpty() && windowBytes > 0) {
+                // Sve je stiglo za manje od sekunde (mali fajl): računa se srazmerno.
+                val seconds = ((System.nanoTime() - windowStart) / 1e9).coerceAtLeast(0.1)
+                windows += (windowBytes / seconds).toLong()
+            }
+            return (first - start) / 1_000_000 to windows
+        }
+    }
+
     private class Probe(val level: CheckLevel, val channel: String?, val ms: Long?)
 
     /** Probno puštanje: koliko treba do prvih podataka sa kanala koji je poslednji gledan (ili prvog). */
@@ -212,6 +311,21 @@ class ListCheckRepository @Inject constructor(
 
         /** Vodič koji pokriva manje kanala od ovoga (%) je upozorenje. */
         const val GUIDE_WARN_PERCENT = 50
+
+        /** Najduže merenje brzine. */
+        const val SPEED_MS = 8_000L
+        private const val SPEED_BUFFER = 64 * 1024
+
+        /** Brzina iz broja bajtova po sekundama: prosek, najmanja i najveća, u Mb/s. */
+        fun speedOf(latencyMs: Long, bytesPerSecond: List<Long>, live: Boolean): SpeedResult.Measured? {
+            if (bytesPerSecond.isEmpty()) return null
+            val mbps = bytesPerSecond.map { it * 8 / 1_000_000.0 }
+            return SpeedResult.Measured(mbps.average(), mbps.min(), mbps.max(), latencyMs, live)
+        }
+
+        /** Okvirno potrebna brzina za 4K i za HD sliku, u Mb/s. */
+        const val UHD_MBPS = 25.0
+        const val HD_MBPS = 8.0
 
         fun serverLevel(ms: Long): CheckLevel = if (ms > SLOW_SERVER_MS) CheckLevel.WARN else CheckLevel.OK
 

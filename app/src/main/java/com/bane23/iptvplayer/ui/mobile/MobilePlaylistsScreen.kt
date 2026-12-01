@@ -44,13 +44,10 @@ import com.bane23.iptvplayer.ui.common.accountExpiresSoon
 import com.bane23.iptvplayer.ui.common.accountLine
 import com.bane23.iptvplayer.ui.common.summary
 import com.bane23.iptvplayer.ui.common.lines
-import com.bane23.iptvplayer.ui.common.mark
 import com.bane23.iptvplayer.ui.common.tiles
 import com.bane23.iptvplayer.ui.common.theme.Glass
 import com.bane23.iptvplayer.ui.common.theme.glass
-import com.bane23.iptvplayer.data.repo.CheckLevel
 import com.bane23.iptvplayer.data.repo.ListStats
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 
 @Composable
@@ -150,31 +147,7 @@ fun MobilePlaylistsScreen(
     }
 
     checkResult?.let { (name, result) ->
-        AlertDialog(
-            onDismissRequest = viewModel::dismissCheck,
-            title = { Text(stringResource(R.string.playlist_check_title, name)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    result.lines().forEach { (level, line) ->
-                        Row {
-                            Text(
-                                text = level.mark(),
-                                color = when (level) {
-                                    CheckLevel.OK -> MaterialTheme.colorScheme.primary
-                                    CheckLevel.FAIL -> MaterialTheme.colorScheme.error
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                modifier = Modifier.width(24.dp),
-                            )
-                            Text(text = line, style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::dismissCheck) { Text(stringResource(R.string.action_ok)) }
-            },
-        )
+        CheckResultDialog(stringResource(R.string.playlist_check_title, name), result.lines(), viewModel::dismissCheck)
     }
 
     state.error?.let { error ->

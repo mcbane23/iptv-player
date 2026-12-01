@@ -973,6 +973,13 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       red omiljenih kanala je sada prvi i zove se „Šta je sada na TV-u”; kartica ima kanal, emisiju koja traje,
       traku napretka i „još N min · zatim …”. Kad postoje liste omiljenih, čipovi pored naslova biraju
       „Omiljeni” ili jednu listu; izbor se pamti. Bez omiljenih red i dalje pokazuje nedavno gledane
+- [x] Stanje liste (Bane, 1. 12. 2026, predlog 4): kartica liste pokazuje broj filmova i serija (Xtream, posle
+      prvog učitavanja spiska; DB v27 `playlists.movieCount`, `seriesCount`), dokle ide vodič i koliko kanala ima
+      program. „Proveri listu” proverava server, nalog, spisak, vodič i probno pušta poslednji gledan kanal
+      (preskače se dok nešto gleda); telefon i TV
+- [x] Brzina veze (Bane, 1. 12. 2026, predlog 5): Podešavanja › Slika i veza › „Brzina veze” meri brzinu do
+      servera aktivne liste kratkim preuzimanjem filma (bez filmova preko kanala uživo), do 8 s; prosek,
+      odziv, najsporija i najbrža sekunda i da li je dovoljno za HD i 4K; telefon i TV
 
 ## 7. Testiranje
 
