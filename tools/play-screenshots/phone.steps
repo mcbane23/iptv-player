@@ -1,0 +1,34 @@
+# Telefon 1080x1920 (gustina 420: 1 dp = 2.625 px). Donja traka (y 1830): Uživo 133, Filmovi 337,
+# Serije 540, Pretraga 742, Podešavanja 946.
+shot 01-live
+tap 337 1830
+wait 5
+shot 02-movies
+tap 180 650
+wait 6
+shot 03-movie
+key BACK
+wait 2
+tap 540 1830
+wait 5
+shot 04-series
+tap 180 650
+wait 6
+shot 05-series-details
+key BACK
+wait 2
+tap 133 1830
+wait 3
+tap 540 1320
+wait 10
+shot x-channel
+# Napomena „Veća slika vodoravno”: dugme Okreni. Napomena je na y 452 ili 552 (zavisno od toga da li se
+# vidi statusna traka); dodir pored nje samo pokaže meni plejera, pa se dodiruju oba mesta.
+tap 904 552
+wait 3
+tap 904 452
+wait 8
+shot x-landscape
+# Meni plejera: tamna traka sa vremenom (y 710-810 u 1920x1080).
+showbar 960 400 715 805
+shot 06-player

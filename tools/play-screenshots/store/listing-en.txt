@@ -1,0 +1,42 @@
+APP NAME (max 30)
+Glowbox
+
+SHORT DESCRIPTION (max 80)
+IPTV player for phone and Android TV. Add your own M3U or Xtream Codes playlist.
+
+FULL DESCRIPTION (max 4000)
+Glowbox is an IPTV player for Android phones, tablets and Android TV. It plays the playlists you add yourself, with one app that works by touch on the phone and with just the remote on the TV.
+
+IMPORTANT: Glowbox is only a player. It does not include any channels, playlists, movies or other content, and it does not sell or recommend any. To use it, you need a playlist or account from your own TV provider. You are responsible for having the right to watch the content you add.
+
+PLAYLISTS
+• M3U and M3U8 playlists from a link or a file
+• Xtream Codes accounts (server, username and password)
+• Several playlists, with quick switching
+• Playlist check: server response time, account status and expiry, guide coverage
+• Send a playlist from your phone to your TV, no typing with the remote
+
+LIVE TV
+• Channels by category, favorites and recently watched
+• TV guide (EPG) with now and next, and catch-up where your provider supports it
+• Multi-view: watch several channels at once
+• Rules to hide SD duplicates, +1 channels and channels with the same name
+• Parental PIN for locked categories
+
+MOVIES AND SERIES
+• Movie and series libraries with posters, details and sorting
+• Continue watching, on the phone, on the TV and on the Android TV home screen
+• Subtitles, including online search, audio track choice and playback speed up to 8x
+• Trakt sync of watched movies and episodes
+
+MORE
+• Cast to a Chromecast or to Glowbox on your Android TV
+• Record channels, including scheduled recording, and download movies on the phone
+• Background playback and picture-in-picture on the phone
+• Six color themes and a glass or classic look
+• Screensaver with weather and posters on the TV
+• Export and import of all settings
+• English and Serbian
+
+PRIVACY
+No ads, no in-app purchases, no tracking and no analytics. Your playlists, favorites and history stay on your device.

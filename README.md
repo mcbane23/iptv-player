@@ -59,8 +59,7 @@ i dozvoli joj instalaciju iz nepoznatih izvora. Poslednji Glowbox Dev je uvek na
 https://github.com/mcbane23/apps/releases/download/glowbox-dev/glowbox-dev.apk
 ```
 
-Stari kratki kod `6087907` vodi na `glowbox.apk`, poslednje izdanje pre prelaska na Google Play (1.0.27),
-koje se više ne menja.
+U Downloader-u je dovoljno upisati kratki kod **`6115126`** (aftv.news/6115126), koji vodi na isti link.
 
 ## Novo izdanje
 
@@ -104,6 +103,15 @@ menja `version.txt`: fajlovi `novosti/<verzija>.sr.txt` i
 korisnika. Bez ta dva fajla build na grani pada i izdanje se ne pravi. Glowbox Dev u prozoru za ažuriranje sam
 nabraja naslove izmena spojenih u `main` posle instaliranog builda. Naslov je na srpskom, a engleski
 prevod je red `EN: ...` u opisu squash commita; izmena bez tog reda prikazuje se na srpskom.
+
+### Slike za Google Play
+
+Workflow **Snimci za Play** (Actions → Snimci za Play → Run workflow) pravi snimke ekrana na emulatoru
+telefona i Android TV-a. Debug build dobija listu sa lažnog Xtream servera koji se pokreće samo u CI-ju
+(`tools/play-screenshots/demo_server.py`); svi kanali, filmovi, serije i slike su izmišljeni. Koraci
+snimanja su u `tools/play-screenshots/phone.steps` i `tv.steps`. Rezultat je `glowbox-play-assets.zip`:
+ikona 512, feature graphic, TV baner, opisi na engleskom (`tools/play-screenshots/store/`) i snimci.
+Ako se pri pokretanju upiše tag izdanja (npr. `v1.0.28`), ZIP se kači i na to izdanje.
 
 ## Build
 
