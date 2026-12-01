@@ -22,8 +22,50 @@ permissions:
 # Tri posla rade paralelno: „apk” što pre pravi i objavljuje APK, „provere” radi testove i lint,
 # „release” proverava da release build (R8) prolazi. CI je zelen tek kad sva tri prođu.
 jobs:
+  # Spajanje koje samo podiže verziju (version.txt + novosti/) ne menja kod: test build bi bio isti kao
+  # prethodni, a release.yml već pravi izdanje sa testovima. Zato se na main-u tada ništa ne gradi i
+  # dev kanal ostaje na prethodnom buildu (dev-latest i javni repo i dalje pokazuju ispravan APK).
+  # Sledeći pravi test build ima broj veći od izdanja, jer je broj builda broj commitova u main-u.
+  # Na granama i kod ručnog pokretanja build uvek radi.
+  izmene:
+    name: Izmene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      samo_izdanje: ${{ steps.provera.outputs.samo_izdanje }}
+    steps:
+      - uses: actions/checkout@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          fetch-depth: 0
+
+      - name: Da li je samo novo izdanje
+        id: provera
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != push ] || [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "samo_izdanje=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            FILES=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            FILES=$(git diff --name-only "$GITHUB_SHA~1" "$GITHUB_SHA")
+          fi
+          echo "Izmenjeni fajlovi:"
+          echo "$FILES"
+          if [ -n "$FILES" ] && ! grep -qvE '^(version\.txt|novosti/.+)$' <<< "$FILES"; then
+            echo "Samo nova verzija, bez izmena koda: test build se preskače."
+            echo "samo_izdanje=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "samo_izdanje=false" >> "$GITHUB_OUTPUT"
+          fi
+
   apk:
     name: Test APK
+    needs: izmene
+    if: needs.izmene.outputs.samo_izdanje != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -214,6 +256,8 @@ jobs:
 
   provere:
     name: Testovi i lint
+    needs: izmene
+    if: needs.izmene.outputs.samo_izdanje != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -243,6 +287,8 @@ jobs:
   # resursa prolaze, da se greška ne otkrije tek na dan izdanja. APK je nepotpisan i ne objavljuje se.
   release:
     name: Release build (R8)
+    needs: izmene
+    if: needs.izmene.outputs.samo_izdanje != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
