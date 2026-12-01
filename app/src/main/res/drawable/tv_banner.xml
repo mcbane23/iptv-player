@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- TV baner 320x180dp: brušeni znak za puštanje u tankom okviru (predlog 2 „Fasete”) + naziv „Glowbox” (slova su pretvorena u putanje, font Inter Bold, OFL). -->
+<!-- TV baner (odnos 16:9): brušeni znak za puštanje u tankom okviru (predlog 2 „Fasete”) + naziv „Glowbox” (slova su pretvorena u putanje, font Inter Bold, OFL). -->
+<!-- Prirodna veličina je namerno 640x360dp (dvostruko od uobičajenih 320x180dp): pokretači kao Projectivy
+     iscrtaju vektor u sliku te veličine pa je uvećaju na veliku karticu; sa 320x180 slova i znak ispadnu mekani.
+     Crtež ostaje u koordinatama 320x180 (viewport). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="320dp"
-    android:height="180dp"
+    android:width="640dp"
+    android:height="360dp"
     android:viewportWidth="320"
     android:viewportHeight="180">
     <path android:pathData="M0,0h320v180h-320z">
