@@ -24,6 +24,8 @@ shot x-player-video
 key DPAD_CENTER
 wait 2
 shot 04-player
+# Prvi BACK bi samo sakrio meni plejera, zato se čeka da se sam sakrije.
+wait 12
 key BACK
 wait 3
 shot 03-live
