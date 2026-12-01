@@ -59,6 +59,8 @@ i dozvoli joj instalaciju iz nepoznatih izvora. Poslednji Glowbox Dev je uvek na
 https://github.com/mcbane23/apps/releases/download/glowbox-dev/glowbox-dev.apk
 ```
 
+U Downloader-u je dovoljno upisati kratki kod **`6115126`** (aftv.news/6115126), koji vodi na isti link.
+
 Stari kratki kod `6087907` vodi na `glowbox.apk`, poslednje izdanje pre prelaska na Google Play (1.0.27),
 koje se više ne menja.
 
