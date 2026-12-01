@@ -1,0 +1,4 @@
+Prvo izdanje na Google Play-u. Test verzija je od sada posebna aplikacija Glowbox Dev
+Na TV-u, Početna prikazuje šta je sada na programu za omiljene i nedavno gledane kanale
+Margine ekrana na TV-u, za televizore koji odsecaju ivice slike
+Provera liste: da li server odgovara i koliko brzo, da li je nalog aktivan i do kada ide vodič

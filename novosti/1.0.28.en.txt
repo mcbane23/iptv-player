@@ -1,0 +1,4 @@
+First release on Google Play. The test version is now a separate app, Glowbox Dev
+On TV, Home shows what is on now for favorite and recently watched channels
+Screen margins on TV, for TVs that cut off the edges of the picture
+Playlist check: whether the server responds and how fast, whether the account is active and how far the guide goes
