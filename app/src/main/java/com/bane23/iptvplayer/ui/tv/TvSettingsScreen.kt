@@ -99,6 +99,7 @@ fun TvSettingsScreen(
     val vodLocalCache by viewModel.vodLocalCache.collectAsStateWithLifecycle()
     val matchFrameRate by viewModel.matchFrameRate.collectAsStateWithLifecycle()
     val pauseInfo by viewModel.pauseInfo.collectAsStateWithLifecycle()
+    val advanced by viewModel.advancedSettings.collectAsStateWithLifecycle()
     val autoNextEpisode by viewModel.autoNextEpisode.collectAsStateWithLifecycle()
     val channelRules by viewModel.channelRules.collectAsStateWithLifecycle()
     val watchNext by viewModel.watchNext.collectAsStateWithLifecycle()
@@ -262,7 +263,7 @@ fun TvSettingsScreen(
             onClose = { hiddenOpen = false },
         )
     }
-    val items: List<TvItem> = when (currentGroup) {
+    val allItems: List<TvItem> = when (currentGroup) {
         null -> emptyList()
 
         SettingsGroup.CONTENT -> listOfNotNull(
@@ -390,6 +391,13 @@ fun TvSettingsScreen(
         )
     }
 
+    // Bez naprednih podešavanja retko korišćene stavke se ne vide; njihove vrednosti ostaju kakve jesu.
+    val items = if (advanced) {
+        allItems
+    } else {
+        allItems.filter { it.id !in ADVANCED_ROWS && choices.getOrNull(it.id)?.advanced != true }
+    }
+
     // Nazad iz spiska vrednosti vraća na podešavanje, a iz stavki grupe na spisak grupa.
     BackHandler(enabled = inItems || openChoice != null) {
         val open = openChoice
@@ -459,6 +467,17 @@ fun TvSettingsScreen(
                                 },
                         )
                     }
+                    // Na dnu: prekidač koji prikazuje i retko korišćene stavke.
+                    TvTextRow(
+                        text = stringResource(R.string.settings_advanced),
+                        checked = advanced,
+                        onClick = { viewModel.setAdvancedSettings(!advanced) },
+                        onFocused = {
+                            focusedChoice = ADVANCED_ROW
+                            currentGroup = null
+                            openChoice = null
+                        },
+                    )
                 }
 
                 // Sredina: stavke grupe na kojoj je fokus. Levo se uvek vraća na tu grupu.
@@ -661,6 +680,7 @@ private fun FocusedSummary(
         AUTHOR_ROW -> stringResource(R.string.settings_author_summary)
         HIDDEN_CHANNELS_ROW -> stringResource(R.string.hidden_channels_summary_tv)
         AUTOSTART_ROW -> stringResource(autostartSummary)
+        ADVANCED_ROW -> stringResource(R.string.settings_advanced_summary)
         REOPEN_ROW -> stringResource(reopenSummary)
         else -> choices.getOrNull(focused)?.summary.orEmpty()
     }
@@ -718,6 +738,13 @@ private const val WEATHER_CITY_ROW = -31
 private const val DISCLAIMER_ROW = -32
 private const val AUTHOR_ROW = -33
 private const val SPEED_TEST_ROW = -34
+private const val ADVANCED_ROW = -35
+
+/** Stavke koje se vide samo uz napredna podešavanja (Bane, predlog 7). */
+private val ADVANCED_ROWS = setOf(
+    VOD_CACHE_ROW, RULE_SD_ROW, RULE_PLUS_ONE_ROW, RULE_SAME_NAME_ROW, TV_PREVIEW_ROW, REMOTE_BUTTONS_ROW,
+    OPENSUBTITLES_ROW, MATCH_FRAME_RATE_ROW, WATCH_NEXT_ROW, AUTOSTART_ROW, CRASH_REPORT_ROW, REOPEN_ROW,
+)
 
 /** Oznaka reda prve grupe; grupa sa rednim brojem n ima oznaku GROUP_ROW - n. */
 private const val GROUP_ROW = -100

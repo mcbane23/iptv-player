@@ -599,6 +599,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setAutoNextEpisode(enabled) }
     }
 
+    val advancedSettings: StateFlow<Boolean> = settings.advancedSettings
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setAdvancedSettings(enabled: Boolean) {
+        viewModelScope.launch { settings.setAdvancedSettings(enabled) }
+    }
+
     val pauseInfo: StateFlow<Boolean> = settings.pauseInfo
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 

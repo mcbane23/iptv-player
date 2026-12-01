@@ -825,6 +825,8 @@
     <string name="pause_on_channel">Paused · %1$s</string>
     <string name="pause_next">Next at %1$s: %2$s</string>
     <string name="settings_pause_info">Pause screen</string>
+    <string name="settings_advanced">Advanced settings</string>
+    <string name="settings_advanced_summary">Also shows rarely used items: buffer, decoder, channel rules, OpenSubtitles and more. Turning it off only hides them; nothing is reset.</string>
     <string name="settings_pause_info_summary">After 10 seconds of pause the controls give way to the title, description, time left and a clock. When off, the picture just dims. The first key or touch brings the controls back.</string>
     <string name="settings_auto_next">Play the next episode automatically</string>
     <string name="settings_auto_next_summary">When an episode ends, the next one starts by itself. When off, the card at the end of the episode only offers it.</string>

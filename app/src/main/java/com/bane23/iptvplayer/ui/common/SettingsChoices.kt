@@ -58,6 +58,8 @@ data class SettingChoice(
      * proba još neku (Bane). Zatvara se tasterom Nazad ili strelicom levo.
      */
     val keepOpen: Boolean = false,
+    /** Vidi se samo kad su uključena napredna podešavanja. */
+    val advanced: Boolean = false,
     val onSelect: (Int) -> Unit = {},
 ) {
     /** Trenutna vrednost; za podešavanje sa mestima izabrane vrednosti redom (prva vrednost mesta znači „nije izabrano”). */
@@ -139,6 +141,7 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = BufferSize.entries.indexOf(settings.buffer),
             group = SettingsGroup.PICTURE,
+            advanced = true,
             onSelect = { viewModel.setBuffer(BufferSize.entries[it]) },
         ),
         SettingChoice(
@@ -151,6 +154,7 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = DecoderMode.entries.indexOf(settings.decoder),
             group = SettingsGroup.PICTURE,
+            advanced = true,
             onSelect = { viewModel.setDecoder(DecoderMode.entries[it]) },
         ),
         SettingChoice(
@@ -201,6 +205,7 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = LoudnessLevel.entries.indexOf(settings.loudness),
             group = SettingsGroup.SUBTITLES,
+            advanced = true,
             onSelect = { viewModel.setLoudness(LoudnessLevel.entries[it]) },
         ),
         SettingChoice(

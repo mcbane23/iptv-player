@@ -1001,6 +1001,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       pokazuje „⚠ N kanala bez programa”; dugme otvara povezivanje kanal po kanal (izbor predloga povezuje i
       ide na sledeći, „Preskoči kanal”, „Ovaj kanal nema program” ga trajno skida sa spiska, Nazad završava,
       povezano ostaje). Broje se vidljivi kanali liste bez emisije koja još traje; telefon i TV
+- [x] Osnovna i napredna podešavanja (Bane, 1. 12. 2026, predlog 7): prekidač „Napredna podešavanja” na dnu
+      Podešavanja, podrazumevano isključen. Isključen sakriva: lokalnu kopiju filmova, tri pravila za kanale,
+      pregled kanala i dugmad daljinskog (TV), ujednačenu jačinu zvuka, OpenSubtitles, bafer, dekoder, usklađivanje
+      frekvencije, uštedu podataka i proveru kvaliteta (telefon), Watch Next, pokretanje sa uređajem, izveštaj o
+      padu i ponovno otvaranje posle ažuriranja. „Brzina veze” ostaje uvek vidljiva. Vrednosti se ne menjaju
 
 ## 7. Testiranje
 
