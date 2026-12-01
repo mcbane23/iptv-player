@@ -242,7 +242,7 @@ fun MobileVodScreen(
                             )
                         }
                         // Jedno široko dugme: naziv onoga što mreža prikazuje, broj naslova i strelica za spisak kategorija.
-                        CategoryButton(
+                        CategoryChipButton(
                             label = when {
                                 inContinue -> stringResource(R.string.vod_continue_watching)
                                 showingFavorites -> favoritesLabel
@@ -543,11 +543,11 @@ fun PosterTile(
 }
 
 /**
- * Dugme kategorije nad posterima na uspravnom telefonu: naziv, broj naslova i strelica. Zauzima
+ * Dugme kategorije nad posterima (i nad kanalima u Uživo) na uspravnom telefonu: naziv, broj naslova i strelica. Zauzima
  * ostatak reda pored čipova, pa naziv nije odsečen ivicom ekrana. Izgleda kao čip.
  */
 @Composable
-private fun CategoryButton(
+internal fun CategoryChipButton(
     label: String,
     count: Int?,
     selected: Boolean,

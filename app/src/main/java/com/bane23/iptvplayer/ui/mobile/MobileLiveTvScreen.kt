@@ -133,7 +133,8 @@ fun MobileLiveTvScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Čip „Radio” postoji samo kad lista ima radio stanice; tada umesto kanala prikazuje stanice.
-    val hasRadio = radioViewModel.stations.collectAsStateWithLifecycle().value.isNotEmpty()
+    val radioCount = radioViewModel.stations.collectAsStateWithLifecycle().value.size
+    val hasRadio = radioCount > 0
     var radioOpen by rememberSaveable { mutableStateOf(false) }
     // Izbor se ne briše dok se stanice učitavaju (npr. posle okretanja telefona).
     val radioShown = radioOpen && hasRadio
@@ -460,9 +461,18 @@ fun MobileLiveTvScreen(
                         Row(modifier = Modifier.weight(1f)) {
                             GroupPanel(
                                 state = state,
-                                selected = selected,
+                                selected = if (radioShown) NO_GROUP else selected,
                                 onSelect = { group ->
+                                    radioOpen = false
                                     if (group != ChannelGroups.FAVORITES) choose(group) else if (!inFavorites) openFavorites()
+                                },
+                                radioCount = radioCount,
+                                radioSelected = radioShown,
+                                onRadio = {
+                                    // Pregled kanala desno se gasi, da se zvuk ne meša sa radijom.
+                                    previewViewModel.stop()
+                                    previewId = null
+                                    radioOpen = true
                                 },
                                 currentSection = currentSection?.id,
                                 onSection = jumpToSection,
@@ -509,30 +519,43 @@ fun MobileLiveTvScreen(
                                     .fillMaxHeight(),
                             )
                             // Bez naslova: izabrana grupa, broj kanala i sekcije već pišu u spisku levo.
-                            channelGrid(Modifier.weight(0.58f))
-                            val previewChannel = previewId?.let { id ->
-                                channels.itemSnapshotList.items.firstOrNull { it.id == id }
+                            // Radio ima svoj plejer na dnu spiska stanica, pa tada nema pregleda desno.
+                            if (radioShown) {
+                                MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
+                            } else {
+                                channelGrid(Modifier.weight(0.58f))
+                                val previewChannel = previewId?.let { id ->
+                                    channels.itemSnapshotList.items.firstOrNull { it.id == id }
+                                }
+                                MobileChannelPreviewPane(
+                                    viewModel = previewViewModel,
+                                    selected = previewId != null,
+                                    channel = previewChannel,
+                                    onOpen = { previewId?.let(open) },
+                                    modifier = Modifier
+                                        .weight(0.42f)
+                                        .fillMaxHeight()
+                                        .padding(top = 8.dp, end = 12.dp),
+                                )
                             }
-                            MobileChannelPreviewPane(
-                                viewModel = previewViewModel,
-                                selected = previewId != null,
-                                channel = previewChannel,
-                                onOpen = { previewId?.let(open) },
-                                modifier = Modifier
-                                    .weight(0.42f)
-                                    .fillMaxHeight()
-                                    .padding(top = 8.dp, end = 12.dp),
-                            )
                         }
                     } else {
-                        // Favoriti, Nedavno i Svi imaju svoje čipove, pa su u spisku samo prave kategorije.
-                        val pickerGroups = state.categories.map { PickerGroup(it.id.toString(), it.name, count = it.channelCount) }
+                        // Favoriti i Nedavno imaju svoje čipove; u spisku su Svi kanali (prvi red) i kategorije.
+                        val pickerGroups = listOf(
+                            PickerGroup(
+                                key = ALL_CHANNELS.toString(),
+                                label = stringResource(R.string.category_all),
+                                icon = AppIcons.LiveTv,
+                                count = state.totalChannels,
+                                fixed = true,
+                            ),
+                        ) + state.categories.map { PickerGroup(it.id.toString(), it.name, count = it.channelCount) }
                         val header = rememberCollapsingHeaderState { listState.canScrollForward }
                         LaunchedEffect(selected) { header.expand() }
                         val groupName = when (selected) {
                             ChannelGroups.FAVORITES -> stringResource(R.string.category_favorites)
                             ChannelGroups.RECENT -> stringResource(R.string.category_chip_recent)
-                            ALL_CHANNELS -> stringResource(R.string.category_chip_all)
+                            ALL_CHANNELS -> stringResource(R.string.category_all)
                             else -> state.categories.firstOrNull { it.id == selected }?.name.orEmpty()
                         }
                         Column(modifier = Modifier.weight(1f).nestedScroll(header.connection)) {
@@ -549,8 +572,8 @@ fun MobileLiveTvScreen(
                             showRecent = state.recentCount > 0,
                             onListMenu = { listMenu = FavoriteListMenu(it) },
                             onRecentMenu = { clearRecent = true },
-                            categoryName = if (radioShown) null else state.categories.firstOrNull { it.id == selected }?.name,
-                            count = headingCount,
+                            label = if (radioShown) stringResource(R.string.radio_title) else groupName,
+                            count = if (radioShown) radioCount else headingCount,
                             showRadio = hasRadio,
                             radioSelected = radioShown,
                             onRadio = { radioOpen = !radioShown },
@@ -653,9 +676,9 @@ private fun PlaylistSwitcher(
 }
 
 /**
- * Red čipova iznad liste kanala: Favoriti, Nedavno, Svi i, na kraju, čip koji otvara spisak svih
- * kategorija. Kad je izabrana neka kategorija, taj poslednji čip nosi njen naziv i označen je.
- * Najčešći izbori su tako jedan dodir, a duga lista kategorija ostaje u spisku.
+ * Red iznad liste kanala, isti kao u Serijama: zvezdica (omiljeni), Nedavno i Radio kao ikonice, pa
+ * jedno široko dugme sa nazivom onoga što spisak prikazuje i brojem kanala. Dugme otvara spisak
+ * grupa (Svi kanali i kategorije), pa red uvek staje u širinu ekrana.
  */
 @Composable
 private fun QuickGroupChips(
@@ -664,8 +687,8 @@ private fun QuickGroupChips(
     showRecent: Boolean,
     onListMenu: (FavoriteList?) -> Unit,
     onRecentMenu: () -> Unit,
-    categoryName: String?,
-    // Broj kanala izabrane grupe; piše na njenom čipu, pa poseban naslov nad kanalima ne treba.
+    // Naziv i broj na širokom dugmetu.
+    label: String,
     count: Int,
     showRadio: Boolean,
     radioSelected: Boolean,
@@ -673,18 +696,15 @@ private fun QuickGroupChips(
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
 ) {
-    // „Nedavno · 30”
-    fun counted(label: String, chosen: Boolean) = if (chosen) "$label · $count" else label
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             // Bez gornjeg razmaka, da čipovi stoje na istom mestu kao u Filmovima i Serijama.
             .padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Samo zvezdica, kao u Filmovima; naziv čitaju čitači ekrana.
+        // Samo ikonice; nazive čitaju čitači ekrana.
         GroupChip(
             label = stringResource(R.string.category_favorites),
             selected = inFavorites,
@@ -694,30 +714,28 @@ private fun QuickGroupChips(
         )
         if (showRecent) {
             GroupChip(
-                label = counted(stringResource(R.string.category_chip_recent), selected == ChannelGroups.RECENT),
+                label = stringResource(R.string.category_recent),
                 selected = selected == ChannelGroups.RECENT,
                 onClick = { onSelect(ChannelGroups.RECENT) },
+                iconOnly = AppIcons.History,
                 onLongClick = onRecentMenu,
             )
         }
-        GroupChip(
-            label = counted(stringResource(R.string.category_chip_all), selected == ALL_CHANNELS),
-            selected = selected == ALL_CHANNELS,
-            onClick = { onSelect(ALL_CHANNELS) },
-        )
         if (showRadio) {
             GroupChip(
                 label = stringResource(R.string.radio_title),
                 selected = radioSelected,
                 onClick = onRadio,
-                leading = AppIcons.Radio,
+                iconOnly = AppIcons.Radio,
             )
         }
-        GroupChip(
-            label = categoryName?.let { counted(it, true) } ?: stringResource(R.string.category_chip_more),
-            selected = categoryName != null,
+        // Označeno je kad prikazuje Sve kanale ili kategoriju; za omiljene, nedavno i radio je u boji ikonica.
+        CategoryChipButton(
+            label = label,
+            count = count,
+            selected = !radioSelected && !inFavorites && selected != ChannelGroups.RECENT && selected != NO_GROUP,
             onClick = onMore,
-            trailing = AppIcons.ArrowDown,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -872,6 +890,9 @@ private fun GroupPanel(
     lockMenu: LockMenu,
     onListMenu: (FavoriteList?) -> Unit,
     onRecentMenu: () -> Unit,
+    radioCount: Int,
+    radioSelected: Boolean,
+    onRadio: () -> Unit,
     currentSection: Long?,
     onSection: (FavoriteList) -> Unit,
     modifier: Modifier = Modifier,
@@ -880,7 +901,7 @@ private fun GroupPanel(
     // Omiljeni, nedavno i svi kanali su na vrhu, pa tada spisak kreće od početka.
     val listState = remember {
         val index = state.categories.indexOfFirst { it.id == selected }
-        val pinned = if (state.recentCount > 0) 4 else 3
+        val pinned = 3 + (if (state.recentCount > 0) 1 else 0) + (if (radioCount > 0) 1 else 0)
         LazyListState(firstVisibleItemIndex = if (index < 0) 0 else pinned + index - 1)
     }
     // Isti izgled kao spisak kategorija kod filmova i serija: svaki red je svoja zaobljena pločica.
@@ -946,6 +967,18 @@ private fun GroupPanel(
                 selected = selected == ALL_CHANNELS,
                 onClick = { onSelect(ALL_CHANNELS) },
             )
+        }
+        // Radio se vidi samo kad lista ima radio stanice, isto kao čip u uspravnom prikazu.
+        if (radioCount > 0) {
+            item(key = "radio") {
+                PanelRow(
+                    text = stringResource(R.string.radio_title),
+                    icon = AppIcons.Radio,
+                    subtitle = stringResource(R.string.vod_total, radioCount),
+                    selected = radioSelected,
+                    onClick = onRadio,
+                )
+            }
         }
         items(state.categories, key = { it.id }) { category ->
             var menuOpen by remember { mutableStateOf(false) }
