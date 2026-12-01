@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,7 +26,8 @@ object ScreenMarginPreview {
 
 /**
  * Ostavlja [percent] procenata širine i visine prazno uz svaku ivicu, a sadržaj crta u ostatku.
- * Za 0% ili kad veličina nije ograničena, ne menja ništa.
+ * Ništa se ne crta van tog dela: inače redovi koji idu do desne ivice, i sadržaj koji raširen bočni
+ * meni gura udesno, izlaze preko margine (Bane). Za 0% ili kad veličina nije ograničena, ne menja ništa.
  */
 fun Modifier.screenMargin(percent: Int): Modifier = if (percent <= 0) {
     this
@@ -43,7 +45,7 @@ fun Modifier.screenMargin(percent: Int): Modifier = if (percent <= 0) {
         )
         val placeable = measurable.measure(inner)
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(dx, dy) }
-    }
+    }.clipToBounds()
 }
 
 /**

@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -19,6 +20,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
+ * true kada pozadinu [glowBackground] već crta koren TV-a preko celog ekrana (margine ekrana): tada je
+ * ekrani unutar margina ne crtaju, da pozadina ostane do ivica, a sadržaj unutar margina (Bane).
+ */
+val LocalGlowDrawnBehind = staticCompositionLocalOf { false }
+
+/**
  * Pozadina aplikacije u izgledu „Staklo”: tamni preliv boje [background] (svetlije gore levo, tamnije
  * dole desno), meko svetlo akcentne boje [accent] u gornjem levom uglu, iza menija, i slabije hladno
  * svetlo dole desno. U crnoj temi nema ni preliva ni svetla: tamo je poenta da pozadina bude potpuno crna.
@@ -29,6 +36,8 @@ import androidx.compose.ui.graphics.lerp
  * pravougaonik. Prelivi su meki, pa se razvlačenje ne vidi.
  */
 fun Modifier.glowBackground(accent: Color, background: Color): Modifier = composed {
+    // Na TV-u sa marginama ekrana pozadinu preko celog ekrana već crta koren, pa je ekran ne crta ponovo.
+    if (LocalGlowDrawnBehind.current) return@composed Modifier
     val cache = remember { GlowCache() }
     // Klasičan izgled: ravna boja, bez preliva.
     val flat = Glass.classic

@@ -6,6 +6,10 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.tv.material3.MaterialTheme
+import com.bane23.iptvplayer.ui.common.theme.LocalGlowDrawnBehind
+import com.bane23.iptvplayer.ui.common.theme.glowBackground
 import androidx.navigation3.runtime.NavKey
 import com.bane23.iptvplayer.ui.common.ReminderViewModel
 import com.bane23.iptvplayer.ui.common.UserActivity
@@ -128,7 +132,20 @@ fun TvApp(
         it is Player || it is PlayMovie || it is PlayEpisode || it is PlayArchive || it is PlayRecording ||
             it is MultiView || it is CastPlayback
     }
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Sa marginama pozadina ostaje preko celog ekrana (Bane); unutar margina je samo sadržaj.
+    val glowBehind = !fullScreen && screenMargin > 0
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (glowBehind) {
+                    Modifier.glowBackground(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.background)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+    CompositionLocalProvider(LocalGlowDrawnBehind provides glowBehind) {
     NavDisplay(
         backStack = backStack,
         modifier = if (fullScreen) Modifier else Modifier.screenMargin(screenMargin),
@@ -351,6 +368,7 @@ fun TvApp(
             }
         },
     )
+    }
     // Podsetnik za emisiju se javlja preko bilo kog ekrana.
     val reminderViewModel: ReminderViewModel = hiltViewModel()
     val dueReminder by reminderViewModel.due.collectAsStateWithLifecycle()
