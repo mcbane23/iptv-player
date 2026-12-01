@@ -23,32 +23,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** Stanje ažuriranja aplikacije, za dijalog i za red u podešavanjima. */
-sealed interface UpdateState {
-    data object Idle : UpdateState
-    data object Checking : UpdateState
-    /** Provera je pokrenuta ručno i nema novije verzije. */
-    data object UpToDate : UpdateState
-    data class Available(val manifest: UpdateManifest) : UpdateState
-    /** [progress] je od 0 do 1, ili null kad veličina nije poznata. */
-    data class Downloading(val manifest: UpdateManifest, val progress: Float?) : UpdateState
-    /** APK je preuzet, ali korisnik mora da dozvoli instaliranje iz ove aplikacije. */
-    data class NeedsPermission(val manifest: UpdateManifest) : UpdateState
-    /** Sistem prikazuje potvrdu instalacije (ili instalira sam). */
-    data class Installing(val manifest: UpdateManifest) : UpdateState
-    data class Failed(val reason: UpdateError) : UpdateState
-}
-
-enum class UpdateError { NETWORK, BAD_FILE, INSTALL }
-
 /**
+ * Samo test verzija (Glowbox Dev, build „dev” i „debug”): verzija sa Google Play-a se ažurira preko Play-a
+ * i ovog koda nema (vidi app/src/play).
+ *
  * Proverava javni repo za noviji build, preuzima APK i predaje ga sistemskom instaleru.
  * Android uvek traži potvrdu „Instaliraj”, osim kad je ova aplikacija već instalirala samu sebe
  * (Android 12+), tada ažuriranje može da prođe i bez dodira.
@@ -63,26 +47,12 @@ class AppUpdater @Inject constructor(
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
+    /** Ova verzija sama proverava i instalira ažuriranja (verzija sa Play-a nema tu mogućnost). */
+    val enabled: Boolean = true
+
     private var job: Job? = null
     private var checkedOnStart = false
 
-    /** Kanal koji se prati: izbor iz podešavanja, ili kanal iz koga je ovaj build. */
-    val channel: Flow<UpdateChannel> =
-        settings.updateChannel.map { UpdateChannel.fromTag(it) ?: UpdateChannel.DEFAULT }
-
-    /** Kanal sa koga je pročitan poslednji opis; APK se preuzima sa istog. */
-    @Volatile
-    private var manifestChannel: UpdateChannel = UpdateChannel.DEFAULT
-
-    /** Korisnik je izabrao drugi kanal: odmah se proverava šta on nudi. */
-    fun setChannel(channel: UpdateChannel) {
-        job?.cancel()
-        job = scope.launch {
-            settings.setUpdateChannel(channel.tag)
-            apkFile.delete()
-            runCheck(userInitiated = true)
-        }
-    }
     private val apkFile: File get() = File(File(context.cacheDir, "update"), "update.apk")
 
     val installedVersionName: String
@@ -112,10 +82,8 @@ class AppUpdater @Inject constructor(
 
     private suspend fun runCheck(userInitiated: Boolean) {
         if (userInitiated) _state.value = UpdateState.Checking
-        val from = channel.first()
-        val manifest = runCatching { fetchManifest(from) }.getOrNull()
+        val manifest = runCatching { fetchManifest() }.getOrNull()
         currentCoroutineContext().ensureActive()
-        manifestChannel = from
         _state.value = when {
             manifest == null -> if (userInitiated) UpdateState.Failed(UpdateError.NETWORK) else UpdateState.Idle
             UpdateManifestParser.isNewer(manifest, installedVersionCode) -> UpdateState.Available(manifest)
@@ -191,9 +159,9 @@ class AppUpdater @Inject constructor(
         if (s is UpdateState.Installing) _state.value = UpdateState.Available(s.manifest)
     }
 
-    private fun fetchManifest(from: UpdateChannel): UpdateManifest? {
+    private fun fetchManifest(): UpdateManifest? {
         val request = Request.Builder()
-            .url(UpdateSource.manifestUrl(from))
+            .url(UpdateSource.manifestUrl())
             .cacheControl(CacheControl.FORCE_NETWORK)
             .build()
         client.newCall(request).execute().use { response ->
@@ -204,7 +172,7 @@ class AppUpdater @Inject constructor(
 
     private suspend fun download(manifest: UpdateManifest, file: File): Boolean {
         file.parentFile?.mkdirs()
-        val request = Request.Builder().url(UpdateSource.apkUrl(manifestChannel, manifest)).build()
+        val request = Request.Builder().url(UpdateSource.apkUrl(manifest)).build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return false
             val body = response.body

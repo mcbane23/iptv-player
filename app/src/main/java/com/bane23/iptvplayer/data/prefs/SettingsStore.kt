@@ -531,16 +531,6 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[UI_SCALE] = name }
     }
 
-    /**
-     * Oznaka kanala ažuriranja koji je korisnik izabrao (vidi `UpdateChannel`), ili null dok nije birao
-     * (tada važi kanal iz koga je build).
-     */
-    val updateChannel: Flow<String?> = dataStore.data.map { it[UPDATE_CHANNEL] }.distinctUntilChanged()
-
-    suspend fun setUpdateChannel(tag: String) {
-        dataStore.edit { it[UPDATE_CHANNEL] = tag }
-    }
-
     /** Telefon: položaj ekrana cele aplikacije (ime vrednosti iz ScreenPosition); null znači da prati telefon. */
     val screenPosition: Flow<String?> = dataStore.data.map { it[SCREEN_POSITION] }.distinctUntilChanged()
 
@@ -763,7 +753,6 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val SCREEN_MARGIN = intPreferencesKey("screen_margin")
         val HOME_NOW_GROUP = longPreferencesKey("home_now_group")
         val WEATHER_CITY = stringPreferencesKey("weather_city")
-        val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val ACTIVE_PLAYLIST_ID = longPreferencesKey("active_playlist_id")
         val VOD_SORT_MOVIES = stringPreferencesKey("vod_sort_movies")
         val VOD_SORT_SERIES = stringPreferencesKey("vod_sort_series")
@@ -784,7 +773,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
          */
         val GENERAL_KEYS: List<Preferences.Key<*>> = BOOLEAN_KEYS + INT_KEYS + listOf(
             PLAYER_BUFFER, SUBTITLE_SIZE, SUBTITLE_POSITION, PLAYER_LOUDNESS, PLAYER_AUDIO_LANGUAGE, PLAYER_SUBTITLE_LANGUAGE, APP_THEME,
-            RECENT_SEARCHES, ACCENT_COLOR, UPDATE_CHANNEL, VOD_SORT_MOVIES, VOD_SORT_SERIES, WEATHER_CITY,
+            RECENT_SEARCHES, ACCENT_COLOR, VOD_SORT_MOVIES, VOD_SORT_SERIES, WEATHER_CITY,
         )
 
         /** Podešavanja koja imaju smisla samo na istoj vrsti uređaja (telefon ili TV). */

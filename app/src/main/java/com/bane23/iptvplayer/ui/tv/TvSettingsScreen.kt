@@ -58,7 +58,6 @@ import com.bane23.iptvplayer.ui.common.theme.UiScale
 import com.bane23.iptvplayer.data.prefs.ScreenMargin
 import com.bane23.iptvplayer.ui.common.theme.label
 import com.bane23.iptvplayer.R
-import com.bane23.iptvplayer.data.update.UpdateChannel
 import com.bane23.iptvplayer.ui.common.SettingChoice
 import com.bane23.iptvplayer.ui.common.SettingsViewModel
 import com.bane23.iptvplayer.ui.common.UpdateViewModel
@@ -107,7 +106,6 @@ fun TvSettingsScreen(
     val accentColor by viewModel.accentColor.collectAsStateWithLifecycle()
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val uiScale = UiScale.fromName(viewModel.uiScale.collectAsStateWithLifecycle().value, isTv = true)
-    val updateChannel by updateViewModel.channel.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Dozvola se menja u sistemskim podešavanjima, pa se proverava pri svakom povratku na ekran.
     var autostartAllowed by remember { mutableStateOf(Autostart.isAllowed(context)) }
@@ -339,24 +337,33 @@ fun TvSettingsScreen(
             },
         )
 
-        SettingsGroup.ABOUT -> listOf(
-            TvItem(UPDATE_CHECK_ROW, stringResource(R.string.update_check), updateViewModel.installedVersion) {
-                updateViewModel.check()
-            },
-            TvItem(UPDATE_CHANNEL_ROW, stringResource(R.string.update_channel), updateChannel.label()) {
-                // Svaki pritisak prelazi na drugi kanal i odmah proverava šta on nudi.
-                val channels = UpdateChannel.entries
-                updateViewModel.setChannel(channels[(updateChannel.ordinal + 1) % channels.size])
-            },
-            TvItem(CRASH_REPORT_ROW, stringResource(R.string.crash_report_title), crashReport) {
-                handOverCrashReport(context)
-            },
-            TvItem(REOPEN_ROW, stringResource(R.string.settings_reopen_after_update), checked = reopens) {
-                viewModel.setReopenAfterUpdate(!reopens)
-                if (!reopens && !autostartAllowed) {
-                    permissionScreenMissing = !Autostart.openPermissionScreen(context)
-                }
-            },
+        SettingsGroup.ABOUT -> buildList {
+            if (updateViewModel.updatesEnabled) {
+                add(
+                    TvItem(UPDATE_CHECK_ROW, stringResource(R.string.update_check), updateViewModel.installedVersion) {
+                        updateViewModel.check()
+                    },
+                )
+            } else {
+                // Verzija sa Play-a: samo broj verzije, ažurira je Play.
+                add(TvItem(VERSION_ROW, stringResource(R.string.settings_version), updateViewModel.installedVersion) {})
+            }
+            add(
+                TvItem(CRASH_REPORT_ROW, stringResource(R.string.crash_report_title), crashReport) {
+                    handOverCrashReport(context)
+                },
+            )
+            if (updateViewModel.updatesEnabled) {
+                add(
+                    TvItem(REOPEN_ROW, stringResource(R.string.settings_reopen_after_update), checked = reopens) {
+                        viewModel.setReopenAfterUpdate(!reopens)
+                        if (!reopens && !autostartAllowed) {
+                            permissionScreenMissing = !Autostart.openPermissionScreen(context)
+                        }
+                    },
+                )
+            }
+        } + listOf(
             // Samo za čitanje: ceo tekst je u objašnjenju desno.
             TvItem(DISCLAIMER_ROW, stringResource(R.string.settings_disclaimer)) {},
             TvItem(AUTHOR_ROW, stringResource(R.string.settings_author), stringResource(R.string.settings_author_name)) {},
@@ -627,7 +634,7 @@ private fun FocusedSummary(
         VOD_CACHE_ROW -> stringResource(R.string.settings_vod_cache_summary)
         MATCH_FRAME_RATE_ROW -> stringResource(R.string.settings_match_frame_rate_summary)
         WATCH_NEXT_ROW -> stringResource(R.string.settings_watch_next_summary)
-        UPDATE_CHANNEL_ROW -> stringResource(R.string.update_channel_summary)
+        VERSION_ROW -> stringResource(R.string.settings_version_summary)
         CRASH_REPORT_ROW -> stringResource(R.string.crash_report_summary_tv)
         DISCLAIMER_ROW -> stringResource(R.string.disclaimer_text)
         AUTHOR_ROW -> stringResource(R.string.settings_author_summary)
@@ -660,7 +667,7 @@ private const val RETURN_FOCUS_FRAMES = 10
 /** Oznaka reda „Pokreni pri paljenju” na mestu rednog broja podešavanja plejera. */
 private const val AUTOSTART_ROW = -1
 private const val LANGUAGE_ROW = -3
-private const val UPDATE_CHANNEL_ROW = -4
+private const val VERSION_ROW = -4
 private const val AUTO_REFRESH_ROW = -5
 private const val MATCH_FRAME_RATE_ROW = -6
 private const val RESUME_ROW = -8

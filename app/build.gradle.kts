@@ -63,15 +63,20 @@ android {
         }
     }
 
+    // Dve aplikacije iz istog koda:
+    // - „release” je verzija za Google Play (paket com.bane23.iptvplayer, naziv Glowbox). Ažurira je Play,
+    //   pa nema koda ni dozvola za ažuriranje iz aplikacije (src/play umesto src/updater).
+    // - „dev” je test verzija sa GitHub-a: posebna aplikacija Glowbox Dev (paket .dev, svoja ikonica i
+    //   naziv iz src/dev/res), koja se sama ažurira sa GitHub-a. Stoji na uređaju pored verzije sa Play-a,
+    //   a podaci se ne dele (prenos ide izvozom i uvozom podešavanja).
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
-            // Kanal ažuriranja: oznaka izdanja u javnom repou (vidi data/update/UpdateSource.kt).
-            buildConfigField("String", "UPDATE_CHANNEL", "\"iptv-player-dev\"")
+            applicationIdSuffix = ".dev"
         }
         release {
+            // Play potpisuje aplikaciju svojim ključem; naš ključ služi samo za otpremanje AAB-a.
             signingConfig = signingConfigs.findByName("release")
-            buildConfigField("String", "UPDATE_CHANNEL", "\"iptv-player\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -79,17 +84,24 @@ android {
                 "proguard-rules.pro",
             )
         }
-        // Test build koji CI objavljuje (dev-latest i ažuriranje u aplikaciji): optimizovan kao izdanje (R8,
+        // Test build koji CI objavljuje (Glowbox Dev, ažuriranje u aplikaciji): optimizovan kao izdanje (R8,
         // nije debuggable), jer je debug build sa Compose-om višestruko sporiji na slabijim TV uređajima.
-        // Na main-u je potpisan istim ključem kao zvanična izdanja (CI ga dobija iz GitHub Secrets), pa se
-        // sa test builda prelazi na izdanje i nazad bez brisanja podataka. Bez tog ključa (grane, lokalno)
-        // potpisuje se debug ključem; takav build se ne objavljuje.
+        // Na main-u je potpisan našim ključem iz GitHub Secrets, da se buildovi instaliraju jedan preko
+        // drugog. Bez tog ključa (grane, lokalno) potpisuje se debug ključem; takav build se ne objavljuje.
         create("dev") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
-            buildConfigField("String", "UPDATE_CHANNEL", "\"iptv-player-dev\"")
+            applicationIdSuffix = ".dev"
             matchingFallbacks += listOf("release")
         }
+    }
+
+    sourceSets {
+        // Ažuriranje sa GitHub-a postoji samo u test verziji i debug buildu; verzija za Play ima praznu zamenu.
+        // Kotlin fajlovi, pa idu u kotlin skup izvora (ugrađena Kotlin podrška u AGP 9).
+        getByName("debug").kotlin.directories.add("src/updater/java")
+        getByName("dev").kotlin.directories.add("src/updater/java")
+        getByName("release").kotlin.directories.add("src/play/java")
     }
 
     compileOptions {

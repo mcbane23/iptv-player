@@ -59,7 +59,8 @@ Predlog SDK nivoa: `minSdk 24`, `targetSdk` i `compileSdk` na najnovijem stabiln
       (`AccentColor`), podrazumevana je svetlo narandžasta. Ikonica rešena 16. 11. 2026: ekran
       sa znakom za puštanje i postoljem; TV baner je ta slika + „Glowbox”. Od 19. 11. 2026.
       pozadina ikonice i banera je tamno teget, sa toplim sjajem iza ekrana.
-- [ ] Da li je potrebna distribucija van GitHub-a (npr. Google Play). Utiče na Fazu 8.
+- [x] Distribucija van GitHub-a: zvanična izdanja idu na Google Play (odluka vlasnika 2026-12-01), test
+      verzija ostaje na GitHub-u kao posebna aplikacija Glowbox Dev. Vidi Fazu 8, „Google Play”.
 - [x] **Sinhronizacija preko naloga (Faza 9).** Rešeno 16. 11. 2026: sopstvena prijava
       (Google ili email) nije potrebna. Odgledano i pozicija gledanja idu preko korisnikovog
       Trakt naloga; favoriti i liste ostaju samo na uređaju (prenos telefon→TV iz Faze 7).
@@ -353,6 +354,22 @@ a uputstvo za gestove u plejeru se prikazuje samo pri prvom pokretanju.
 - [x] „Šta je novo” u prozoru ažuriranja pre potvrde, na telefonu i TV-u (odluka vlasnika 2026-11-19):
       test buildovi nabrajaju naslove izmena novijih od instaliranog builda, zvanična izdanja
       prikazuju ručno pisane novosti iz `novosti/<verzija>.sr.txt` i `.en.txt`.
+
+**Google Play** (odluke vlasnika 2026-12-01; spisak koraka je u dokumentu „Glowbox na Google Play: šta
+treba promeniti”):
+
+- [x] Dve aplikacije iz istog koda: `release` je Glowbox za Play (paket `com.bane23.iptvplayer`, bez
+      ažuriranja iz aplikacije i bez dozvola `REQUEST_INSTALL_PACKAGES` i
+      `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, kod u `src/play`), `dev` je Glowbox Dev (paket `.dev`,
+      ikonica sa oznakom DEV, ažuriranje sa GitHub-a, kod u `src/updater`). Izbor kanala ažuriranja je
+      uklonjen. Dev se objavljuje u `mcbane23/apps`, izdanje `glowbox-dev` (stalni fajl `glowbox-dev.apk`).
+- [x] Play potpisuje svojim ključem; naš ključ je ključ za otpremanje. `release.yml` pravi AAB
+      (`glowbox-<verzija>.aab`) i kači ga na izdanje; stari kanali `iptv-player` i `iptv-player-dev` i
+      `glowbox.apk` se više ne menjaju.
+- [x] Cast Connect samo za verziju sa Play-a (Glowbox Dev nije registrovan u Cast konzoli).
+- [ ] Interno testiranje na Play-u, pa zatvoreno testiranje i objava (radi vlasnik u Play Console).
+- [ ] Posebne dozvole za Play pregled: pristup svim fajlovima, tačan alarm, prikaz preko drugih
+      aplikacija, servis posebne namene.
 
 ### Faza 9: Naknadne ideje
 

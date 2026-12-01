@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Test verzija sa GitHub-a ima svoje ime, da se na uređaju razlikuje od verzije sa Google Play-a. -->
+    <string name="app_name" translatable="false">Glowbox Dev</string>
+</resources>

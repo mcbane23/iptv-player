@@ -21,10 +21,7 @@
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
     <!-- Android 17+: pristup uređajima u kućnoj mreži (cast, dodavanje liste sa telefona). -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Ažuriranje iz aplikacije: instaliranje preuzetog APK-a (korisnik potvrđuje). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Android 14+: sledeće ažuriranje može bez potvrde kad je aplikacija već instalirala sebe. -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Dozvole i prijemnici za ažuriranje iz aplikacije su samo u test verziji (src/dev, src/debug). -->
 
     <!-- Snimanje kanala traje i kad aplikacija nije na ekranu (obaveštenje sa dugmetom za zaustavljanje). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -159,17 +156,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-            </intent-filter>
-        </receiver>
-        <receiver
-            android:name=".data.update.InstallResultReceiver"
-            android:exported="false" />
-        <!-- Posle ažuriranja iz aplikacije nova verzija se sama ponovo otvara (gde sistem dozvoli). -->
-        <receiver
-            android:name=".data.update.UpdateFinishedReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
     </application>
