@@ -97,4 +97,6 @@ data class XtreamLiveStream(
     @SerialName("category_id") val categoryId: FlexString = null,
     @SerialName("tv_archive") val tvArchive: FlexString = null,
     @SerialName("tv_archive_duration") val tvArchiveDuration: FlexString = null,
+    /** „live” za TV kanal, „radio_streams” za radio stanicu (ako panel to navodi). */
+    @SerialName("stream_type") val streamType: FlexString = null,
 )

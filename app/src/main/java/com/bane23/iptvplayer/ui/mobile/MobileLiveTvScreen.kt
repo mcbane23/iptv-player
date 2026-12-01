@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.RadioViewModel
 import com.bane23.iptvplayer.ui.common.lock.channel
 import com.bane23.iptvplayer.ui.common.lock.LockAction
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
@@ -128,8 +129,14 @@ fun MobileLiveTvScreen(
     channelsViewModel: ChannelListViewModel = hiltViewModel(),
     playlistsViewModel: PlaylistsViewModel = hiltViewModel(),
     previewViewModel: ChannelPreviewViewModel = hiltViewModel(),
+    radioViewModel: RadioViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Čip „Radio” postoji samo kad lista ima radio stanice; tada umesto kanala prikazuje stanice.
+    val hasRadio = radioViewModel.stations.collectAsStateWithLifecycle().value.isNotEmpty()
+    var radioOpen by rememberSaveable { mutableStateOf(false) }
+    // Izbor se ne briše dok se stanice učitavaju (npr. posle okretanja telefona).
+    val radioShown = radioOpen && hasRadio
     val liveFilter by viewModel.liveFilter.collectAsStateWithLifecycle()
     val filterCountries by viewModel.filterCountries.collectAsStateWithLifecycle()
     val playlists by playlistsViewModel.state.collectAsStateWithLifecycle()
@@ -537,15 +544,19 @@ fun MobileLiveTvScreen(
                         Column {
                         SectionTopBar(title = stringResource(R.string.nav_live)) { toolbar(true) }
                         QuickGroupChips(
-                            selected = selected,
-                            inFavorites = inFavorites,
+                            selected = if (radioShown) NO_GROUP else selected,
+                            inFavorites = inFavorites && !radioShown,
                             showRecent = state.recentCount > 0,
                             onListMenu = { listMenu = FavoriteListMenu(it) },
                             onRecentMenu = { clearRecent = true },
-                            categoryName = state.categories.firstOrNull { it.id == selected }?.name,
+                            categoryName = if (radioShown) null else state.categories.firstOrNull { it.id == selected }?.name,
                             count = headingCount,
+                            showRadio = hasRadio,
+                            radioSelected = radioShown,
+                            onRadio = { radioOpen = !radioShown },
                             // Zvezdica je prekidač: prvi dodir prikazuje omiljene, drugi vraća prethodnu grupu.
                             onSelect = { group ->
+                                radioOpen = false
                                 when {
                                     group != ChannelGroups.FAVORITES -> choose(group)
                                     inFavorites -> choose(
@@ -554,12 +565,19 @@ fun MobileLiveTvScreen(
                                     else -> openFavorites()
                                 }
                             },
-                            onMore = { pickerOpen = true },
+                            onMore = {
+                                radioOpen = false
+                                pickerOpen = true
+                            },
                         )
-                        favoriteTabs(Modifier.padding(horizontal = 16.dp))
+                        if (!radioShown) favoriteTabs(Modifier.padding(horizontal = 16.dp))
                         }
                         }
-                        channelGrid(Modifier.weight(1f))
+                        if (radioShown) {
+                            MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
+                        } else {
+                            channelGrid(Modifier.weight(1f))
+                        }
                         }
                         if (pickerOpen) {
                             CategoryPickerDialog(
@@ -649,6 +667,9 @@ private fun QuickGroupChips(
     categoryName: String?,
     // Broj kanala izabrane grupe; piše na njenom čipu, pa poseban naslov nad kanalima ne treba.
     count: Int,
+    showRadio: Boolean,
+    radioSelected: Boolean,
+    onRadio: () -> Unit,
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
 ) {
@@ -684,6 +705,14 @@ private fun QuickGroupChips(
             selected = selected == ALL_CHANNELS,
             onClick = { onSelect(ALL_CHANNELS) },
         )
+        if (showRadio) {
+            GroupChip(
+                label = stringResource(R.string.radio_title),
+                selected = radioSelected,
+                onClick = onRadio,
+                leading = AppIcons.Radio,
+            )
+        }
         GroupChip(
             label = categoryName?.let { counted(it, true) } ?: stringResource(R.string.category_chip_more),
             selected = categoryName != null,
@@ -1045,3 +1074,6 @@ private fun PanelIcon(icon: ImageVector, description: String, onClick: () -> Uni
         Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }
+
+/** Nijedna grupa nije izabrana (dok je otvoren Radio). */
+private const val NO_GROUP = Long.MIN_VALUE

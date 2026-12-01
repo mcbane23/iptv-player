@@ -381,6 +381,18 @@ interface ChannelDao {
     )
     suspend fun withoutGuide(playlistId: Long, now: Long): List<ChannelEntity>
 
+    /** Radio stanice liste (svaka jednom, redom iz liste), bez sakrivenih i zaključanih. */
+    @Query(
+        "SELECT ch.* FROM channels ch WHERE ch.playlistId = :playlistId AND ch.radio = 1 AND $SHOWN " +
+            "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
+            "ORDER BY ch.sortOrder",
+    )
+    fun observeRadio(playlistId: Long): Flow<List<ChannelEntity>>
+
+    /** Broj različitih radio stanica liste. */
+    @Query("SELECT COUNT(DISTINCT stableKey) FROM channels WHERE playlistId = :playlistId AND radio = 1")
+    suspend fun radioCount(playlistId: Long): Int
+
     /** Poslednji gledan kanal liste, a kad ga nema, prvi kanal; za probno puštanje pri proveri liste. */
     @Query(
         "SELECT ch.* FROM channels ch LEFT JOIN history h ON h.playlistId = ch.playlistId AND h.channelKey = ch.stableKey " +

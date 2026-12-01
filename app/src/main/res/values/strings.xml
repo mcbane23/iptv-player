@@ -825,6 +825,17 @@
     <string name="pause_on_channel">Paused · %1$s</string>
     <string name="pause_next">Next at %1$s: %2$s</string>
     <string name="settings_pause_info">Pause screen</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">All (%1$d)</string>
+    <string name="radio_playing">Playing</string>
+    <string name="radio_playing_hint">Playing while you browse</string>
+    <string name="radio_paused">Paused</string>
+    <string name="radio_loading">Connecting…</string>
+    <string name="radio_failed">The station is not playing. Press Resume to try again.</string>
+    <string name="radio_pause">Pause</string>
+    <string name="radio_resume">Resume</string>
+    <string name="radio_stop">Stop</string>
+    <string name="playlist_stat_radio">Radio stations</string>
     <string name="settings_advanced">Advanced settings</string>
     <string name="settings_advanced_summary">Also shows rarely used items: buffer, decoder, channel rules, OpenSubtitles and more. Turning it off only hides them; nothing is reset.</string>
     <string name="settings_pause_info_summary">After 10 seconds of pause the controls give way to the title, description, time left and a clock. When off, the picture just dims. The first key or touch brings the controls back.</string>

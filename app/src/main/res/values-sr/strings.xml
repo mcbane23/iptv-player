@@ -829,6 +829,17 @@
     <string name="pause_on_channel">Pauzirano · %1$s</string>
     <string name="pause_next">Sledi u %1$s: %2$s</string>
     <string name="settings_pause_info">Ekran pauze</string>
+    <string name="radio_title">Radio</string>
+    <string name="radio_all">Sve (%1$d)</string>
+    <string name="radio_playing">Svira</string>
+    <string name="radio_playing_hint">Svira dok biraš dalje</string>
+    <string name="radio_paused">Pauzirano</string>
+    <string name="radio_loading">Povezivanje…</string>
+    <string name="radio_failed">Stanica ne svira. Pritisni Nastavi za novi pokušaj.</string>
+    <string name="radio_pause">Pauza</string>
+    <string name="radio_resume">Nastavi</string>
+    <string name="radio_stop">Zaustavi</string>
+    <string name="playlist_stat_radio">Radio stanice</string>
     <string name="settings_advanced">Napredna podešavanja</string>
     <string name="settings_advanced_summary">Prikazuje i retko korišćene stavke: bafer, dekoder, pravila za kanale, OpenSubtitles i druge. Isključivanje ih samo sakriva, ništa se ne vraća na podrazumevano.</string>
     <string name="settings_pause_info_summary">Posle 10 sekundi pauze umesto kontrola se vide naslov, opis, koliko je ostalo i sat. Kad je isključeno, slika se samo zatamni. Prvi taster ili dodir vraća kontrole.</string>

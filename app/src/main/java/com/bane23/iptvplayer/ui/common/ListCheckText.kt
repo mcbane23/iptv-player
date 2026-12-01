@@ -28,6 +28,7 @@ fun formatShortDay(timeMs: Long): String =
 fun ListStats.tiles(): List<Pair<String, String>> = buildList {
     movies?.let { add(stringResource(R.string.playlist_stat_movies) to formatCount(it)) }
     series?.let { add(stringResource(R.string.playlist_stat_series) to formatCount(it)) }
+    if (radio > 0) add(stringResource(R.string.playlist_stat_radio) to formatCount(radio))
     val until = guideUntil
     if (until == null) {
         add(stringResource(R.string.playlist_stat_guide) to stringResource(R.string.playlist_stat_guide_none))
