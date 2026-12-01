@@ -74,26 +74,37 @@ LAST = ["Hartwell", "Morrow", "Vance", "Ellery", "Quinlan", "Ashby", "Corwin", "
 MOVIES = [
     # (id, naziv, kategorija, godina, ocena, minuti)
     (1001, "The Lantern Keeper", "11", 2026, 8.1, 118), (1002, "Glass Harbor", "11", 2026, 7.6, 104),
-    (1003, "Midnight Orchard", "11", 2025, 7.9, 126), (1004, "Ember Road", "13", 2025, 7.2, 97),
-    (1005, "Copper Skies", "15", 2026, 8.4, 132), (1006, "A Quiet Tide", "12", 2024, 7.4, 101),
-    (1007, "The Last Paper Kite", "13", 2025, 8.0, 112), (1008, "Northbound Lights", "12", 2024, 6.9, 95),
-    (1009, "The Cartographer's Daughter", "12", 2025, 7.8, 121), (1010, "Signal at Dusk", "15", 2026, 7.3, 108),
-    (1011, "Saltmarsh Summer", "14", 2024, 6.8, 92), (1012, "Iron Meridian", "15", 2025, 7.7, 129),
-    (1013, "Paper Moons", "14", 2026, 7.1, 99), (1014, "The Clockmaker's Garden", "12", 2024, 8.2, 115),
+    (1003, "Midnight Orchard", "11", 2025, 7.9, 126), (1004, "Ember Road", "11", 2025, 7.2, 97),
+    (1005, "Copper Skies", "11", 2026, 8.4, 132), (1006, "A Quiet Tide", "11", 2024, 7.4, 101),
+    (1007, "The Last Paper Kite", "11", 2025, 8.0, 112), (1008, "Northbound Lights", "11", 2024, 6.9, 95),
+    (1009, "The Cartographer's Daughter", "11", 2025, 7.8, 121), (1010, "Signal at Dusk", "11", 2026, 7.3, 108),
+    (1011, "Saltmarsh Summer", "14", 2024, 6.8, 92), (1012, "Iron Meridian", "11", 2025, 7.7, 129),
+    (1013, "Paper Moons", "14", 2026, 7.1, 99), (1014, "The Clockmaker's Garden", "11", 2024, 8.2, 115),
     (1015, "Wild Cedar", "13", 2025, 7.0, 103), (1016, "Orbit of Small Things", "15", 2026, 7.5, 110),
 ]
 
 SERIES_CATEGORIES = [("21", "Popular Series"), ("22", "Crime"), ("23", "Family")]
 SERIES = [
     # (id, naziv, kategorija, godina, ocena, sezone)
-    (2001, "Harbor Lights", "21", 2026, 8.3, 3), (2002, "The Kestrel Files", "22", 2025, 8.0, 2),
-    (2003, "Orbit Station Nine", "21", 2026, 7.9, 2), (2004, "Willow Lane", "23", 2024, 7.2, 4),
-    (2005, "Salt & Cedar", "21", 2025, 7.6, 1), (2006, "Quiet Precinct", "22", 2026, 7.8, 2),
-    (2007, "The Lighthouse Diaries", "23", 2025, 7.4, 3), (2008, "Copperfield Road", "22", 2024, 7.1, 2),
+    (2001, "Harbor Lights", "21", 2026, 8.3, 3), (2002, "The Kestrel Files", "21", 2025, 8.0, 2),
+    (2003, "Orbit Station Nine", "21", 2026, 7.9, 2), (2004, "Willow Lane", "21", 2024, 7.2, 4),
+    (2005, "Salt & Cedar", "21", 2025, 7.6, 1), (2006, "Quiet Precinct", "21", 2026, 7.8, 2),
+    (2007, "The Lighthouse Diaries", "21", 2025, 7.4, 3), (2008, "Copperfield Road", "22", 2024, 7.1, 2),
 ]
 
 GENRES = {"11": "Drama, Mystery", "12": "Drama", "13": "Adventure", "14": "Comedy", "15": "Sci-Fi, Thriller",
           "21": "Drama", "22": "Crime, Mystery", "23": "Family, Comedy"}
+
+
+GENRE_LIST = ["Drama, Mystery", "Adventure, Family", "Sci-Fi, Thriller", "Drama, Romance", "Comedy",
+              "Mystery, Crime", "Adventure, Fantasy", "Drama"]
+
+MORE = [
+    " Along the way, old secrets surface and every choice comes with a price.",
+    " What starts as a small favour turns into the journey of a lifetime.",
+    " Beautifully shot and quietly moving, it is a story about home and the people who make it.",
+    " Nothing is quite what it seems, and time is running out.",
+]
 
 
 def seeded(text):
@@ -343,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             return {
                 "info": {"name": name, "movie_image": self.img(f"poster{mid}.jpg"),
                          "backdrop_path": [self.img(f"backdrop{mid}_0.jpg"), self.img(f"backdrop{mid}_1.jpg")],
-                         "plot": PLOTS[mid % len(PLOTS)], "genre": GENRES[c], "cast": people(name, 4),
+                         "plot": PLOTS[mid % len(PLOTS)] + MORE[mid % len(MORE)], "genre": GENRE_LIST[mid % len(GENRE_LIST)], "cast": people(name, 4),
                          "director": people(name + "dir", 1), "releasedate": f"{year}-0{mid % 9 + 1}-14",
                          "rating": str(rating), "duration_secs": minutes * 60,
                          "duration": f"{minutes // 60:02d}:{minutes % 60:02d}:00"},
@@ -371,8 +382,9 @@ class Handler(BaseHTTPRequestHandler):
                               "movie_image": self.img(f"ep{sid}_{season}_{e}.jpg"), "duration_secs": 2700}}
                     for e in range(1, 9)]
             return {
-                "info": {"name": name, "cover": self.img(f"cover{sid}.jpg"), "plot": PLOTS[sid % len(PLOTS)],
-                         "genre": GENRES[c], "cast": people(name, 4), "releaseDate": f"{year}-03-01",
+                "info": {"name": name, "cover": self.img(f"cover{sid}.jpg"),
+                         "plot": PLOTS[sid % len(PLOTS)] + MORE[sid % len(MORE)],
+                         "genre": GENRE_LIST[(sid + 3) % len(GENRE_LIST)], "cast": people(name, 4), "releaseDate": f"{year}-03-01",
                          "rating": str(rating), "backdrop_path": [self.img(f"backdrop{sid}_0.jpg")]},
                 "episodes": episodes,
             }

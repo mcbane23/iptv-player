@@ -4,7 +4,7 @@ shot 01-live
 tap 337 1830
 wait 5
 shot 02-movies
-tap 250 650
+tap 180 650
 wait 6
 shot 03-movie
 key BACK
@@ -12,7 +12,7 @@ wait 2
 tap 540 1830
 wait 5
 shot 04-series
-tap 250 650
+tap 180 650
 wait 6
 shot 05-series-details
 key BACK
@@ -21,4 +21,11 @@ tap 133 1830
 wait 3
 tap 540 1320
 wait 10
-shot 06-channel
+shot x1-channel
+# Napomena „Veća slika vodoravno”: dugme Okreni.
+tap 904 452
+wait 8
+shot x2-landscape
+tap 960 540
+wait 2
+shot 06-player
