@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
+import com.bane23.iptvplayer.BuildConfig
 import com.bane23.iptvplayer.data.backup.IncomingBackup
 import com.bane23.iptvplayer.data.cast.CastCommand
 import com.bane23.iptvplayer.data.cast.CastHandler
@@ -97,7 +98,10 @@ class CastReceiver @Inject constructor(
         } catch (_: RuntimeException) {
             null
         }
-        named?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "TV"
+        val base = named?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "TV"
+        // Test verzija je posebna aplikacija na istom TV-u: telefon mora da je razlikuje (Bane, 1. 12. 2026),
+        // jer povezivanje pamti po imenu TV-a.
+        if (BuildConfig.APPLICATION_ID.endsWith(DEV_SUFFIX)) "$base (Dev)" else base
     }
 
     /** Pokreće prijem (aplikacija je postala vidljiva). */
@@ -244,6 +248,7 @@ class CastReceiver @Inject constructor(
 
     private companion object {
         const val TAG = "CastReceiver"
+        const val DEV_SUFFIX = ".dev"
         const val KEY_LENGTH = 32
         const val KEY_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 

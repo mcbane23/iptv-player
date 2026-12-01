@@ -972,7 +972,8 @@
     <string name="backup_import_failed">The import was interrupted by an error. What was imported until then stays.</string>
     <string name="backup_working">Working…</string>
     <string name="backup_tv_folder">Files are saved to and read from the Download/Glowbox folder on this device.</string>
-    <string name="backup_tv_no_files">There are no export files in Download/Glowbox.</string>
+    <string name="backup_tv_no_files">This app has not saved any export files in Download/Glowbox. Send a file made elsewhere from the phone.</string>
+    <string name="backup_tv_no_files_picker">This app has not saved any export files in Download/Glowbox. For other files use Choose a file, or send the file from the phone.</string>
     <string name="backup_tv_allow_files">Allow access to files</string>
     <string name="backup_tv_allow_files_summary">Without it the app sees only files it made itself, not one copied from another device or left from an earlier installation.</string>
     <string name="backup_tv_allow_files_missing">This device has no screen for that permission. Only files made by this installation can be imported.</string>

@@ -976,7 +976,8 @@
     <string name="backup_import_failed">Uvoz je prekinula greška. Ono što je do tada uvezeno ostaje.</string>
     <string name="backup_working">Radim…</string>
     <string name="backup_tv_folder">Fajlovi se čuvaju u folder Download/Glowbox na ovom uređaju i čitaju iz njega.</string>
-    <string name="backup_tv_no_files">U folderu Download/Glowbox nema fajlova izvoza.</string>
+    <string name="backup_tv_no_files">Ova aplikacija nije sačuvala nijedan fajl izvoza u Download/Glowbox. Fajl napravljen negde drugde pošalji sa telefona.</string>
+    <string name="backup_tv_no_files_picker">Ova aplikacija nije sačuvala nijedan fajl izvoza u Download/Glowbox. Za ostale fajlove koristi Izaberi fajl ili pošalji fajl sa telefona.</string>
     <string name="backup_tv_allow_files">Dozvoli pristup fajlovima</string>
     <string name="backup_tv_allow_files_summary">Bez toga aplikacija vidi samo fajlove koje je sama napravila, a ne i fajl prenet sa drugog uređaja ili ostao od ranije instalacije.</string>
     <string name="backup_tv_allow_files_missing">Ovaj uređaj nema ekran za tu dozvolu. Mogu da se uvezu samo fajlovi koje je napravila ova instalacija.</string>

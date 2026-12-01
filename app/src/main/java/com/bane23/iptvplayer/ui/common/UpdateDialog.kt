@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -211,7 +212,8 @@ internal fun UpdateAlert(content: AlertContent) {
     val (title, text, confirm, onDismiss, dismiss, progress, notes) = content
     val confirmFocus = remember { FocusRequester() }
     var confirmFocused by remember { mutableStateOf(false) }
-    var dismissFocused by remember { mutableStateOf(false) }
+    // Korisnik je već pritisnuo taster na daljinskom: fokus se od tada više ne pomera sam.
+    var userMoved by remember { mutableStateOf(false) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -220,11 +222,13 @@ internal fun UpdateAlert(content: AlertContent) {
         SideEffect { window?.setWindowAnimations(0) }
         // Na TV-u fokus mora odmah biti na „Ažuriraj”, inače daljinski nema šta da pritisne. Pri pokretanju
         // prozor dijaloga dobija fokus tek posle glavnog ekrana i tada ume da izgubi fokus dugmeta, pa se
-        // fokus traži kad prozor postane aktivan i još kratko posle toga, dok nijedno dugme nije u fokusu.
+        // fokus traži kad prozor postane aktivan i još kratko posle toga. Sistem ume sam da stavi fokus na
+        // prvo dugme (npr. „Zatvori aplikaciju”), pa se ne čeka da nijedno nije u fokusu, nego dok korisnik
+        // ne pritisne taster.
         val windowFocused = LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(windowFocused, title, confirm.first) {
             repeat(FOCUS_ATTEMPTS) {
-                if (!confirmFocused && !dismissFocused) runCatching { confirmFocus.requestFocus() }
+                if (!confirmFocused && !userMoved) runCatching { confirmFocus.requestFocus() }
                 delay(FOCUS_STEP_MS)
             }
         }
@@ -233,6 +237,10 @@ internal fun UpdateAlert(content: AlertContent) {
             modifier = Modifier
                 .fillMaxSize()
                 .userActivity()
+                .onPreviewKeyEvent {
+                    userMoved = true
+                    false
+                }
                 // Dodir pored kartice zatvara; pointerInput umesto clickable da na TV-u ne prima fokus.
                 .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
                 .padding(24.dp),
@@ -271,7 +279,7 @@ internal fun UpdateAlert(content: AlertContent) {
                             .padding(top = 24.dp),
                     ) {
                         dismiss?.let { (label, action) ->
-                            AlertButton(label = label, onClick = action, onFocus = { dismissFocused = it })
+                            AlertButton(label = label, onClick = action)
                         }
                         AlertButton(
                             label = confirm.first,
