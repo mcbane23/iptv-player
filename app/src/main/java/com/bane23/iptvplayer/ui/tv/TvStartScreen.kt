@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +37,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -568,9 +571,11 @@ private fun StartRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 48.dp),
         )
+        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             LazyRow(
-                modifier = Modifier.fillMaxWidth().focusRestorer(),
+                state = rowState,
+                modifier = Modifier.fillMaxWidth().hidePassedItems(rowState).focusRestorer(),
                 // Mesto za uvećan poster u fokusu i margina za overscan.
                 contentPadding = PaddingValues(horizontal = 43.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -628,9 +633,11 @@ private fun NowRow(
                 }
             }
         }
+        val rowState = rememberLazyListState()
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             LazyRow(
-                modifier = Modifier.fillMaxWidth().focusRestorer(),
+                state = rowState,
+                modifier = Modifier.fillMaxWidth().hidePassedItems(rowState).focusRestorer(),
                 contentPadding = PaddingValues(horizontal = 43.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 content = content,
@@ -771,6 +778,25 @@ private fun nowLine(channel: Channel, nowMs: Long): String? {
     val minutes = ((stop - nowMs + 59_999) / 60_000).toInt()
     val left = stringResource(R.string.home_now_left, minutes)
     return channel.nextTitle?.let { left + " · " + stringResource(R.string.home_now_next, it) } ?: left
+}
+
+/**
+ * Ne crta stavke reda koje su otišle levo, iza prve cele: one bi stajale ispod bočnog menija i videle se
+ * kroz njegovo staklo (Bane). Seče se tačno na desnoj ivici takve stavke, pa oreol i uvećan poster prve
+ * cele stavke ostaju vidljivi.
+ */
+private fun Modifier.hidePassedItems(state: LazyListState): Modifier = drawWithContent {
+    val info = state.layoutInfo
+    val passed = info.visibleItemsInfo.lastOrNull { it.offset < 0 }
+    if (passed == null) {
+        drawContent()
+    } else {
+        val far = size.width + size.height
+        val edge = info.beforeContentPadding + passed.offset + passed.size.toFloat()
+        clipRect(left = edge, top = -far, right = far, bottom = far) {
+            this@drawWithContent.drawContent()
+        }
+    }
 }
 
 private val POSTER_WIDTH = 132.dp
