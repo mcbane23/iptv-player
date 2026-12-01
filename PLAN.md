@@ -969,6 +969,10 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       aplikaciju” (isto i posle brisanja podataka aplikacije, jer baza tada ne postoji); postojeći korisnici
       posle ažuriranja ne dobijaju dijalog. Napomena i „Napravio Branislav
       Panajotović” stalno stoje u Podešavanja → O aplikaciji
+- [x] „Šta je sada na TV-u” na TV „Početnoj” (Bane, 1. 12. 2026, predlog 3a iz poređenja sa drugim plejerima):
+      red omiljenih kanala je sada prvi i zove se „Šta je sada na TV-u”; kartica ima kanal, emisiju koja traje,
+      traku napretka i „još N min · zatim …”. Kad postoje liste omiljenih, čipovi pored naslova biraju
+      „Omiljeni” ili jednu listu; izbor se pamti. Bez omiljenih red i dalje pokazuje nedavno gledane
 
 ## 7. Testiranje
 

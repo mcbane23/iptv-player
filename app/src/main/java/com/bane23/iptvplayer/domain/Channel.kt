@@ -98,6 +98,8 @@ data class Channel(
     val stableKey: String = "",
     /** Sekcija omiljenih u kojoj je kanal; popunjena samo u spisku „Omiljeni”, inače null. */
     val favoriteSection: Long? = null,
+    /** Naslov emisije posle tekuće; popunjen samo za red „Šta je sada na TV-u” na „Početnoj”. */
+    val nextTitle: String? = null,
 ) {
     /** Koliki deo tekuće emisije je prošao u trenutku [nowMs] (0 do 1), ili null bez vodiča. */
     fun nowProgress(nowMs: Long): Float? {

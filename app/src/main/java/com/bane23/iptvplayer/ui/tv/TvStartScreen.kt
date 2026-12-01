@@ -83,8 +83,8 @@ import com.bane23.iptvplayer.ui.common.theme.glassState
 import com.bane23.iptvplayer.ui.common.theme.focusHalo
 
 /**
- * „Početna” na TV-u: redovi „Nastavi gledanje”, omiljeni kanali sa emisijom koja je sada na
- * programu i nedavno dodati filmovi i serije. Red bez sadržaja se ne prikazuje.
+ * „Početna” na TV-u: redovi „Šta je sada na TV-u” (omiljeni kanali sa emisijom koja traje), „Nastavi
+ * gledanje” i nedavno dodati filmovi i serije. Red bez sadržaja se ne prikazuje.
  */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -101,6 +101,7 @@ fun TvStartScreen(
     val continueWaiting = continueRow?.waiting == true
     val continueLoaded = continueRow?.takeUnless { it.waiting }
     val channelRow by viewModel.channelRow.collectAsStateWithLifecycle()
+    val nowGroups by viewModel.nowGroups.collectAsStateWithLifecycle()
     val added by viewModel.added.collectAsStateWithLifecycle()
     val favoriteMovies by viewModel.favoriteMovies.collectAsStateWithLifecycle()
     val favoriteSeries by viewModel.favoriteSeries.collectAsStateWithLifecycle()
@@ -221,8 +222,8 @@ fun TvStartScreen(
         // na koji fokus pređe strelicom Gore, u tom trenutku još nije među vidljivim redovima.
         val rowKeys by rememberUpdatedState(
             listOfNotNull(
-                "continue".takeIf { continueItems.isNotEmpty() || continueWaiting },
                 "channels".takeIf { channels.isNotEmpty() },
+                "continue".takeIf { continueItems.isNotEmpty() || continueWaiting },
                 "movies".takeIf { added.movies.isNotEmpty() },
                 "series".takeIf { added.series.isNotEmpty() },
             ),
@@ -270,6 +271,47 @@ fun TvStartScreen(
                 .focusGroup(),
             contentPadding = PaddingValues(bottom = 27.dp),
         ) {
+            // „Šta je sada na TV-u” je prvi red (Bane, 1. 12. 2026, predlog 3a).
+            if (channels.isNotEmpty()) {
+                item(key = "channels") {
+                    val group = channelRow?.group ?: ChannelGroups.FAVORITES
+                    val favoritesLabel = stringResource(
+                        if (group == ChannelGroups.RECENT) R.string.home_now_recent else R.string.home_now_favorites,
+                    )
+                    // Čipovi samo kad postoje liste omiljenih; prvi je „Omiljeni” (ili nedavno gledani).
+                    val chips = if (nowGroups.isEmpty()) {
+                        emptyList()
+                    } else {
+                        listOf(ChannelGroups.FAVORITES to favoritesLabel) + nowGroups.map { it.groupId to it.name }
+                    }
+                    NowRow(
+                        title = stringResource(R.string.home_now_on_tv),
+                        chips = chips,
+                        selected = if (group == ChannelGroups.RECENT) ChannelGroups.FAVORITES else group,
+                        onSelect = viewModel::selectNowGroup,
+                        onChipFocused = { showRow("channels") },
+                        scrollSpec = edgeSpec,
+                    ) {
+                        itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
+                            val focusKey = "channel-${channel.id}"
+                            ChannelTile(
+                                channel = channel,
+                                nowMs = now,
+                                onClick = {
+                                    returning = true
+                                    onPlay(channel.id, group)
+                                },
+                                onFocused = {
+                                    lastFocusKey = focusKey
+                                    showRow("channels")
+                                    viewModel.focusChannel(channel)
+                                },
+                                modifier = firstFocus("channels", index).then(Modifier.returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
+                            )
+                        }
+                    }
+                }
+            }
             if (continueWaiting) {
                 item(key = "continue") { WaitingRow(stringResource(R.string.vod_continue_watching)) }
             } else if (continueItems.isNotEmpty()) {
@@ -292,31 +334,6 @@ fun TvStartScreen(
                                 },
                                 onLongClick = { menuContinue = item },
                                 modifier = firstFocus("continue", index).then(Modifier.width(POSTER_WIDTH).returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
-                            )
-                        }
-                    }
-                }
-            }
-            if (channels.isNotEmpty()) {
-                item(key = "channels") {
-                    val group = channelRow?.group ?: ChannelGroups.FAVORITES
-                    val title = if (group == ChannelGroups.FAVORITES) R.string.home_favorite_channels else R.string.home_recent_channels
-                    StartRow(stringResource(title), edgeSpec) {
-                        itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
-                            val focusKey = "channel-${channel.id}"
-                            ChannelTile(
-                                channel = channel,
-                                nowMs = now,
-                                onClick = {
-                                    returning = true
-                                    onPlay(channel.id, group)
-                                },
-                                onFocused = {
-                                    lastFocusKey = focusKey
-                                    showRow("channels")
-                                    viewModel.focusChannel(channel)
-                                },
-                                modifier = firstFocus("channels", index).then(Modifier.returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
                             )
                         }
                     }
@@ -564,6 +581,96 @@ private fun StartRow(
 }
 
 /**
+ * Red „Šta je sada na TV-u”: naslov, čipovi za izbor liste omiljenih (kad liste postoje) i kanali.
+ * Strelica gore sa kanala vodi na čipove.
+ */
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun NowRow(
+    title: String,
+    chips: List<Pair<Long, String>>,
+    selected: Long,
+    onSelect: (Long) -> Unit,
+    onChipFocused: () -> Unit,
+    scrollSpec: BringIntoViewSpec,
+    content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+) {
+    Column(modifier = Modifier.padding(top = 10.dp)) {
+        Row(
+            modifier = Modifier.padding(horizontal = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+            if (chips.isNotEmpty()) {
+                CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
+                    LazyRow(
+                        modifier = Modifier.focusRestorer(),
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(chips.size, key = { chips[it].first }) { index ->
+                            val (group, name) = chips[index]
+                            NowChip(
+                                text = name,
+                                selected = group == selected,
+                                onClick = { onSelect(group) },
+                                onFocused = onChipFocused,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().focusRestorer(),
+                contentPadding = PaddingValues(horizontal = 43.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+/** Čip za izbor liste u redu „Šta je sada na TV-u”: izabran je u boji teme, u fokusu pun akcenat. */
+@Composable
+private fun NowChip(text: String, selected: Boolean, onClick: () -> Unit, onFocused: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .glassState(colors.primary, focused, selected = selected, shape = shape)
+            .onFocusChanged {
+                if (it.isFocused && !focused) onFocused()
+                focused = it.isFocused
+            }
+            .combinedClickable(onClick = onClick)
+            .tvItemSemantics(text)
+            .padding(horizontal = 14.dp, vertical = 5.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = when {
+                focused -> colors.onPrimary
+                selected -> colors.primary
+                else -> colors.onSurface
+            },
+            maxLines = 1,
+        )
+    }
+}
+
+/**
  * Da li je stavka [key] ona na kojoj je fokus bio poslednji. Stavka prati samo ovaj odgovor, a ne samu
  * vrednost, pa se pri koraku D-pada iznova crtaju samo dve stavke, a ne svi redovi.
  */
@@ -613,7 +720,7 @@ private fun ChannelTile(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .tvItemSemantics(listOfNotNull(channel.name, channel.nowTitle).joinToString(", "))
+                .tvItemSemantics(listOfNotNull(channel.name, channel.nowTitle, nowLine(channel, nowMs)).joinToString(", "))
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -621,16 +728,23 @@ private fun ChannelTile(
             Column(modifier = Modifier.padding(start = 12.dp)) {
                 Text(
                     text = channel.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = content.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = channel.nowTitle ?: stringResource(R.string.home_now_no_guide),
                     style = MaterialTheme.typography.bodyLarge,
                     color = content,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                channel.nowTitle?.let { title ->
+                nowLine(channel, nowMs)?.let { line ->
                     Text(
-                        text = title,
+                        text = line,
                         style = MaterialTheme.typography.bodySmall,
-                        color = content.copy(alpha = 0.75f),
+                        color = content.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -649,12 +763,22 @@ private fun ChannelTile(
     }
 }
 
+/** „još 25 min · zatim Vesti” za kanal sa vodičem; null kad se ne zna kada se emisija završava. */
+@Composable
+private fun nowLine(channel: Channel, nowMs: Long): String? {
+    val stop = channel.nowStopMs ?: return null
+    if (stop <= nowMs) return null
+    val minutes = ((stop - nowMs + 59_999) / 60_000).toInt()
+    val left = stringResource(R.string.home_now_left, minutes)
+    return channel.nextTitle?.let { left + " · " + stringResource(R.string.home_now_next, it) } ?: left
+}
+
 private val POSTER_WIDTH = 132.dp
 private val HERO_HEIGHT = 176.dp
 // Otprilike visina postera sa nazivom u dva reda.
 private val WAITING_ROW_HEIGHT = 220.dp
-private val CHANNEL_WIDTH = 240.dp
-private val CHANNEL_HEIGHT = 68.dp
+private val CHANNEL_WIDTH = 280.dp
+private val CHANNEL_HEIGHT = 84.dp
 private const val REFOCUS_DELAY_MS = 150L
 private const val RETURN_FOCUS_FRAMES = 30
 private const val LOADING_DELAY_MS = 300L

@@ -506,6 +506,13 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[SCREEN_DIM] = ScreenDim.fromStored(percent) }
     }
 
+    /** Grupa kanala za red „Šta je sada na TV-u” na „Početnoj” (vidi `ChannelGroups`); null = omiljeni. */
+    val homeNowGroup: Flow<Long?> = dataStore.data.map { it[HOME_NOW_GROUP] }.distinctUntilChanged()
+
+    suspend fun setHomeNowGroup(group: Long) {
+        dataStore.edit { it[HOME_NOW_GROUP] = group }
+    }
+
     /** TV: margine ekrana u procentima (vidi [ScreenMargin]). */
     val screenMargin: Flow<Int> = dataStore.data.map { ScreenMargin.fromStored(it[SCREEN_MARGIN]) }.distinctUntilChanged()
 
@@ -754,6 +761,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val SCREENSAVER_MINUTES = intPreferencesKey("screensaver_minutes")
         val SCREEN_DIM = intPreferencesKey("screen_dim")
         val SCREEN_MARGIN = intPreferencesKey("screen_margin")
+        val HOME_NOW_GROUP = longPreferencesKey("home_now_group")
         val WEATHER_CITY = stringPreferencesKey("weather_city")
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val ACTIVE_PLAYLIST_ID = longPreferencesKey("active_playlist_id")
