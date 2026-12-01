@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.common
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.bane23.iptvplayer.R
@@ -86,7 +87,7 @@ fun ListCheck.lines(): List<Pair<CheckLevel, String>> = buildList {
     add(guideLevel to guide)
     // Probno puštanje
     val channel = streamChannel.orEmpty()
-    val seconds = streamMs?.let { String.format(Locale.getDefault(), "%.1f", it / 1000.0) }.orEmpty()
+    val seconds = streamMs?.let { String.format(LocalConfiguration.current.locales[0], "%.1f", it / 1000.0) }.orEmpty()
     val stream = when (streamLevel) {
         CheckLevel.SKIPPED -> stringResource(R.string.check_stream_busy)
         CheckLevel.FAIL -> if (channel.isEmpty()) stringResource(R.string.check_stream_none) else stringResource(R.string.check_stream_fail, channel)
