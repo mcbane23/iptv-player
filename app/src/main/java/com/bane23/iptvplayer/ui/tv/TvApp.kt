@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.tv.material3.MaterialTheme
 import com.bane23.iptvplayer.ui.common.theme.LocalGlowDrawnBehind
 import com.bane23.iptvplayer.ui.common.theme.glowBackground
 import androidx.navigation3.runtime.NavKey
