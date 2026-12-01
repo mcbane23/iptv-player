@@ -27,9 +27,6 @@ import com.bane23.iptvplayer.domain.Category
 import com.bane23.iptvplayer.domain.CategoryArrange
 import com.bane23.iptvplayer.domain.Channel
 import com.bane23.iptvplayer.domain.RadioStation
-import com.bane23.iptvplayer.data.epg.SportEvent
-import com.bane23.iptvplayer.data.epg.SportSchedule
-import kotlinx.coroutines.flow.distinctUntilChanged
 import com.bane23.iptvplayer.domain.ChannelFilter
 import com.bane23.iptvplayer.domain.ChannelRules
 import com.bane23.iptvplayer.domain.PlaylistType
@@ -280,17 +277,6 @@ class ChannelRepository @Inject constructor(
         val names = if (rows.isEmpty()) emptyMap() else categoryDao.getByPlaylist(playlistId).associate { it.id to it.name }
         rows.map { RadioStation(it.toDomain(), it.categoryId?.let(names::get)) }
     }
-
-    /** Utakmice iz vodiča liste od sada do nedelju dana unapred (odeljak Sport). */
-    suspend fun sportEvents(playlistId: Long): List<SportEvent> {
-        val now = System.currentTimeMillis()
-        val rows = channelDao.sportCandidates(playlistId, now, now + SPORT_AHEAD_MS)
-        return withContext(Dispatchers.Default) { SportSchedule.events(rows) }
-    }
-
-    /** Vreme poslednjeg učitavanja vodiča liste; menja se posle svakog osvežavanja vodiča. */
-    fun epgRefreshedAt(playlistId: Long): Flow<Long?> =
-        playlistDao.observeById(playlistId).map { it?.epgRefreshedAt }.distinctUntilChanged()
 
     /** Kanal nema program (radio, lokalni kanal): više se ne broji među kanalima bez programa. */
     suspend fun markNoGuide(channel: Channel) = settings.addNoGuideChannel(channel.playlistId, channel.stableKey)
@@ -599,7 +585,6 @@ class ChannelRepository @Inject constructor(
 
     private companion object {
         const val PAGE_SIZE = 60
-        const val SPORT_AHEAD_MS = 8 * 24 * 60 * 60_000L
 
         /** Najviše kanala koji se u pretrazi nude uz promašeno slovo (ograničenje broja vrednosti u upitu). */
         const val NEAR_LIMIT = 200

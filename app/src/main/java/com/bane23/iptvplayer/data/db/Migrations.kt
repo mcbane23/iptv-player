@@ -303,7 +303,7 @@ object Migrations {
         }
     }
 
-    /** 28 → 29: oznake vrste emisije iz vodiča (odeljak Sport). Popunjavaju se pri sledećem učitavanju vodiča. */
+    /** 28 → 29: oznake vrste emisije iz vodiča (za odeljak Sport, koji je posle uklonjen; kolona ostaje prazna). */
     private val MIGRATION_28_29 = object : Migration(28, 29) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE `epg_programs` ADD COLUMN `category` TEXT")

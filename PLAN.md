@@ -1016,12 +1016,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       kategorijama, traka „svira” sa Pauza/Zaustavi. Telefon: čip „Radio” u Uživo (uspravno), spisak i traka dole,
       svira i sa ugašenim ekranom. Radio svira bez ekrana plejera i staje čim krene drugo puštanje (jedna veza).
       Kartica liste pokazuje broj radio stanica
-- [x] Sport (Bane, 1. 12. 2026, predlog 1; izvor: vodič liste, bez spoljnog servisa): utakmica je emisija
-      „A – B” / „A vs B” na sportskom kanalu (naziv ili kategorija liste), ili gde vodič, odnosno naslov, kaže
-      da je sport; reprize, najave, studiji i sažeci se preskaču. Ista utakmica na više kanala je jedan red.
-      XMLTV `<category>` se čuva (DB v29 `epg_programs.category`); sportski kanali čuvaju vodič 7 dana unapred.
-      TV: stavka „Sport” u meniju levo (samo kad ima utakmica), dani levo, čipovi po sportu, OK: gledaj,
-      podsetnik, drugi kanali. Telefon: čip „Sport” u Uživo (uspravno), dodir pušta, zvonce za podsetnik
+- [ ] ~~Sport~~ (predlog 1): napravljen iz vodiča liste (#356), pa uklonjen (Bane, 1. 12. 2026: nepouzdano jer
+      zavisi od vodiča; utakmica se nalazi pretragom). DB v29 kolona `epg_programs.category` ostaje prazna.
 
 ## 7. Testiranje
 

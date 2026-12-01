@@ -146,21 +146,6 @@ data class ProgramHit(
     val key: String get() = "$playlistId|$stableKey|$startMs"
 }
 
-/** Emisija iz vodiča koja bi mogla da bude utakmica, sa kanalom na kom je (odeljak Sport). */
-data class SportRow(
-    val channelId: Long,
-    val channelName: String,
-    val logo: String?,
-    val playlistId: Long,
-    val stableKey: String,
-    val categoryName: String?,
-    val startMs: Long,
-    val stopMs: Long,
-    val title: String,
-    val description: String?,
-    val epgCategory: String?,
-)
-
 @Dao
 interface PlaylistDao {
     @Query(
@@ -475,23 +460,6 @@ interface ChannelDao {
     )
     suspend fun searchPrograms(playlistId: Long, pattern: String, now: Long, limit: Int): List<ProgramHit>
 
-    /**
-     * Emisije koje se još nisu završile, a naziv im ima oblik „A – B” (ili „A vs B”), na kanalima koje korisnik
-     * vidi; da li je to zaista utakmica odlučuje [com.bane23.iptvplayer.data.epg.SportMatch]. Isti strim se
-     * računa jednom.
-     */
-    @Query(
-        "SELECT ch.id AS channelId, ch.name AS channelName, ch.logo AS logo, ch.playlistId AS playlistId, ch.stableKey AS stableKey, " +
-            "(SELECT g.name FROM categories g WHERE g.id = ch.categoryId) AS categoryName, e.startMs AS startMs, e.stopMs AS stopMs, " +
-            "e.title AS title, e.description AS description, e.category AS epgCategory " +
-            "FROM epg_programs e JOIN channels ch ON ch.playlistId = e.playlistId AND ch.epgKey = e.channelKey " +
-            "WHERE $IN_SCOPE AND e.stopMs > :now AND e.startMs < :until AND ch.radio = 0 " +
-            "AND (e.title LIKE '% - %' OR e.title LIKE '% – %' OR e.title LIKE '% — %' OR e.title LIKE '% vs %' " +
-            "OR e.title LIKE '% vs. %' OR e.title LIKE '% v %') $NOT_HIDDEN " +
-            "GROUP BY ch.playlistId, ch.stableKey, e.startMs ORDER BY e.startMs, ch.playlistId, ch.sortOrder",
-    )
-    suspend fun sportCandidates(playlistId: Long, now: Long, until: Long): List<SportRow>
-
     @Query("SELECT ch.id $FAVORITE_CHANNELS")
     suspend fun favoriteIds(playlistId: Long): List<Long>
 
@@ -547,10 +515,7 @@ interface ChannelDao {
     @Query("SELECT ch.* FROM channels ch WHERE $IN_SCOPE AND ch.number = :number AND $SHOWN ORDER BY ch.playlistId, ch.sortOrder LIMIT 1")
     suspend fun byNumber(playlistId: Long, number: Int): ChannelEntity?
 
-    @Query(
-        "SELECT ch.id AS id, ch.name AS name, ch.tvgId AS tvgId, ch.catchupType AS catchupType, ch.stableKey AS stableKey, " +
-            "(SELECT g.name FROM categories g WHERE g.id = ch.categoryId) AS categoryName FROM channels ch WHERE ch.playlistId = :playlistId",
-    )
+    @Query("SELECT id, name, tvgId, catchupType, stableKey FROM channels WHERE playlistId = :playlistId")
     suspend fun epgRows(playlistId: Long): List<ChannelEpgRow>
 
     @Query("UPDATE channels SET epgKey = :epgKey WHERE id IN (:ids)")

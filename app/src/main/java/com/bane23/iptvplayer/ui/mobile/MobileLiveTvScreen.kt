@@ -1,7 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import com.bane23.iptvplayer.ui.common.RadioViewModel
-import com.bane23.iptvplayer.ui.common.SportViewModel
 import com.bane23.iptvplayer.ui.common.lock.channel
 import com.bane23.iptvplayer.ui.common.lock.LockAction
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
@@ -131,7 +130,6 @@ fun MobileLiveTvScreen(
     playlistsViewModel: PlaylistsViewModel = hiltViewModel(),
     previewViewModel: ChannelPreviewViewModel = hiltViewModel(),
     radioViewModel: RadioViewModel = hiltViewModel(),
-    sportViewModel: SportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Čip „Radio” postoji samo kad lista ima radio stanice; tada umesto kanala prikazuje stanice.
@@ -139,11 +137,6 @@ fun MobileLiveTvScreen(
     var radioOpen by rememberSaveable { mutableStateOf(false) }
     // Izbor se ne briše dok se stanice učitavaju (npr. posle okretanja telefona).
     val radioShown = radioOpen && hasRadio
-    // Čip „Sport” postoji samo kad vodič liste ima utakmica; tada umesto kanala prikazuje utakmice.
-    val hasSport = !sportViewModel.events.collectAsStateWithLifecycle().value.isNullOrEmpty()
-    var sportOpen by rememberSaveable { mutableStateOf(false) }
-    val sportShown = sportOpen && hasSport && !radioShown
-    val extraShown = radioShown || sportShown
     val liveFilter by viewModel.liveFilter.collectAsStateWithLifecycle()
     val filterCountries by viewModel.filterCountries.collectAsStateWithLifecycle()
     val playlists by playlistsViewModel.state.collectAsStateWithLifecycle()
@@ -551,29 +544,19 @@ fun MobileLiveTvScreen(
                         Column {
                         SectionTopBar(title = stringResource(R.string.nav_live)) { toolbar(true) }
                         QuickGroupChips(
-                            selected = if (extraShown) NO_GROUP else selected,
-                            inFavorites = inFavorites && !extraShown,
+                            selected = if (radioShown) NO_GROUP else selected,
+                            inFavorites = inFavorites && !radioShown,
                             showRecent = state.recentCount > 0,
                             onListMenu = { listMenu = FavoriteListMenu(it) },
                             onRecentMenu = { clearRecent = true },
-                            categoryName = if (extraShown) null else state.categories.firstOrNull { it.id == selected }?.name,
+                            categoryName = if (radioShown) null else state.categories.firstOrNull { it.id == selected }?.name,
                             count = headingCount,
                             showRadio = hasRadio,
                             radioSelected = radioShown,
-                            onRadio = {
-                                sportOpen = false
-                                radioOpen = !radioShown
-                            },
-                            showSport = hasSport,
-                            sportSelected = sportShown,
-                            onSport = {
-                                radioOpen = false
-                                sportOpen = !sportShown
-                            },
+                            onRadio = { radioOpen = !radioShown },
                             // Zvezdica je prekidač: prvi dodir prikazuje omiljene, drugi vraća prethodnu grupu.
                             onSelect = { group ->
                                 radioOpen = false
-                                sportOpen = false
                                 when {
                                     group != ChannelGroups.FAVORITES -> choose(group)
                                     inFavorites -> choose(
@@ -584,21 +567,14 @@ fun MobileLiveTvScreen(
                             },
                             onMore = {
                                 radioOpen = false
-                                sportOpen = false
                                 pickerOpen = true
                             },
                         )
-                        if (!extraShown) favoriteTabs(Modifier.padding(horizontal = 16.dp))
+                        if (!radioShown) favoriteTabs(Modifier.padding(horizontal = 16.dp))
                         }
                         }
                         if (radioShown) {
                             MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
-                        } else if (sportShown) {
-                            MobileSportList(
-                                viewModel = sportViewModel,
-                                onPlay = { channelId -> onPlay(channelId, null) },
-                                modifier = Modifier.weight(1f),
-                            )
                         } else {
                             channelGrid(Modifier.weight(1f))
                         }
@@ -694,9 +670,6 @@ private fun QuickGroupChips(
     showRadio: Boolean,
     radioSelected: Boolean,
     onRadio: () -> Unit,
-    showSport: Boolean,
-    sportSelected: Boolean,
-    onSport: () -> Unit,
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
 ) {
@@ -738,14 +711,6 @@ private fun QuickGroupChips(
                 selected = radioSelected,
                 onClick = onRadio,
                 leading = AppIcons.Radio,
-            )
-        }
-        if (showSport) {
-            GroupChip(
-                label = stringResource(R.string.sport_title),
-                selected = sportSelected,
-                onClick = onSport,
-                leading = AppIcons.Sport,
             )
         }
         GroupChip(
@@ -1110,5 +1075,5 @@ private fun PanelIcon(icon: ImageVector, description: String, onClick: () -> Uni
     }
 }
 
-/** Nijedna grupa nije izabrana (dok je otvoren Radio ili Sport). */
+/** Nijedna grupa nije izabrana (dok je otvoren Radio). */
 private const val NO_GROUP = Long.MIN_VALUE

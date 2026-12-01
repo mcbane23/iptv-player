@@ -215,7 +215,9 @@ data class EpgProgramEntity(
     val stopMs: Long,
     val title: String,
     val description: String? = null,
-    /** Oznake vrste emisije iz vodiča (npr. „Sport, Fudbal”), za odeljak Sport (od verzije baze 29). */
+    /**
+     * Kolona iz verzije baze 29 (za odeljak Sport, koji je uklonjen). Ostaje zbog šeme baze, ne popunjava se.
+     */
     val category: String? = null,
     /** Oznaka učitavanja vodiča kojem red pripada; posle uspešnog učitavanja stari redovi se brišu. */
     val generation: Long,
@@ -277,8 +279,6 @@ data class ChannelEpgRow(
     val tvgId: String?,
     val catchupType: String? = null,
     val stableKey: String = "",
-    /** Naziv kategorije kanala u listi (za sportske kanale, vidi [com.bane23.iptvplayer.data.epg.SportMatch]). */
-    val categoryName: String? = null,
 )
 
 /** Jedan izvor kanala: isti kanal u jednoj od spojenih lista. [firstOrder] samo bira prvi takav kanal u listi. */
