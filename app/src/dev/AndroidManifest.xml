@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Samo test verzija (Glowbox Dev), ažuriranje iz aplikacije: instaliranje preuzetog APK-a (korisnik potvrđuje). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 14+: sledeće ažuriranje može bez potvrde kad je aplikacija već instalirala sebe. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <application>
         <!--
             Samo test verzija: dozvoljava merenje brzine preko adb-a (simpleperf, perfetto) na pravom
@@ -10,5 +15,16 @@
         <profileable
             android:shell="true"
             tools:targetApi="q" />
+        <receiver
+            android:name=".data.update.InstallResultReceiver"
+            android:exported="false" />
+        <!-- Posle ažuriranja iz aplikacije nova verzija se sama ponovo otvara (gde sistem dozvoli). -->
+        <receiver
+            android:name=".data.update.UpdateFinishedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

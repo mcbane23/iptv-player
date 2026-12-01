@@ -1,39 +1,25 @@
 package com.bane23.iptvplayer.data.update
 
-import com.bane23.iptvplayer.BuildConfig
-
 /**
- * Kanal ažuriranja: zvanična izdanja ili test buildovi. Oba su potpisana istim ključem i dele
- * isto brojanje verzija, pa se sa jednog na drugi prelazi običnim ažuriranjem, bez gubitka podataka.
- * [tag] je oznaka izdanja u javnom repou.
- */
-enum class UpdateChannel(val tag: String) {
-    RELEASE("iptv-player"),
-    DEV("iptv-player-dev"),
-    ;
-
-    companion object {
-        /** Kanal iz koga je ovaj build (zvanično izdanje ili test build); važi dok korisnik ne izabere drugi. */
-        val DEFAULT: UpdateChannel = fromTag(BuildConfig.UPDATE_CHANNEL) ?: RELEASE
-
-        fun fromTag(tag: String?): UpdateChannel? = entries.firstOrNull { it.tag == tag }
-    }
-}
-
-/**
- * Gde aplikacija traži nova izdanja: javni repo samo sa APK-ovima.
+ * Gde test verzija (Glowbox Dev) traži nove buildove: javni repo samo sa APK-ovima, izdanje [TAG].
  * U repou svaka aplikacija ima svoja izdanja po imenu taga, pa tu mogu stajati i druge aplikacije.
- * Isti repo i tagove koriste `.github/workflows/build.yml` (dev) i `release.yml` (zvanična izdanja).
- * Tag se ne pomera, CI menja fajlove u njemu.
+ * Isti repo i tag koristi `.github/workflows/build.yml`. Tag se ne pomera, CI menja fajlove u njemu.
+ * Verzija sa Google Play-a ovo ne koristi: nju ažurira Play.
+ *
+ * Do decembra 2026 test buildovi su imali isti paket kao zvanična izdanja i kanal „iptv-player-dev”.
+ * Glowbox Dev je posebna aplikacija, pa ima nov tag: stari buildovi i dalje čitaju stari opis i ne
+ * dobijaju APK drugog paketa, koji ne bi mogli da instaliraju.
  */
 object UpdateSource {
     const val REPO = "mcbane23/apps"
 
-    const val MANIFEST_FILE = "iptv-player.json"
+    const val TAG = "glowbox-dev"
 
-    private fun base(channel: UpdateChannel) = "https://github.com/$REPO/releases/download/${channel.tag}/"
+    const val MANIFEST_FILE = "glowbox-dev.json"
 
-    fun manifestUrl(channel: UpdateChannel): String = base(channel) + MANIFEST_FILE
+    private const val BASE = "https://github.com/$REPO/releases/download/$TAG/"
 
-    fun apkUrl(channel: UpdateChannel, manifest: UpdateManifest): String = base(channel) + manifest.apk
+    fun manifestUrl(): String = BASE + MANIFEST_FILE
+
+    fun apkUrl(manifest: UpdateManifest): String = BASE + manifest.apk
 }

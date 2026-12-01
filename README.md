@@ -11,27 +11,29 @@ zvanično izdanje (Faza 8 u planu).
 - [PLAN.md](PLAN.md): detaljan plan, faze i odluke
 - [CLAUDE.md](CLAUDE.md): pravila za rad kroz Claude Code
 
-## Preuzimanje APK-a
+## Preuzimanje
 
-Postoje dve vrste APK-a: zvanična izdanja i test (dev) buildovi. Potpisane su istim ključem i dele
-brojanje verzija, pa se sa jedne na drugu prelazi običnim ažuriranjem, bez brisanja aplikacije: u
-Podešavanjima se izabere „Verzija za ažuriranje” (zvanična izdanja ili test buildovi). Android ne
-dozvoljava vraćanje na stariji build, pa aplikacija prelazi tek kad na izabranoj verziji izađe build
-noviji od instaliranog.
+Iz istog koda nastaju dve aplikacije:
 
-**Zvanično izdanje** (`iptv-player-<verzija>.apk`): stranica **Releases** u repou. Pravi se samo kad se
-u `main` spoji nova verzija u `version.txt` (vidi „Novo izdanje”). Aplikacija se posle sama ažurira na sledeća izdanja
-(Podešavanja, „Proveri ažuriranje”).
+- **Glowbox** (paket `com.bane23.iptvplayer`): zvanična izdanja, samo preko **Google Play**-a. Ažurira je
+  Play, pa u njoj nema ažuriranja iz aplikacije ni dozvola za instaliranje paketa.
+- **Glowbox Dev** (paket `com.bane23.iptvplayer.dev`, ikonica sa oznakom DEV): test verzija posle
+  svakog spajanja u `main`. Sama se ažurira sa GitHub-a (Podešavanja, „Proveri ažuriranje”).
 
-**Dev build** (`iptv-player-debug.apk`): pravi se posle svakog spajanja u `main` i služi za probu:
+Dve aplikacije stoje na uređaju jedna pored druge i ne dele podatke: liste i podešavanja se prenose
+izvozom i uvozom podešavanja. Cast Connect (otvaranje aplikacije na TV-u preko casta) radi samo sa
+verzijom sa Play-a.
 
-<https://github.com/mcbane23/iptv-player/releases/download/dev-latest/iptv-player-debug.apk>
+**Glowbox Dev**, uvek poslednji build sa `main`-a:
 
-Link je uvek isti i vodi na poslednji spojen kod. Grane ne objavljuju APK, samo proveravaju build
-i testove.
-Dev build sa `main`-a potpisan je istim ključem kao zvanična izdanja (CI ga čita iz GitHub Secrets),
-pa se instalira preko izdanja i preko ranijih dev buildova. Buildovi stariji od ove promene bili su
-potpisani debug ključem: preko njih novi ne može, pa se aplikacija jednom obriše.
+<https://github.com/mcbane23/apps/releases/download/glowbox-dev/glowbox-dev.apk>
+
+Isti APK je i na <https://github.com/mcbane23/iptv-player/releases/download/dev-latest/iptv-player-debug.apk>.
+Grane ne objavljuju APK, samo proveravaju build i testove. Dev build sa `main`-a potpisan je našim
+ključem (CI ga čita iz GitHub Secrets), pa se instalira preko ranijih dev buildova.
+
+Buildovi pre Glowbox Dev (do 1.0.27) imali su paket zvanične verzije i kanal `iptv-player-dev` /
+`iptv-player`. Ti kanali se više ne menjaju, pa takva instalacija ne dobija nova ažuriranja.
 
 ## Instalacija
 
@@ -51,14 +53,14 @@ fajl menadžera na TV-u. Aplikacija se pojavljuje i u običnom launcher-u telefo
 i u Android TV launcher-u.
 
 Bez računara: na TV-u instaliraj aplikaciju „Downloader” iz prodavnice, upiši u nju link ka APK-u
-i dozvoli joj instalaciju iz nepoznatih izvora. Poslednje zvanično izdanje je uvek na istoj adresi:
+i dozvoli joj instalaciju iz nepoznatih izvora. Poslednji Glowbox Dev je uvek na istoj adresi:
 
 ```
-https://github.com/mcbane23/apps/releases/download/iptv-player/glowbox.apk
+https://github.com/mcbane23/apps/releases/download/glowbox-dev/glowbox-dev.apk
 ```
 
-Da se adresa ne kuca daljinskim, u Downloader može da se upiše samo kratki kod `6087907`
-(isto što i `aftv.news/6087907`), koji vodi na tu adresu.
+Stari kratki kod `6087907` vodi na `glowbox.apk`, poslednje izdanje pre prelaska na Google Play (1.0.27),
+koje se više ne menja.
 
 ## Novo izdanje
 
@@ -89,17 +91,18 @@ Ako ključ nema ime `release` ili ima posebnu lozinku, dodaj i `RELEASE_KEY_ALIA
 Ključ i lozinke nikad ne idu u repo.
 
 Izdanje se pravi samo od sebe: u fajlu `version.txt` promeni se verzija (npr. `1.0.0` u `1.0.1`) i ta
-izmena se spoji u `main` kroz pull request. Workflow **Release** tada pokreće testove, pravi potpisan
-APK sa uključenim R8, postavlja oznaku `v1.0.1`, objavljuje APK u **Releases** i u javni repo iz kog se
-aplikacija ažurira. Ako oznaka za tu verziju već postoji, ne radi ništa. Ime verzije je ono iz
+izmena se spoji u `main` kroz pull request. Workflow **Release** tada pokreće testove, pravi AAB sa
+uključenim R8, postavlja oznaku `v1.0.1` i kači `glowbox-1.0.1.aab` na izdanje u **Releases**. Taj AAB se
+otprema u Google Play Console. Naš ključ je za Play samo ključ za otpremanje; aplikaciju potpisuje Play
+svojim ključem. Ako oznaka za tu verziju već postoji, ne radi ništa. Ime verzije je ono iz
 `version.txt`, a broj verzije (`versionCode`) je 1 000 000 + broj commitova u `main`-u, isti račun kao
 za dev buildove.
 
-Prozor za ažuriranje u aplikaciji pre potvrde prikazuje „Šta je novo”. Za zvanično izdanje taj tekst
-se piše ručno, u istom pull requestu koji menja `version.txt`: fajlovi `novosti/<verzija>.sr.txt` i
+Za zvanično izdanje „Šta je novo” se piše ručno (za Play i za opis izdanja), u istom pull requestu koji
+menja `version.txt`: fajlovi `novosti/<verzija>.sr.txt` i
 `novosti/<verzija>.en.txt` (npr. `novosti/1.0.9.sr.txt`), jedna kratka stavka po redu, pisana za
-korisnika. Bez ta dva fajla build na grani pada i izdanje se ne pravi. Test buildovi umesto toga sami
-nabrajaju naslove izmena spojenih u `main` posle instaliranog builda. Naslov je na srpskom, a engleski
+korisnika. Bez ta dva fajla build na grani pada i izdanje se ne pravi. Glowbox Dev u prozoru za ažuriranje sam
+nabraja naslove izmena spojenih u `main` posle instaliranog builda. Naslov je na srpskom, a engleski
 prevod je red `EN: ...` u opisu squash commita; izmena bez tog reda prikazuje se na srpskom.
 
 ## Build

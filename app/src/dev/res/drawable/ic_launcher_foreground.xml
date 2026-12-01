@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikonica „Glowbox Dev” (test verzija): ista kao zvanična, znak podignut za 6, a ispod je narandžasta
+     pločica DEV (izbor A, branding/dev-ikona). Ceo crtež je u bezbednoj zoni adaptivne ikonice. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.86"
+        android:scaleY="0.86">
+        <group android:translateY="-6">
+            <!-- Tanak oštar okvir, ledeno plav. -->
+            <path
+                android:strokeColor="#FF6FD0FF"
+                android:strokeWidth="2.4"
+                android:pathData="M35,31H73A8,8 0,0 1,81 39V69A8,8 0,0 1,73 77H35A8,8 0,0 1,27 69V39A8,8 0,0 1,35 31Z" />
+            <!-- Znak za puštanje brušen kao dragulj: podloga pa tri ravna lica u tri tona narandžaste. -->
+            <path
+                android:fillColor="#FFFF9E3D"
+                android:pathData="M44,39L70,54L44,69Z" />
+            <path
+                android:fillColor="#FFFFC26B"
+                android:pathData="M44,39L70,54L52.7,54Z" />
+            <path
+                android:fillColor="#FFF07A22"
+                android:pathData="M70,54L44,69L52.7,54Z" />
+        </group>
+        <!-- Pločica DEV ispod znaka: po njoj se test verzija razlikuje od zvanične. -->
+        <path
+            android:fillColor="#FFFF9E3D"
+            android:pathData="M40,74H68A3,3 0,0 1,71 77V82A3,3 0,0 1,68 85H40A3,3 0,0 1,37 82V77A3,3 0,0 1,40 74Z" />
+        <path
+            android:strokeColor="#FF0B1530"
+            android:strokeWidth="1.5"
+            android:strokeLineJoin="round"
+            android:pathData="M46.25,76.6V82.4H48A2.9,2.9 0,0 0,48 76.6Z M55.9,76.6H52.45V82.4H55.9 M52.45,79.5H55.4 M57.3,76.6L59.6,82.4L61.9,76.6" />
+    </group>
+</vector>

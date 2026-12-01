@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
-import com.bane23.iptvplayer.data.update.UpdateChannel
 import com.bane23.iptvplayer.ui.common.label
 import com.bane23.iptvplayer.ui.common.languageSummary
 import com.bane23.iptvplayer.ui.common.SettingsGroup
@@ -128,10 +127,8 @@ fun MobileSettingsScreen(
     val context = LocalContext.current
     val language = AppLocale.get(context)
     var languageOpen by remember { mutableStateOf(false) }
-    var channelOpen by remember { mutableStateOf(false) }
     var hiddenOpen by remember { mutableStateOf(false) }
     val hiddenChannels by hiddenViewModel.hidden.collectAsStateWithLifecycle()
-    val updateChannel by updateViewModel.channel.collectAsStateWithLifecycle()
 
     // Otvorena grupa; null je glavni ekran sa spiskom grupa.
     var group by rememberSaveable { mutableStateOf<SettingsGroup?>(null) }
@@ -438,19 +435,22 @@ fun MobileSettingsScreen(
                             }
 
                             SettingsGroup.ABOUT -> {
-                                SettingsValueRow(
-                                    title = stringResource(R.string.update_check),
-                                    summary = stringResource(R.string.update_check_summary),
-                                    value = updateViewModel.installedVersion,
-                                    onClick = updateViewModel::check,
-                                )
-                                SettingsValueRow(
-                                    title = stringResource(R.string.update_channel),
-                                    summary = stringResource(R.string.update_channel_summary),
-                                    value = updateChannel.label(),
-                                    options = UpdateChannel.entries.map { it.label() },
-                                    onClick = { channelOpen = true },
-                                )
+                                if (updateViewModel.updatesEnabled) {
+                                    SettingsValueRow(
+                                        title = stringResource(R.string.update_check),
+                                        summary = stringResource(R.string.update_check_summary),
+                                        value = updateViewModel.installedVersion,
+                                        onClick = updateViewModel::check,
+                                    )
+                                } else {
+                                    // Verzija sa Play-a: samo broj verzije, ažurira je Play.
+                                    SettingsValueRow(
+                                        title = stringResource(R.string.settings_version),
+                                        summary = stringResource(R.string.settings_version_summary),
+                                        value = updateViewModel.installedVersion,
+                                        onClick = {},
+                                    )
+                                }
                                 SettingsValueRow(
                                     title = stringResource(R.string.crash_report_title),
                                     summary = stringResource(R.string.crash_report_summary),
@@ -504,20 +504,6 @@ fun MobileSettingsScreen(
             emptyText = stringResource(R.string.hidden_channels_empty),
             onSelect = { index -> hiddenChannels.getOrNull(index)?.let(hiddenViewModel::show) },
             onDismiss = { hiddenOpen = false },
-        )
-    }
-
-    if (channelOpen) {
-        val channels = UpdateChannel.entries
-        TrackDialog(
-            title = stringResource(R.string.update_channel),
-            options = channels.map { it.label() to (it == updateChannel) },
-            emptyText = null,
-            onSelect = {
-                channelOpen = false
-                if (channels[it] != updateChannel) updateViewModel.setChannel(channels[it])
-            },
-            onDismiss = { channelOpen = false },
         )
     }
 

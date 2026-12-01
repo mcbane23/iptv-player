@@ -409,10 +409,6 @@
     <string name="settings_about_header">About</string>
     <string name="update_check">Check for update</string>
     <string name="update_current_version">Installed version: %1$s</string>
-    <string name="update_channel">Update version</string>
-    <string name="update_channel_release">Official releases</string>
-    <string name="update_channel_dev">Test builds (dev)</string>
-    <string name="update_channel_summary">The app switches when the chosen version gets a build newer than the installed one. Playlists and settings stay.</string>
     <string name="update_title">App update</string>
     <string name="update_checking">Checking for a new version…</string>
     <string name="update_up_to_date">You have the latest version (%1$s).</string>
@@ -705,6 +701,8 @@
     <string name="settings_language_summary">Language of menus and messages. Available: %1$s.</string>
     <string name="settings_accent_color_summary">Color of buttons, highlights and the background glow</string>
     <string name="update_check_summary">Looks for a newer version and offers to install it. Playlists and settings stay.</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_version_summary">Updates come through Google Play.</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_summary">Background and surface color: gray, navy, graphite, midnight, forest or burgundy.</string>
     <string name="theme_gray">Gray</string>

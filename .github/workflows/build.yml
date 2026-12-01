@@ -149,7 +149,7 @@ jobs:
       - name: Profil u APK-u
         run: python3 .github/scripts/profil.py app/build/outputs/apk/dev/app-dev.apk
 
-      # Objavljen test build mora biti potpisan ključem za izdanja, inače ne bi mogao preko izdanja.
+      # Objavljen test build mora biti potpisan našim ključem, inače ne bi mogao preko prethodnog builda.
       - name: Provera potpisa
         if: github.ref == 'refs/heads/main'
         run: |
@@ -182,18 +182,23 @@ jobs:
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Poslednji test build (#$APP_BUILD_NUMBER)" \
-            --notes "Commit: ${GITHUB_SHA::7}. Automatski optimizovan build (R8), potpisan istim ključem kao zvanična izdanja."
+            --notes "Commit: ${GITHUB_SHA::7}. Test verzija Glowbox Dev, automatski optimizovan build (R8)."
 
-      # Isti APK ide i u javni repo za APK-ove, odakle ga aplikacija sama preuzima (Podešavanja → Proveri
-      # ažuriranje). Kod ostaje privatan. Token APK_REPO_TOKEN ima pravo pisanja samo u taj repo; bez njega
+      # Isti APK ide i u javni repo za APK-ove, odakle ga test verzija (Glowbox Dev) sama preuzima
+      # (Podešavanja → Proveri ažuriranje). Token APK_REPO_TOKEN ima pravo pisanja samo u taj repo; bez njega
       # se korak preskače. Repo i tag moraju biti isti kao u data/update/UpdateSource.kt.
       # Samo main: aplikacija ne sme da nudi buildove sa nespojenih grana.
+      # Stari tag iptv-player-dev (buildovi pre Glowbox Dev, sa paketom zvanične verzije) se više ne menja.
       - name: Objavi u javni repo za ažuriranje
         if: github.ref == 'refs/heads/main'
         env:
           APK_REPO_TOKEN: ${{ secrets.APK_REPO_TOKEN }}
           APK_REPO: mcbane23/apps
-          TAG: iptv-player-dev
+          TAG: glowbox-dev
+          MANIFEST: glowbox-dev.json
+          # Stalna adresa za ručno preuzimanje (npr. aplikacija Downloader na televizoru):
+          #   https://github.com/mcbane23/apps/releases/download/glowbox-dev/glowbox-dev.apk
+          FIXED: glowbox-dev.apk
           BRANCH: ${{ github.ref_name }}
         run: |
           # Mora da prati račun u app/build.gradle.kts.
@@ -204,7 +209,7 @@ jobs:
             exit 0
           fi
           # Dva builda mogu da se završe obrnutim redom: stariji ne sme da zameni noviji.
-          CURRENT=$(curl -fsSL "https://github.com/$APK_REPO/releases/download/$TAG/iptv-player.json" 2>/dev/null | jq -r '.versionCode // 0' 2>/dev/null)
+          CURRENT=$(curl -fsSL "https://github.com/$APK_REPO/releases/download/$TAG/$MANIFEST" 2>/dev/null | jq -r '.versionCode // 0' 2>/dev/null)
           if [ "${CURRENT:-0}" -ge "$CODE" ]; then
             echo "U javnom repou je već build #$CURRENT, ne menjam ga."
             exit 0
@@ -212,7 +217,7 @@ jobs:
           export GH_TOKEN="$APK_REPO_TOKEN"
           # Svaki build ima svoj fajl. Da se isti fajl menja u mestu, aplikacija koja je već pročitala
           # stari opis preuzela bi novi APK, kontrolni zbir se ne bi poklopio i ažuriranje bi bilo odbijeno.
-          APK="iptv-player-dev-$CODE.apk"
+          APK="glowbox-dev-$CODE.apk"
           cp app/build/outputs/apk/dev/app-dev.apk "$APK"
           SHA=$(sha256sum "$APK" | cut -d' ' -f1)
           # „Šta je novo” u prozoru ažuriranja: naslovi poslednjih izmena u main-u, bez broja PR-a na kraju.
@@ -234,21 +239,24 @@ jobs:
           jq -n --argjson code "$CODE" --arg name "$NAME" --arg apk "$APK" --arg sha "$SHA" --arg commit "${GITHUB_SHA::7}" \
             --slurpfile changes changes.json \
             '{versionCode: $code, versionName: $name, apk: $apk, sha256: $sha, commit: $commit, changes: $changes[0]}' \
-            > iptv-player.json
+            > "$MANIFEST"
           if ! gh release view "$TAG" -R "$APK_REPO" > /dev/null 2>&1; then
             gh release create "$TAG" -R "$APK_REPO" --prerelease \
-              --title "IPTV plejer (dev)" --notes "Automatski build."
+              --title "Glowbox Dev" --notes "Automatski build test verzije."
           fi
           # Prvo APK, pa opis: aplikacija vidi novu verziju tek kad je APK već na mestu.
           gh release upload "$TAG" -R "$APK_REPO" "$APK" --clobber
-          gh release upload "$TAG" -R "$APK_REPO" iptv-player.json --clobber
+          gh release upload "$TAG" -R "$APK_REPO" "$MANIFEST" --clobber
+          # Ista datoteka pod stalnim imenom, za Downloader. Aplikacija je ne koristi (čita ime iz opisa).
+          cp "$APK" "$FIXED"
+          gh release upload "$TAG" -R "$APK_REPO" "$FIXED" --clobber
           gh release edit "$TAG" -R "$APK_REPO" \
-            --notes "Build #$APP_BUILD_NUMBER, grana: $BRANCH, commit: ${GITHUB_SHA::7}. Automatski optimizovan build (R8), potpisan istim ključem kao zvanična izdanja."
+            --notes "Build #$APP_BUILD_NUMBER, grana: $BRANCH, commit: ${GITHUB_SHA::7}. Stalni link: https://github.com/$APK_REPO/releases/download/$TAG/$FIXED"
           # Stari APK-ovi se brišu tek sada, kad opis već pokazuje na novi. Prethodni build ostaje
           # još jedan krug, za aplikaciju koja je upravo pročitala stari opis.
-          PREVIOUS="iptv-player-dev-${CURRENT:-0}.apk"
+          PREVIOUS="glowbox-dev-${CURRENT:-0}.apk"
           gh release view "$TAG" -R "$APK_REPO" --json assets --jq '.assets[].name' \
-            | grep -E '^iptv-player-dev(-[0-9]+)?\.apk$' \
+            | grep -E '^glowbox-dev-[0-9]+\.apk$' \
             | grep -vxF -e "$APK" -e "$PREVIOUS" \
             | while read -r OLD; do
                 gh release delete-asset "$TAG" "$OLD" -R "$APK_REPO" --yes || true
@@ -283,8 +291,8 @@ jobs:
             app/build/test-results/
           if-no-files-found: ignore
 
-  # Zvanična izdanja pravi release.yml (samo na oznaku v*). Ovde se samo proverava da R8 i smanjivanje
-  # resursa prolaze, da se greška ne otkrije tek na dan izdanja. APK je nepotpisan i ne objavljuje se.
+  # Zvanična izdanja (AAB za Google Play) pravi release.yml. Ovde se samo proverava da R8, smanjivanje
+  # resursa i pakovanje AAB-a prolaze, da se greška ne otkrije tek na dan izdanja. Ništa se ne objavljuje.
   release:
     name: Release build (R8)
     needs: izmene
@@ -301,5 +309,5 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Release build
-        run: ./gradlew assembleRelease
+      - name: Release build (AAB)
+        run: ./gradlew bundleRelease

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV baner test verzije (Glowbox Dev): isti kao zvanični, uz pločicu DEV ispod naziva. Zvanični: brušeni znak za puštanje u tankom okviru (predlog 2 „Fasete”) + naziv „Glowbox” (slova su pretvorena u putanje, font Inter Bold, OFL). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="0"
+                android:endX="320" android:endY="180">
+                <item android:offset="0" android:color="#FF13264F" />
+                <item android:offset="1" android:color="#FF060D1F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:scaleX="1.1"
+        android:scaleY="1.1"
+        android:translateX="6.1"
+        android:translateY="28.6">
+        <!-- Tanak oštar okvir, ledeno plav. -->
+        <path
+            android:strokeColor="#FF6FD0FF"
+            android:strokeWidth="2.4"
+            android:pathData="M35,31H73A8,8 0,0 1,81 39V69A8,8 0,0 1,73 77H35A8,8 0,0 1,27 69V39A8,8 0,0 1,35 31Z" />
+        <!-- Znak za puštanje brušen kao dragulj: podloga pa tri ravna lica u tri tona narandžaste. -->
+        <path
+            android:fillColor="#FFFF9E3D"
+            android:pathData="M44,39L70,54L44,69Z" />
+        <path
+            android:fillColor="#FFFFC26B"
+            android:pathData="M44,39L70,54L52.7,54Z" />
+        <path
+            android:fillColor="#FFF07A22"
+            android:pathData="M70,54L44,69L52.7,54Z" />
+    </group>
+    <group
+        android:pivotX="98.84"
+        android:pivotY="107"
+        android:scaleX="0.875"
+        android:scaleY="0.875"
+        android:translateX="12.93"
+        android:translateY="-3">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M117.48 107.47C126.24 107.47 132.55 101.91 132.55 92.75V88.39H118.02V93.83H125.61C125.49 98.3 122.49 101.12 117.52 101.12C111.92 101.12 108.31 96.92 108.31 89.52C108.31 82.11 112.04 77.96 117.43 77.96C121.32 77.96 123.95 80 124.93 83.33H132.2C131.21 76.44 125.16 71.61 117.31 71.61C108.12 71.61 101.05 78.27 101.05 89.59C101.05 100.62 107.68 107.47 117.48 107.47ZM144.9 72.08H137.87V107H144.9ZM162.59 107.52C170.47 107.52 175.41 102.08 175.41 94.02C175.41 85.91 170.47 80.47 162.59 80.47C154.7 80.47 149.77 85.91 149.77 94.02C149.77 102.08 154.7 107.52 162.59 107.52ZM162.59 101.98C158.84 101.98 156.95 98.56 156.95 93.99C156.95 89.35 158.84 86 162.59 86C166.34 86 168.27 89.38 168.27 93.99C168.27 98.56 166.34 101.98 162.59 101.98ZM185.77 107H192.92L195.83 96.9C196.46 94.7 197.07 91.7 197.68 88.93C198.29 91.67 198.9 94.67 199.55 96.9L202.46 107H209.61L217.39 80.8H209.91L207.64 90.48C206.96 93.45 206.23 96.76 205.55 100.62C204.8 96.73 203.96 93.43 203.3 90.48L200.96 80.8H194.49L192.1 90.48C191.4 93.45 190.55 96.78 189.83 100.6C189.12 96.71 188.33 93.41 187.7 90.48L185.42 80.8H178.04ZM235.79 107.45C241.84 107.45 246.45 102.66 246.45 93.95C246.45 84.99 241.65 80.47 235.84 80.47C231.38 80.47 229.32 83.12 228.36 85.2H228.15V72.08H221.12V107H228.03V102.8H228.36C229.34 104.91 231.5 107.45 235.79 107.45ZM233.63 101.8C230.05 101.8 227.98 98.66 227.98 93.92C227.98 89.16 230.02 86.09 233.63 86.09C237.31 86.09 239.26 89.33 239.26 93.92C239.26 98.54 237.29 101.8 233.63 101.8ZM263.09 107.52C270.97 107.52 275.91 102.08 275.91 94.02C275.91 85.91 270.97 80.47 263.09 80.47C255.2 80.47 250.27 85.91 250.27 94.02C250.27 102.08 255.2 107.52 263.09 107.52ZM263.09 101.98C259.34 101.98 257.45 98.56 257.45 93.99C257.45 89.35 259.34 86 263.09 86C266.84 86 268.77 89.38 268.77 93.99C268.77 98.56 266.84 101.98 263.09 101.98ZM278.8 107H286.25L289.16 102.05C290.12 100.37 290.89 98.68 291.64 97.04C292.41 98.68 293.23 100.37 294.22 102.05L297.12 107H304.67L296.21 93.64L304.3 80.8H296.84L294.38 84.92C293.4 86.66 292.58 88.37 291.8 90.03C291.03 88.37 290.23 86.66 289.27 84.92L286.91 80.8H279.31L287.23 93.55Z" />
+    </group>
+    <!-- Pločica DEV ispod naziva (isti crtež kao na ikonici, uvećan). -->
+    <group
+        android:scaleX="1.636"
+        android:scaleY="1.636"
+        android:translateX="163.47"
+        android:translateY="-10.06">
+        <path
+            android:fillColor="#FFFF9E3D"
+            android:pathData="M40,74H68A3,3 0,0 1,71 77V82A3,3 0,0 1,68 85H40A3,3 0,0 1,37 82V77A3,3 0,0 1,40 74Z" />
+        <path
+            android:strokeColor="#FF0B1530"
+            android:strokeWidth="1.5"
+            android:strokeLineJoin="round"
+            android:pathData="M46.25,76.6V82.4H48A2.9,2.9 0,0 0,48 76.6Z M55.9,76.6H52.45V82.4H55.9 M52.45,79.5H55.4 M57.3,76.6L59.6,82.4L61.9,76.6" />
+    </group>
+</vector>

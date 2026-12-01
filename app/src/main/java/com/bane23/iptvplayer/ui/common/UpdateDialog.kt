@@ -63,7 +63,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.data.update.AppUpdater
-import com.bane23.iptvplayer.data.update.UpdateChannel
 import com.bane23.iptvplayer.data.update.UpdateError
 import com.bane23.iptvplayer.data.update.UpdateManifest
 import com.bane23.iptvplayer.data.update.UpdateNotes
@@ -85,10 +84,8 @@ class UpdateViewModel @Inject constructor(private val updater: AppUpdater) : Vie
     /** Stavke za „Šta je novo”: ono što ponuđena verzija donosi u odnosu na instaliranu. */
     fun whatsNew(manifest: UpdateManifest, language: String): List<String> =
         UpdateNotes.lines(manifest, updater.installedVersionCode, language)
-    val channel: StateFlow<UpdateChannel> =
-        updater.channel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpdateChannel.DEFAULT)
-
-    fun setChannel(channel: UpdateChannel) = updater.setChannel(channel)
+    /** Samo test verzija (Glowbox Dev) se ažurira iz aplikacije; verziju sa Play-a ažurira Play. */
+    val updatesEnabled: Boolean = updater.enabled
 
     fun checkOnStart() = updater.checkOnStart()
     fun check() = updater.check(userInitiated = true)
@@ -395,12 +392,3 @@ private fun openInstallPermission(context: Context) {
         if (runCatching { context.startActivity(intent) }.isSuccess) return
     }
 }
-
-/** Naziv kanala ažuriranja za podešavanja. */
-@Composable
-fun UpdateChannel.label(): String = stringResource(
-    when (this) {
-        UpdateChannel.RELEASE -> R.string.update_channel_release
-        UpdateChannel.DEV -> R.string.update_channel_dev
-    },
-)
