@@ -25,6 +25,9 @@ data class Playlist(
     val maxConnections: Int? = null,
     /** Kanali ove liste se prikazuju zajedno sa ostalim spojenim listama kad je jedna od njih aktivna. */
     val merged: Boolean = false,
+    /** Xtream: broj filmova i serija po poslednjem učitanom spisku; null dok se ne zna. */
+    val movieCount: Int? = null,
+    val seriesCount: Int? = null,
 )
 
 /** Podaci koje korisnik unosi pri dodavanju ili izmeni liste. */

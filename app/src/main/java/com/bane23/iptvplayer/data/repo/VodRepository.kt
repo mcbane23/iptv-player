@@ -740,7 +740,22 @@ class VodRepository @Inject constructor(
      * Svi filmovi, odnosno sve serije liste, za pretragu kroz sve kategorije.
      * Učitava se jednim zahtevom (bez kategorije) i čuva u memoriji kao i spiskovi kategorija.
      */
-    suspend fun allItems(kind: VodKind): List<VodItem> = items(kind, ALL_CATEGORIES)
+    suspend fun allItems(kind: VodKind): List<VodItem> = items(kind, ALL_CATEGORIES).also { rememberCount(kind) }
+
+    /** Upisuje broj filmova, odnosno serija, aktivne liste, za karticu liste; greška ne smeta spisku. */
+    private suspend fun rememberCount(kind: VodKind) {
+        try {
+            val playlistId = settings.activePlaylistId.first() ?: return
+            val count = loadItems(kind, ALL_CATEGORIES).size
+            val playlist = playlistDao.getById(playlistId) ?: return
+            if (kind == VodKind.MOVIES && playlist.movieCount != count) playlistDao.setMovieCount(playlistId, count)
+            if (kind == VodKind.SERIES && playlist.seriesCount != count) playlistDao.setSeriesCount(playlistId, count)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Broj je samo za prikaz.
+        }
+    }
 
     /**
      * Pamti poziciju gledanja. [seriesId] je null za film. [title] i [poster] su naziv i poster filma,

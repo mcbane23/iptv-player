@@ -67,7 +67,11 @@ data class XtreamUserInfo(
     val status: FlexString = null,
     @SerialName("exp_date") val expDate: FlexString = null,
     @SerialName("max_connections") val maxConnectionsRaw: FlexString = null,
+    @SerialName("active_cons") val activeConnectionsRaw: FlexString = null,
 ) {
+    /** Koliko strimova nalog upravo gleda (po panelu), ili null ako panel to ne navodi. */
+    val activeConnections: Int? get() = activeConnectionsRaw?.toIntOrNull()?.takeIf { it >= 0 }
+
     /** Koliko strimova nalog sme da gleda istovremeno, ili null ako panel to ne navodi. */
     val maxConnections: Int? get() = maxConnectionsRaw?.toIntOrNull()?.takeIf { it > 0 }
 
