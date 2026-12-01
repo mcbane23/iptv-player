@@ -540,14 +540,22 @@ fun MobileLiveTvScreen(
                             }
                         }
                     } else {
-                        // Favoriti, Nedavno i Svi imaju svoje čipove, pa su u spisku samo prave kategorije.
-                        val pickerGroups = state.categories.map { PickerGroup(it.id.toString(), it.name, count = it.channelCount) }
+                        // Favoriti i Nedavno imaju svoje čipove; u spisku su Svi kanali (prvi red) i kategorije.
+                        val pickerGroups = listOf(
+                            PickerGroup(
+                                key = ALL_CHANNELS.toString(),
+                                label = stringResource(R.string.category_all),
+                                icon = AppIcons.LiveTv,
+                                count = state.totalChannels,
+                                fixed = true,
+                            ),
+                        ) + state.categories.map { PickerGroup(it.id.toString(), it.name, count = it.channelCount) }
                         val header = rememberCollapsingHeaderState { listState.canScrollForward }
                         LaunchedEffect(selected) { header.expand() }
                         val groupName = when (selected) {
                             ChannelGroups.FAVORITES -> stringResource(R.string.category_favorites)
                             ChannelGroups.RECENT -> stringResource(R.string.category_chip_recent)
-                            ALL_CHANNELS -> stringResource(R.string.category_chip_all)
+                            ALL_CHANNELS -> stringResource(R.string.category_all)
                             else -> state.categories.firstOrNull { it.id == selected }?.name.orEmpty()
                         }
                         Column(modifier = Modifier.weight(1f).nestedScroll(header.connection)) {
@@ -564,8 +572,8 @@ fun MobileLiveTvScreen(
                             showRecent = state.recentCount > 0,
                             onListMenu = { listMenu = FavoriteListMenu(it) },
                             onRecentMenu = { clearRecent = true },
-                            categoryName = if (radioShown) null else state.categories.firstOrNull { it.id == selected }?.name,
-                            count = headingCount,
+                            label = if (radioShown) stringResource(R.string.radio_title) else groupName,
+                            count = if (radioShown) radioCount else headingCount,
                             showRadio = hasRadio,
                             radioSelected = radioShown,
                             onRadio = { radioOpen = !radioShown },
@@ -668,9 +676,9 @@ private fun PlaylistSwitcher(
 }
 
 /**
- * Red čipova iznad liste kanala: Favoriti, Nedavno, Svi i, na kraju, čip koji otvara spisak svih
- * kategorija. Kad je izabrana neka kategorija, taj poslednji čip nosi njen naziv i označen je.
- * Najčešći izbori su tako jedan dodir, a duga lista kategorija ostaje u spisku.
+ * Red iznad liste kanala, isti kao u Serijama: zvezdica (omiljeni), Nedavno i Radio kao ikonice, pa
+ * jedno široko dugme sa nazivom onoga što spisak prikazuje i brojem kanala. Dugme otvara spisak
+ * grupa (Svi kanali i kategorije), pa red uvek staje u širinu ekrana.
  */
 @Composable
 private fun QuickGroupChips(
@@ -679,8 +687,8 @@ private fun QuickGroupChips(
     showRecent: Boolean,
     onListMenu: (FavoriteList?) -> Unit,
     onRecentMenu: () -> Unit,
-    categoryName: String?,
-    // Broj kanala izabrane grupe; piše na njenom čipu, pa poseban naslov nad kanalima ne treba.
+    // Naziv i broj na širokom dugmetu.
+    label: String,
     count: Int,
     showRadio: Boolean,
     radioSelected: Boolean,
@@ -688,18 +696,15 @@ private fun QuickGroupChips(
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
 ) {
-    // „Nedavno · 30”
-    fun counted(label: String, chosen: Boolean) = if (chosen) "$label · $count" else label
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             // Bez gornjeg razmaka, da čipovi stoje na istom mestu kao u Filmovima i Serijama.
             .padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Samo zvezdica, kao u Filmovima; naziv čitaju čitači ekrana.
+        // Samo ikonice; nazive čitaju čitači ekrana.
         GroupChip(
             label = stringResource(R.string.category_favorites),
             selected = inFavorites,
@@ -709,30 +714,28 @@ private fun QuickGroupChips(
         )
         if (showRecent) {
             GroupChip(
-                label = counted(stringResource(R.string.category_chip_recent), selected == ChannelGroups.RECENT),
+                label = stringResource(R.string.category_recent),
                 selected = selected == ChannelGroups.RECENT,
                 onClick = { onSelect(ChannelGroups.RECENT) },
+                iconOnly = AppIcons.History,
                 onLongClick = onRecentMenu,
             )
         }
-        GroupChip(
-            label = counted(stringResource(R.string.category_chip_all), selected == ALL_CHANNELS),
-            selected = selected == ALL_CHANNELS,
-            onClick = { onSelect(ALL_CHANNELS) },
-        )
         if (showRadio) {
             GroupChip(
                 label = stringResource(R.string.radio_title),
                 selected = radioSelected,
                 onClick = onRadio,
-                leading = AppIcons.Radio,
+                iconOnly = AppIcons.Radio,
             )
         }
-        GroupChip(
-            label = categoryName?.let { counted(it, true) } ?: stringResource(R.string.category_chip_more),
-            selected = categoryName != null,
+        // Označeno je kad prikazuje Sve kanale ili kategoriju; za omiljene, nedavno i radio je u boji ikonica.
+        CategoryChipButton(
+            label = label,
+            count = count,
+            selected = !radioSelected && !inFavorites && selected != ChannelGroups.RECENT && selected != NO_GROUP,
             onClick = onMore,
-            trailing = AppIcons.ArrowDown,
+            modifier = Modifier.weight(1f),
         )
     }
 }

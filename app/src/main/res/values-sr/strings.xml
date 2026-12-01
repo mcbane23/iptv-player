@@ -111,7 +111,6 @@
     <!-- Favoriti, istorija, pretraga -->
     <string name="category_favorites">Favoriti</string>
     <string name="category_recent">Nedavno gledano</string>
-    <string name="category_chip_all">Svi</string>
     <string name="guide_no_programme">Nema programa</string>
     <string name="channel_no_programme">Nema podataka o programu</string>
     <string name="recent_remove">Ukloni iz nedavno gledanih</string>

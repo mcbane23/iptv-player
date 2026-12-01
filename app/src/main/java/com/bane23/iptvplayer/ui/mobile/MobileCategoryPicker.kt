@@ -48,8 +48,17 @@ import com.bane23.iptvplayer.ui.common.vod.VodSearch
 import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.foundation.BorderStroke
 
-/** Stavka u izboru kategorije. [icon] se prikazuje ispred naziva (npr. zvezdica za omiljene). */
-data class PickerGroup(val key: String, val label: String, val icon: ImageVector? = null, val count: Int? = null)
+/**
+ * Stavka u izboru kategorije. [icon] se prikazuje ispred naziva (npr. zvezdica za omiljene).
+ * [fixed] stavka (npr. „Svi kanali”) nema meni na dugi pritisak: ne može da se sakrije ni pomeri.
+ */
+data class PickerGroup(
+    val key: String,
+    val label: String,
+    val icon: ImageVector? = null,
+    val count: Int? = null,
+    val fixed: Boolean = false,
+)
 
 /**
  * Radnje iz menija koji se otvara dugim pritiskom na kategoriju u spisku: sakrivanje, prebacivanje
@@ -167,7 +176,7 @@ fun CategoryPickerDialog(
                                 .fillMaxWidth()
                                 .combinedClickable(
                                     onClick = { onPick(group.key) },
-                                    onLongClick = actions?.let { { menuFor = group.key } },
+                                    onLongClick = actions?.takeIf { !group.fixed }?.let { { menuFor = group.key } },
                                 )
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
