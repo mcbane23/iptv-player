@@ -5,8 +5,8 @@ import org.junit.Test
 
 class ScreenMarginTest {
     @Test
-    fun `nothing stored means two percent`() {
-        assertEquals(2, ScreenMargin.fromStored(null))
+    fun `nothing stored means one percent`() {
+        assertEquals(1, ScreenMargin.fromStored(null))
     }
 
     @Test
