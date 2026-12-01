@@ -178,6 +178,12 @@ interface PlaylistDao {
     @Query("UPDATE playlists SET accountExpiresAt = :expiresAt, maxConnections = :maxConnections WHERE id = :id")
     suspend fun setAccountInfo(id: Long, expiresAt: Long?, maxConnections: Int?)
 
+    @Query("UPDATE playlists SET movieCount = :count WHERE id = :id")
+    suspend fun setMovieCount(id: Long, count: Int)
+
+    @Query("UPDATE playlists SET seriesCount = :count WHERE id = :id")
+    suspend fun setSeriesCount(id: Long, count: Int)
+
     /** Spajanje lista je jedno za sve: kanali svih lista se prikazuju zajedno ili se vidi samo aktivna. */
     @Query("UPDATE playlists SET merged = :merged")
     suspend fun setAllMerged(merged: Boolean)
@@ -351,6 +357,24 @@ interface ChannelDao {
     /** Prvih [limit] omiljenih kanala sa emisijom koja je sada na programu, za „Početnu” na TV-u. */
     @Query("SELECT ch.*, 1 AS favorite, $NOW_COLUMN $FAVORITE_CHANNELS LIMIT :limit")
     suspend fun favoritesTop(playlistId: Long, now: Long, limit: Int): List<ChannelWithFavorite>
+
+    /** Broj različitih kanala liste (isti kanal u više kategorija se broji jednom). */
+    @Query("SELECT COUNT(DISTINCT stableKey) FROM channels WHERE playlistId = :playlistId")
+    suspend fun distinctCount(playlistId: Long): Int
+
+    /** Koliko različitih kanala liste ima bar jednu emisiju u vodiču koja se još nije završila. */
+    @Query(
+        "SELECT COUNT(DISTINCT ch.stableKey) FROM channels ch WHERE ch.playlistId = :playlistId AND ch.epgKey IS NOT NULL " +
+            "AND EXISTS(SELECT 1 FROM epg_programs e WHERE e.playlistId = ch.playlistId AND e.channelKey = ch.epgKey AND e.stopMs > :now)",
+    )
+    suspend fun withGuideCount(playlistId: Long, now: Long): Int
+
+    /** Poslednji gledan kanal liste, a kad ga nema, prvi kanal; za probno puštanje pri proveri liste. */
+    @Query(
+        "SELECT ch.* FROM channels ch LEFT JOIN history h ON h.playlistId = ch.playlistId AND h.channelKey = ch.stableKey " +
+            "WHERE ch.playlistId = :playlistId ORDER BY h.watchedAt IS NULL, h.watchedAt DESC, ch.sortOrder LIMIT 1",
+    )
+    suspend fun probeChannel(playlistId: Long): ChannelEntity?
 
     /** Prvih [limit] kanala imenovane liste omiljenih [listId], za red „Šta je sada na TV-u”. */
     @Query("SELECT ch.*, 1 AS favorite, $NOW_COLUMN $LISTED_CHANNELS LIMIT :limit")
@@ -568,6 +592,10 @@ interface EpgDao {
             "AND stopMs > :now GROUP BY startMs ORDER BY startMs LIMIT :limit",
     )
     suspend fun upcoming(playlistId: Long, channelKey: String, now: Long, limit: Int): List<EpgProgramEntity>
+
+    /** Kraj poslednje emisije u vodiču liste: dokle vodič ide; null kad vodiča nema. */
+    @Query("SELECT MAX(stopMs) FROM epg_programs WHERE playlistId = :playlistId")
+    suspend fun guideUntil(playlistId: Long): Long?
 
     /** Naslov prve emisije kanala koja počinje u [from] ili posle, za „zatim …” na „Početnoj”. */
     @Query(

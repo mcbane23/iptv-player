@@ -56,6 +56,10 @@ import com.bane23.iptvplayer.ui.common.languageSummary
 import com.bane23.iptvplayer.ui.common.theme.AccentColor
 import com.bane23.iptvplayer.ui.common.theme.UiScale
 import com.bane23.iptvplayer.data.prefs.ScreenMargin
+import com.bane23.iptvplayer.ui.common.SpeedTestViewModel
+import com.bane23.iptvplayer.ui.common.lines
+import com.bane23.iptvplayer.ui.common.mark
+import com.bane23.iptvplayer.ui.common.shortValue
 import com.bane23.iptvplayer.ui.common.theme.label
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.ui.common.SettingChoice
@@ -88,6 +92,7 @@ fun TvSettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
     hiddenViewModel: HiddenChannelsViewModel = hiltViewModel(),
+    speedViewModel: SpeedTestViewModel = hiltViewModel(),
 ) {
     val resumeLastChannel by viewModel.resumeLastChannel.collectAsStateWithLifecycle()
     val autoRefreshPlaylists by viewModel.autoRefreshPlaylists.collectAsStateWithLifecycle()
@@ -232,6 +237,20 @@ fun TvSettingsScreen(
     // Uključeno je tek kad postoji i dozvola; bez nje sistem ne da aplikaciji da se sama otvori.
     val reopens = reopenAfterUpdate && autostartAllowed
     val crashReport = crashReportValue()
+    val speedRunning by speedViewModel.running.collectAsStateWithLifecycle()
+    val speedResult by speedViewModel.result.collectAsStateWithLifecycle()
+    val speedShown by speedViewModel.shown.collectAsStateWithLifecycle()
+    val speedValue = if (speedRunning) stringResource(R.string.speed_running) else speedResult.shortValue() ?: stringResource(R.string.speed_measure)
+    if (speedShown) {
+        speedResult?.let { result ->
+            TvActionDialog(
+                title = stringResource(R.string.speed_title),
+                options = result.lines().map { (level, text) -> level.mark() + "  " + text } + stringResource(R.string.action_ok),
+                onSelect = { speedViewModel.dismiss() },
+                onClose = speedViewModel::dismiss,
+            )
+        }
+    }
     val hiddenChannels by hiddenViewModel.hidden.collectAsStateWithLifecycle()
     var hiddenOpen by remember { mutableStateOf(false) }
     if (hiddenOpen) {
@@ -335,6 +354,7 @@ fun TvSettingsScreen(
             TvItem(MATCH_FRAME_RATE_ROW, stringResource(R.string.settings_match_frame_rate), checked = matchFrameRate) {
                 viewModel.setMatchFrameRate(!matchFrameRate)
             },
+            TvItem(SPEED_TEST_ROW, stringResource(R.string.settings_speed_test), speedValue) { speedViewModel.start() },
         )
 
         SettingsGroup.ABOUT -> buildList {
@@ -633,6 +653,7 @@ private fun FocusedSummary(
         AUTO_REFRESH_ROW -> stringResource(R.string.settings_auto_refresh_summary)
         VOD_CACHE_ROW -> stringResource(R.string.settings_vod_cache_summary)
         MATCH_FRAME_RATE_ROW -> stringResource(R.string.settings_match_frame_rate_summary)
+        SPEED_TEST_ROW -> stringResource(R.string.settings_speed_test_summary)
         WATCH_NEXT_ROW -> stringResource(R.string.settings_watch_next_summary)
         VERSION_ROW -> stringResource(R.string.settings_version_summary)
         CRASH_REPORT_ROW -> stringResource(R.string.crash_report_summary_tv)
@@ -696,6 +717,7 @@ private const val CLASSIC_LOOK_ROW = -30
 private const val WEATHER_CITY_ROW = -31
 private const val DISCLAIMER_ROW = -32
 private const val AUTHOR_ROW = -33
+private const val SPEED_TEST_ROW = -34
 
 /** Oznaka reda prve grupe; grupa sa rednim brojem n ima oznaku GROUP_ROW - n. */
 private const val GROUP_ROW = -100

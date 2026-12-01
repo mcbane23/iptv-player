@@ -37,6 +37,9 @@ data class PlaylistEntity(
      * Podrazumevano nije, pa se vidi samo aktivna lista.
      */
     @ColumnInfo(defaultValue = "0") val merged: Boolean = false,
+    /** Xtream: broj filmova i serija po poslednjem učitanom spisku; null dok spisak nije učitan. */
+    val movieCount: Int? = null,
+    val seriesCount: Int? = null,
 )
 
 @Entity(

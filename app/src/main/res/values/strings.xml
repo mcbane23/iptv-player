@@ -628,6 +628,40 @@
 
     <!-- Prethodno gledani kanal, podaci o nalogu, automatsko osvežavanje -->
     <string name="player_last_channel">Last watched channel</string>
+    <string name="playlist_stat_movies">Movies</string>
+    <string name="playlist_stat_series">Series</string>
+    <string name="playlist_stat_guide">Guide</string>
+    <string name="playlist_stat_guide_none">not loaded</string>
+    <string name="playlist_stat_guide_until">Guide until</string>
+    <string name="playlist_stat_guide_channels">Channels with guide</string>
+    <string name="playlist_stat_percent">%1$s (%2$d%%)</string>
+    <string name="playlist_check">Check list</string>
+    <string name="playlist_checking">Checking the list…</string>
+    <string name="playlist_check_title">Check of „%1$s”</string>
+    <string name="check_server_ok">Server responds in %1$d ms</string>
+    <string name="check_server_slow">Server responds slowly, in %1$d ms</string>
+    <string name="check_server_fail">Server does not respond or refuses the login</string>
+    <string name="check_server_file">The list is a file on this device, there is no server to check</string>
+    <string name="check_account_ok">Account is active</string>
+    <string name="check_account_fail">Account does not work (expired, disabled or wrong password)</string>
+    <string name="check_account_until">valid until %1$s</string>
+    <string name="check_account_connections">connections in use: %1$d of %2$d</string>
+    <string name="check_contents">Contents: %1$s</string>
+    <string name="check_guide">Guide until %1$s, %2$s of %3$s channels have programme info</string>
+    <string name="check_guide_none">Guide is not loaded or has expired</string>
+    <string name="check_stream_ok">Test playback of „%1$s”: picture arrived in %2$s s</string>
+    <string name="check_stream_slow">Test playback of „%1$s”: picture arrived in %2$s s, slower than usual</string>
+    <string name="check_stream_fail">Channel „%1$s” does not play</string>
+    <string name="check_stream_none">No channel for test playback</string>
+    <string name="check_stream_busy">Test playback skipped while something is playing</string>
+    <plurals name="movie_count">
+        <item quantity="one">%1$s movie</item>
+        <item quantity="other">%1$s movies</item>
+    </plurals>
+    <plurals name="series_count">
+        <item quantity="one">%1$s series</item>
+        <item quantity="other">%1$s series</item>
+    </plurals>
     <string name="playlist_account_valid_until">Account valid until %1$s</string>
     <string name="playlist_account_expires_today">expires today</string>
     <string name="playlist_account_expired_on">Account expired on %1$s</string>
@@ -671,6 +705,22 @@
     <string name="reminder_watch">Watch</string>
     <string name="settings_watch_next">Continue watching on the TV home screen</string>
     <string name="settings_watch_next_summary">Movies and series you started show up in the \"Continue watching\" row on the device home screen, so you can resume without opening the app. Works on Android TV and Google TV devices.</string>
+    <string name="settings_speed_test">Connection speed</string>
+    <string name="settings_speed_test_summary">Measures the speed to the active list\'s server with a short download, because that is the path the picture takes. Does not run while something is playing. Press OK to measure.</string>
+    <string name="speed_measure">Measure</string>
+    <string name="speed_running">Measuring…</string>
+    <string name="speed_title">Connection speed</string>
+    <string name="speed_mbps">%1$s Mb/s</string>
+    <string name="speed_average">Average speed: %1$s Mb/s</string>
+    <string name="speed_enough_uhd">Enough for 4K (about 25 Mb/s is needed)</string>
+    <string name="speed_enough_hd">Enough for HD, too little for 4K (about 25 Mb/s is needed)</string>
+    <string name="speed_low">Too little even for HD (about 8 Mb/s is needed); the picture may stutter</string>
+    <string name="speed_latency">Server response: %1$d ms</string>
+    <string name="speed_range">Slowest and fastest second: %1$s and %2$s Mb/s</string>
+    <string name="speed_unsteady">The speed varies; if the picture cuts out, try a larger buffer.</string>
+    <string name="speed_live_note">The list has no movies, so this was measured through a live channel: the result is at most that channel\'s speed, not the whole connection.</string>
+    <string name="speed_busy">Measuring skipped while something is playing</string>
+    <string name="speed_failed">The list\'s server sent no data. Check the list in Lists.</string>
     <string name="settings_match_frame_rate">Match TV refresh rate to video</string>
     <string name="settings_match_frame_rate_summary">While playing, the TV switches to a refresh rate that fits the video (50 Hz for TV channels, 24 Hz for films), so motion is smooth. The screen may go black for a moment when it switches. Not every TV supports it.</string>
     <string name="search_all_hint">Channel, programme, film or series</string>

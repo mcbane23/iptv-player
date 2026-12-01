@@ -2,12 +2,16 @@ package com.bane23.iptvplayer.ui.common
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bane23.iptvplayer.data.repo.ListCheck
+import com.bane23.iptvplayer.data.repo.ListCheckRepository
+import com.bane23.iptvplayer.data.repo.ListStats
 import com.bane23.iptvplayer.data.repo.PlaylistRepository
 import com.bane23.iptvplayer.domain.Playlist
 import com.bane23.iptvplayer.domain.PlaylistError
 import com.bane23.iptvplayer.domain.PlaylistException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +36,57 @@ data class PlaylistsUiState(
 @HiltViewModel
 class PlaylistsViewModel @Inject constructor(
     private val repository: PlaylistRepository,
+    private val checks: ListCheckRepository,
 ) : ViewModel() {
+
+    /** Brojevi za kartice lista (kanali, filmovi, serije, vodič), po ID-ju liste; čitaju se iz baze. */
+    private val _stats = MutableStateFlow<Map<Long, ListStats>>(emptyMap())
+    val stats: StateFlow<Map<Long, ListStats>> = _stats
+
+    /** Čita brojeve za karticu liste [id]; poziva se kad se kartica prikaže ili lista osveži. */
+    fun loadStats(id: Long) {
+        viewModelScope.launch {
+            val value = try {
+                checks.stats(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch
+            }
+            _stats.update { it + (id to value) }
+        }
+    }
+
+    /** Lista koja se upravo proverava („Proveri listu”). */
+    private val _checking = MutableStateFlow<Long?>(null)
+    val checking: StateFlow<Long?> = _checking
+
+    /** Rezultat poslednje provere i ime liste, dok ga korisnik ne zatvori. */
+    private val _checkResult = MutableStateFlow<Pair<String, ListCheck>?>(null)
+    val checkResult: StateFlow<Pair<String, ListCheck>?> = _checkResult
+
+    fun check(id: Long, name: String) {
+        if (_checking.value != null) return
+        _checking.value = id
+        viewModelScope.launch {
+            try {
+                checks.check(id)?.let { result ->
+                    _stats.update { it + (id to result.stats) }
+                    _checkResult.value = name to result
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Provera sama hvata greške po koracima; ovde stiže samo neočekivano.
+            } finally {
+                _checking.value = null
+            }
+        }
+    }
+
+    fun dismissCheck() {
+        _checkResult.value = null
+    }
 
     private val refreshing = MutableStateFlow<Set<Long>>(emptySet())
     /** Greška poslednjeg osvežavanja i lista na koju se odnosi. */
@@ -57,6 +111,7 @@ class PlaylistsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 repository.refreshPlaylist(id)
+                loadStats(id)
             } catch (e: PlaylistException) {
                 error.value = id to e.error
             } finally {

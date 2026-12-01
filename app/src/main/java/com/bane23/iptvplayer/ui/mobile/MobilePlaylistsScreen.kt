@@ -43,6 +43,12 @@ import com.bane23.iptvplayer.ui.common.messageFor
 import com.bane23.iptvplayer.ui.common.accountExpiresSoon
 import com.bane23.iptvplayer.ui.common.accountLine
 import com.bane23.iptvplayer.ui.common.summary
+import com.bane23.iptvplayer.ui.common.lines
+import com.bane23.iptvplayer.ui.common.tiles
+import com.bane23.iptvplayer.ui.common.theme.Glass
+import com.bane23.iptvplayer.ui.common.theme.glass
+import com.bane23.iptvplayer.data.repo.ListStats
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun MobilePlaylistsScreen(
@@ -53,6 +59,9 @@ fun MobilePlaylistsScreen(
     viewModel: PlaylistsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val checking by viewModel.checking.collectAsStateWithLifecycle()
+    val checkResult by viewModel.checkResult.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<Playlist?>(null) }
 
     AppScaffold { padding ->
@@ -99,9 +108,16 @@ fun MobilePlaylistsScreen(
                         }
                     }
                     items(state.playlists, key = { it.id }) { playlist ->
+                        // Brojevi za karticu se čitaju iz baze kad se kartica pojavi i posle osvežavanja.
+                        LaunchedEffect(playlist.id, playlist.lastRefreshedAt, playlist.movieCount, playlist.seriesCount) {
+                            viewModel.loadStats(playlist.id)
+                        }
                         PlaylistCard(
                             playlist = playlist,
                             refreshing = playlist.id in state.refreshing,
+                            stats = stats[playlist.id],
+                            checking = checking == playlist.id,
+                            onCheck = { viewModel.check(playlist.id, playlist.name) },
                             onSelect = { viewModel.setActive(playlist.id) },
                             onRefresh = { viewModel.refresh(playlist.id) },
                             onEdit = { onEdit(playlist.id) },
@@ -128,6 +144,10 @@ fun MobilePlaylistsScreen(
                 TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+
+    checkResult?.let { (name, result) ->
+        CheckResultDialog(stringResource(R.string.playlist_check_title, name), result.lines(), viewModel::dismissCheck)
     }
 
     state.error?.let { error ->
@@ -174,6 +194,9 @@ private fun MergeSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 private fun PlaylistCard(
     playlist: Playlist,
     refreshing: Boolean,
+    stats: ListStats?,
+    checking: Boolean,
+    onCheck: () -> Unit,
     onSelect: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -213,7 +236,11 @@ private fun PlaylistCard(
                     }
                 }
                 Text(
-                    text = if (refreshing) stringResource(R.string.playlist_refreshing) else playlist.summary(),
+                    text = when {
+                        refreshing -> stringResource(R.string.playlist_refreshing)
+                        checking -> stringResource(R.string.playlist_checking)
+                        else -> playlist.summary()
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -235,8 +262,44 @@ private fun PlaylistCard(
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
+                // Stanje liste: filmovi, serije, dokle ide vodič i koliko kanala ima program.
+                stats?.tiles()?.takeIf { it.isNotEmpty() }?.let { tiles ->
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        tiles.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                pair.forEach { (label, value) ->
+                                    Column(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .glass(Glass.RowShape, strong = true)
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = value,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                // Neparan broj pločica: poslednja ostaje iste širine kao ostale.
+                                if (pair.size == 1) Box(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
             }
-            if (refreshing) {
+            if (refreshing || checking) {
                 CircularProgressIndicator(
                     modifier = Modifier
                         .padding(horizontal = 14.dp)
@@ -247,6 +310,14 @@ private fun PlaylistCard(
                 Box {
                     ToolbarIcon(AppIcons.More, stringResource(R.string.action_more)) { menuOpen = true }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.playlist_check)) },
+                            leadingIcon = { Icon(AppIcons.Check, contentDescription = null) },
+                            onClick = {
+                                menuOpen = false
+                                onCheck()
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_refresh)) },
                             leadingIcon = { Icon(AppIcons.Refresh, contentDescription = null) },

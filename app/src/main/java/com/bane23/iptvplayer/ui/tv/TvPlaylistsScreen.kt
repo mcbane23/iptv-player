@@ -38,6 +38,10 @@ import com.bane23.iptvplayer.ui.common.messageFor
 import com.bane23.iptvplayer.ui.common.accountExpiresSoon
 import com.bane23.iptvplayer.ui.common.accountLine
 import com.bane23.iptvplayer.ui.common.summary
+import com.bane23.iptvplayer.ui.common.lines
+import com.bane23.iptvplayer.ui.common.mark
+import com.bane23.iptvplayer.ui.common.tiles
+import com.bane23.iptvplayer.data.repo.ListStats
 import com.bane23.iptvplayer.ui.common.theme.Glass
 import com.bane23.iptvplayer.ui.common.theme.glass
 import com.bane23.iptvplayer.ui.common.theme.glassSelected
@@ -54,6 +58,19 @@ fun TvPlaylistsScreen(
     viewModel: PlaylistsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val checking by viewModel.checking.collectAsStateWithLifecycle()
+    val checkResult by viewModel.checkResult.collectAsStateWithLifecycle()
+    // Rezultat provere liste: svaki korak u svom redu, sa oznakom; OK na bilo kom redu zatvara.
+    checkResult?.let { (name, result) ->
+        val lines = result.lines().map { (level, text) -> level.mark() + "  " + text }
+        TvActionDialog(
+            title = stringResource(R.string.playlist_check_title, name),
+            options = lines + stringResource(R.string.action_ok),
+            onSelect = { viewModel.dismissCheck() },
+            onClose = viewModel::dismissCheck,
+        )
+    }
     val addFocus = remember { FocusRequester() }
     // Lista kojoj je otvoreno „Izmeni”: posle povratka fokus ide na nju, ne na „Dodaj listu”.
     var editedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -156,6 +173,10 @@ fun TvPlaylistsScreen(
                     TvPlaylistRow(
                         playlist = playlist,
                         refreshing = playlist.id in state.refreshing,
+                        stats = stats[playlist.id],
+                        checking = checking == playlist.id,
+                        onOpenOptions = { viewModel.loadStats(playlist.id) },
+                        onCheck = { viewModel.check(playlist.id, playlist.name) },
                         onSelect = { viewModel.setActive(playlist.id) },
                         onRefresh = { viewModel.refresh(playlist.id) },
                         onEdit = {
@@ -207,6 +228,10 @@ fun TvPlaylistsScreen(
 private fun TvPlaylistRow(
     playlist: Playlist,
     refreshing: Boolean,
+    stats: ListStats?,
+    checking: Boolean,
+    onOpenOptions: () -> Unit,
+    onCheck: () -> Unit,
     onSelect: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -302,9 +327,43 @@ private fun TvPlaylistRow(
             // Dugme ostaje isto i kad su opcije otvorene, da fokus ne nestane sa njega.
             TvOutlinedButton(onClick = {
                 expanded = !expanded
+                if (expanded) onOpenOptions()
                 if (!expanded) confirmDelete = false
             }) {
                 Text(stringResource(R.string.action_options))
+            }
+        }
+        // Stanje liste: filmovi, serije, dokle ide vodič i koliko kanala ima program.
+        if (expanded && !confirmDelete) {
+            stats?.tiles()?.takeIf { it.isNotEmpty() }?.let { tiles ->
+                Row(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    tiles.forEach { (label, value) ->
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .glass(Glass.RowShape, strong = true)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = value,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
         if (expanded) {
@@ -328,6 +387,9 @@ private fun TvPlaylistRow(
                     }
                 } else {
                     // Tokom osvežavanja dugmad samo ne rade ništa: isključeno dugme bi izgubilo fokus.
+                    TvOutlinedButton(onClick = { if (!refreshing && !checking) onCheck() }) {
+                        Text(stringResource(if (checking) R.string.playlist_checking else R.string.playlist_check))
+                    }
                     TvOutlinedButton(onClick = { if (!refreshing) onRefresh() }) {
                         Text(stringResource(R.string.action_refresh))
                     }

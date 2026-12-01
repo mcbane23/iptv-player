@@ -105,6 +105,8 @@ class PlaylistRepository @Inject constructor(
                     accountExpiresAt = p.accountExpiresAt,
                     maxConnections = p.maxConnections,
                     merged = p.merged,
+                    movieCount = p.movieCount,
+                    seriesCount = p.seriesCount,
                 )
             }
         }
