@@ -2,7 +2,8 @@
 # Snima ekrane aplikacije na emulatoru po spisku koraka (vidi phone.steps i tv.steps).
 # Upotreba: shoot.sh <apk> <steps> <izlazni-folder>
 # Koraci, jedan po redu:  tap X Y | swipe X1 Y1 X2 Y2 [ms] | key IME... | text TEKST | wait SEKUNDE | shot IME
-#   showbar X Y Y1 Y2: dodiruje X Y dok traka od Y1 do Y2 ne postane tamna (meni plejera vidljiv), najviše 4 puta
+#   showbar X Y Y1 Y2: dodiruje X Y dok traka od Y1 do Y2 ne postane bar 40% tamnija od slike iznad
+#   (meni plejera vidljiv), najviše 4 puta
 set -euo pipefail
 APK=$1
 STEPS=$2
@@ -56,7 +57,7 @@ while read -r -u 3 cmd a b c d e; do
         adb shell input tap "$a" "$b"
         sleep 0.7
         adb exec-out screencap -p > /tmp/probe.png
-        if python3 -c "import sys; from PIL import Image, ImageStat; im=Image.open('/tmp/probe.png').convert('L'); w=im.width; sys.exit(0 if ImageStat.Stat(im.crop((w//10, $c, w*9//10, $d))).mean[0] < 45 else 1)"; then break; fi
+        if python3 -c "import sys; from PIL import Image, ImageStat; im=Image.open('/tmp/probe.png').convert('L'); w=im.width; bar=ImageStat.Stat(im.crop((w//10, $c, w*9//10, $d))).mean[0]; video=ImageStat.Stat(im.crop((w//10, 250, w*9//10, 550))).mean[0]; print('showbar', round(bar), round(video)); sys.exit(0 if bar < video * 0.6 else 1)"; then break; fi
         sleep 2.5
       done ;;
     wait) sleep "$a" ;;
