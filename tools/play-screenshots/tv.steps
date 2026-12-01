@@ -10,27 +10,28 @@ key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
 key DPAD_DOWN
 key DPAD_CENTER
 wait 5
-shot x1-live
+shot x-live
 key DPAD_RIGHT
 wait 1
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN
+# Kanal se otvara preko celog ekrana; po povratku Uživo prikazuje pregled tog kanala.
 key DPAD_CENTER
 wait 10
-shot 03-live
+shot x-live-full
 key DPAD_CENTER
 wait 6
-shot 04-player
+shot x-player-video
 key DPAD_CENTER
 wait 2
-shot 04b-player
+shot 04-player
 key BACK
 wait 3
-shot x2-after-player
+shot 03-live
 key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
 key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
 key DPAD_CENTER
 wait 5
-shot x3-series
+shot x-series
 key DPAD_CENTER
 wait 6
 shot 05-series

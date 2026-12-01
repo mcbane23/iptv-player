@@ -21,11 +21,10 @@ tap 133 1830
 wait 3
 tap 540 1320
 wait 10
-shot x1-channel
+shot x-channel
 # Napomena „Veća slika vodoravno”: dugme Okreni.
 tap 904 452
 wait 8
-shot x2-landscape
+shot x-landscape
 tap 960 540
-wait 2
 shot 06-player
