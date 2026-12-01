@@ -239,7 +239,7 @@ fun TvBackupScreen(importOnly: Boolean = false, onClose: () -> Unit = {}, viewMo
                     )
                     Note(stringResource(R.string.backup_tv_allow_files_summary))
                 }
-                if (state.files.isEmpty()) Note(stringResource(R.string.backup_tv_no_files))
+                if (state.files.isEmpty()) Note(stringResource(if (hasPicker) R.string.backup_tv_no_files_picker else R.string.backup_tv_no_files))
                 state.files.forEach { file ->
                     TvTextRow(
                         text = file.name,
@@ -424,14 +424,19 @@ private fun Note(text: String) {
     )
 }
 
-/** Da li uređaj ima sistemski birač fajlova (mnogi TV-i ga nemaju). */
+/**
+ * Da li uređaj ima pravi sistemski birač fajlova. Mnogi TV-i ga nemaju, a umesto njega imaju samo
+ * sistemski „stub” paket (npr. com.android.tv.frameworkpackagestubs) koji odmah odbije zahtev.
+ */
 private fun hasFilePicker(context: Context): Boolean {
     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
     return try {
-        intent.resolveActivity(context.packageManager) != null
+        context.packageManager.queryIntentActivities(intent, 0).any { !isStub(it.activityInfo?.packageName.orEmpty()) }
     } catch (_: RuntimeException) {
         false
     }
 }
+
+internal fun isStub(packageName: String): Boolean = packageName.isEmpty() || packageName.contains("packagestubs", ignoreCase = true)
 
 private const val MAX_PASSWORD = 100
