@@ -422,13 +422,6 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[AUTO_NEXT_EPISODE] = enabled }
     }
 
-    /** Napredna podešavanja: kad je isključeno, u Podešavanjima se ne vide retko korišćene stavke. */
-    val advancedSettings: Flow<Boolean> = dataStore.data.map { it[ADVANCED_SETTINGS] ?: false }.distinctUntilChanged()
-
-    suspend fun setAdvancedSettings(enabled: Boolean) {
-        dataStore.edit { it[ADVANCED_SETTINGS] = enabled }
-    }
-
     /** Ekran pauze: posle nekoliko sekundi pauze naslov, opis i sat umesto kontrola. */
     val pauseInfo: Flow<Boolean> = dataStore.data.map { it[PAUSE_INFO] ?: true }.distinctUntilChanged()
 
@@ -743,7 +736,6 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val TV_RAIL_ICONS_ONLY = booleanPreferencesKey("tv_rail_icons_only")
         val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
         val PAUSE_INFO = booleanPreferencesKey("pause_info")
-        val ADVANCED_SETTINGS = booleanPreferencesKey("advanced_settings")
         val AUTO_NEXT_EPISODE = booleanPreferencesKey("auto_next_episode")
         val LIVE_FILTER_QUALITY = intPreferencesKey("live_filter_quality")
         val LIVE_FILTER_COUNTRY = stringPreferencesKey("live_filter_country")
@@ -781,7 +773,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
             PLAYER_BRIGHTNESS_SWIPE, PLAYER_VOLUME_SWIPE, BACKGROUND_PLAY, AUTOSTART, REOPEN_AFTER_UPDATE,
             AUTO_REFRESH_PLAYLISTS, VOD_LOCAL_CACHE, MATCH_FRAME_RATE, WATCH_NEXT, BLACK_THEME, TV_RAIL_ICONS_ONLY,
             PAUSE_INFO, DOWNLOAD_ON_MOBILE, TV_FAVORITE_HINT_SHOWN, ROTATE_HINT_SHOWN, AUTO_NEXT_EPISODE,
-            RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER, ADVANCED_SETTINGS,
+            RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER,
         )
         val INT_KEYS: List<Preferences.Key<*>> = listOf(PLAYER_SEEK_STEP, SCREENSAVER_MINUTES, SCREEN_DIM)
         val SET_KEYS: List<Preferences.Key<*>> = listOf(CAST_PEERS)
