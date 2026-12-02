@@ -1,0 +1,2 @@
+Sva podešavanja se ponovo uvek vide, bez prekidača „Napredna podešavanja”
+Kraći i jasniji opisi podešavanja
