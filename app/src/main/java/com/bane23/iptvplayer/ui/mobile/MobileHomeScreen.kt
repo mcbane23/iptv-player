@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.displayCutout
 import com.bane23.iptvplayer.ui.common.SettingsViewModel
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -145,13 +146,18 @@ fun MobileHomeScreen(
     val refreshViewModel: PlaylistRefreshViewModel = hiltViewModel()
     val refreshing by refreshViewModel.refreshing.collectAsStateWithLifecycle()
     RefreshFailedMessage(refreshViewModel)
-    val tabContent: @Composable () -> Unit = {
+    // Prevlačenje prsta prelazi na susednu sekciju u traci; na krajevima ne ide ukrug.
+    val switchTab: (Int) -> Unit = { step ->
+        val index = shownTabs.indexOf(tab)
+        if (index >= 0) tab = shownTabs[neighborIndex(index, shownTabs.size, step)]
+    }
+    val tabContent: @Composable (MobileTab) -> Unit = { shown ->
         // Spisak filmova i serija pripada aktivnoj listi, pa se posle promene liste učitava iznova.
-        holder.SaveableStateProvider(tab.name) {
+        holder.SaveableStateProvider(shown.name) {
             // Povlačenje nadole u Uživo, Filmovima i Serijama osvežava celu aktivnu listu.
-            val playlistId = liveState.playlistId.takeIf { tab in PULL_REFRESH_TABS }
+            val playlistId = liveState.playlistId.takeIf { shown in PULL_REFRESH_TABS }
             PullRefresh(refreshing = refreshing, onRefresh = playlistId?.let { id -> { refreshViewModel.refresh(id) } }) {
-                when (tab) {
+                when (shown) {
                     MobileTab.LIVE -> MobileLiveTvScreen(
                         onPlay = onPlay,
                         onManagePlaylists = onPlaylists,
@@ -237,7 +243,7 @@ fun MobileHomeScreen(
                 Column {
                     recordingBar()
                     MobileCastBar()
-                    CompactNavBar(tabs = shownTabs, selected = tab, onSelect = { tab = it })
+                    CompactNavBar(tabs = shownTabs, selected = tab, onSelect = { tab = it }, onSwipe = switchTab)
                 }
             }
         },
@@ -253,7 +259,7 @@ fun MobileHomeScreen(
                 .then(if (landscape && underCutout) Modifier.consumeWindowInsets(WindowInsets.displayCutout) else Modifier),
         ) {
             // U landscape-u je visina dragocena: kartice idu u usku traku levo, a ne u donju traku.
-            if (landscape) CompactNavRail(tabs = shownTabs, selected = tab, onSelect = { tab = it })
+            if (landscape) CompactNavRail(tabs = shownTabs, selected = tab, onSelect = { tab = it }, onSwipe = switchTab)
             Column(modifier = Modifier.weight(1f)) {
                 if (landscape) {
                     recordingBar()
@@ -262,9 +268,17 @@ fun MobileHomeScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        // Uspravno se sekcija menja prevlačenjem levo-desno bilo gde po sadržaju (Bane);
+                        // položeno samo preko bočne trake, jer se liste ovde kreću gore-dole.
+                        .then(if (landscape) Modifier else Modifier.swipeToSwitch(vertical = false, onStep = switchTab)),
                 ) {
-                    tabContent()
+                    // Nova sekcija kratko uklizi u smeru kretanja (Bane: kratko klizanje).
+                    AnimatedContent(
+                        targetState = tab,
+                        transitionSpec = { tabSlide(vertical = landscape) { MobileTab.entries.indexOf(it) } },
+                        label = "tab",
+                    ) { shown -> tabContent(shown) }
                 }
             }
         }
@@ -355,7 +369,7 @@ private fun RecordingBar(active: List<ActiveRecording>, onOpen: () -> Unit, onSt
  * mesta. Izabranu karticu pokazuje boja ikonice i naziva.
  */
 @Composable
-private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: (MobileTab) -> Unit) {
+private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: (MobileTab) -> Unit, onSwipe: (Int) -> Unit) {
     Box(
         modifier = Modifier
             .navigationBarsPadding()
@@ -367,6 +381,7 @@ private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: 
                 .height(56.dp)
                 .clip(Glass.PillShape)
                 .glass(Glass.PillShape, strong = true)
+                .swipeToSwitch(vertical = false, onStep = onSwipe)
                 .selectableGroup(),
         ) {
             tabs.forEach { item ->
@@ -417,7 +432,7 @@ private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: 
  * naziv ispod), samo uspravno.
  */
 @Composable
-private fun CompactNavRail(tabs: List<MobileTab>, selected: MobileTab, onSelect: (MobileTab) -> Unit) {
+private fun CompactNavRail(tabs: List<MobileTab>, selected: MobileTab, onSelect: (MobileTab) -> Unit, onSwipe: (Int) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -429,6 +444,7 @@ private fun CompactNavRail(tabs: List<MobileTab>, selected: MobileTab, onSelect:
                 .fillMaxHeight()
                 .clip(NavRailShape)
                 .glass(NavRailShape, strong = true)
+                .swipeToSwitch(vertical = true, onStep = onSwipe)
                 .selectableGroup(),
             verticalArrangement = Arrangement.Center,
         ) {
