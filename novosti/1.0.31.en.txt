@@ -1,0 +1,2 @@
+All settings are always visible again, without the "Advanced settings" switch
+Shorter, clearer setting descriptions
