@@ -5,6 +5,8 @@ name: Release
 # workflow, na commitu koji je upravo spojen. Ako oznaka već postoji, ne radi ništa.
 # AAB se kači na GitHub izdanje ovog repoa, odakle se otprema u Play Console. Potpisan je našim
 # ključem, koji je za Play samo ključ za otpremanje: aplikaciju Play potpisuje svojim ključem.
+# Posle izdanja se poziva screenshots.yml: novi snimci ekrana i glowbox-play-assets.zip (ikona,
+# baner, feature graphic, opisi, snimci) idu u isto izdanje, oko pola sata posle AAB-a.
 # Test verzija (Glowbox Dev) se ne pravi ovde nego u build.yml.
 #
 # Potrebni GitHub Secrets (nikad u repou):
@@ -155,3 +157,10 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Izdanje $RELEASE_VERSION" \
             --notes-file "novosti/$RELEASE_VERSION.sr.txt"
+
+  play-slike:
+    name: Slike za Play
+    needs: [version, release]
+    uses: ./.github/workflows/screenshots.yml
+    with:
+      izdanje: v${{ needs.version.outputs.version }}

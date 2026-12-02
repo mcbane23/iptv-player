@@ -111,7 +111,8 @@ telefona i Android TV-a. Debug build dobija listu sa lažnog Xtream servera koji
 (`tools/play-screenshots/demo_server.py`); svi kanali, filmovi, serije i slike su izmišljeni. Koraci
 snimanja su u `tools/play-screenshots/phone.steps` i `tv.steps`. Rezultat je `glowbox-play-assets.zip`:
 ikona 512, feature graphic, TV baner, opisi na engleskom (`tools/play-screenshots/store/`) i snimci.
-Ako se pri pokretanju upiše tag izdanja (npr. `v1.0.28`), ZIP se kači i na to izdanje.
+Svako novo izdanje ga pokreće samo (posle AAB-a, oko pola sata), pa ZIP stiže u to izdanje.
+Ručno: ako se pri pokretanju upiše tag izdanja (npr. `v1.0.28`), ZIP se kači i na to izdanje.
 
 ## Build
 
