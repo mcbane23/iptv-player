@@ -270,7 +270,7 @@ početnom ekranu se pomera ako ne stane. Stavke ostaju otvorene dok se ne potvrd
 
 - [ ] Pregled svih ekrana samo sa daljinskim: fokus nikad ne sme da se izgubi
 - [ ] Brzina listanja dugih lista, učitavanje logotipa bez zastajkivanja
-- [x] Margine za overscan (Podešavanja › Izgled › Margine ekrana, TV, podrazumevano 0 %, samo u Naprednim podešavanjima; video i pozadina ostaju preko celog ekrana, sadržaj se odseca na margini)
+- [x] Margine za overscan (Podešavanja › Izgled › Margine ekrana, TV, podrazumevano 0 %; video i pozadina ostaju preko celog ekrana, sadržaj se odseca na margini)
 - [ ] Čitljivost sa daljine
 - [ ] Proba na pravom Android TV uređaju i na slabijem TV box-u
 
@@ -1012,6 +1012,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       pregled kanala i dugmad daljinskog (TV), ujednačenu jačinu zvuka, OpenSubtitles, bafer, dekoder, usklađivanje
       frekvencije, uštedu podataka i proveru kvaliteta (telefon), Watch Next, pokretanje sa uređajem, izveštaj o
       padu i ponovno otvaranje posle ažuriranja. „Brzina veze” ostaje uvek vidljiva. Vrednosti se ne menjaju
+- [x] Bez prekidača „Napredna podešavanja” (Bane, 2. 12. 2026): sva podešavanja su ponovo uvek vidljiva,
+      na telefonu i TV-u; najduži opisi skraćeni, titlovi (veličina, položaj, pozadina) dobili svoje opise
 - [x] Radio (Bane, 1. 12. 2026, predlog 8): radio stanica je kanal sa Xtream oznakom `radio_streams` ili iz
       kategorije čiji naziv sadrži „radio” (DB v28 `channels.radio`, migracija označi postojeće po kategoriji);
       ostaju i u Uživo. TV: stavka „Radio” u meniju levo (samo kad lista ima stanice), pločice, čipovi po

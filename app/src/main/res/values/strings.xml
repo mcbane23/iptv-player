@@ -233,7 +233,7 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_large">Large</string>
     <string name="settings_decoder">Decoder</string>
-    <string name="settings_decoder_summary">Hardware uses the device chip and falls back to software only when it cannot start. Try software if the picture is black or green. It uses more battery and can be slow at high resolutions. \"Hardware (direct)\" lets the device keep picture and sound in sync; try it if the picture briefly freezes while sound continues.</string>
+    <string name="settings_decoder_summary">Hardware is fastest and saves battery. If the picture is black or green, try software. If the picture freezes while sound continues, try \"Hardware (direct)\".</string>
     <string name="decoder_auto">Hardware</string>
     <string name="decoder_software">Software</string>
     <string name="decoder_tunnel">Hardware (direct)</string>
@@ -242,7 +242,7 @@
     <string name="settings_audio_language_3">Third audio language</string>
     <string name="settings_audio_language_summary">When a stream has more than one audio track, the first available of these three languages plays. A choice in the player only applies to what you are watching.</string>
     <string name="settings_loudness">Volume leveling</string>
-    <string name="settings_loudness_summary">Quiet channels, movies and series are turned up and loud ones turned down, so everything plays at about the same volume. Strong also tames loud scenes within a movie. Dolby audio is then not passed through to a receiver.</string>
+    <string name="settings_loudness_summary">Evens out the volume of channels, movies and series. Strong also tames loud scenes in a movie. Dolby is then not passed through to a receiver.</string>
     <string name="loudness_light">Light</string>
     <string name="loudness_strong">Strong</string>
     <string name="settings_subtitle_language_1">First subtitle language</string>
@@ -310,17 +310,17 @@
     <string name="settings_ui_scale_summary">Smaller text and items, so more fits on the screen. Tap to switch to the next size.</string>
     <string name="settings_ui_scale_tv_summary">Smaller text and items, so more fits on the screen. Press OK and pick a size. The change shows right away.</string>
     <string name="settings_screensaver">Screensaver</string>
-    <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the current temperature change place every minute over a blurred poster from your favorite movies and series (or the last watched). It does not start while the player is open. Any key closes it and takes you back where you were. Press OK and pick a time.</string>
+    <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the temperature appear over a blurred poster from your favorites. Not shown in the player; any key closes it. Press OK and pick a time.</string>
     <string name="settings_screensaver_off">Off</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Dimming</string>
-    <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. The TV does not let apps lower the screen brightness, so a translucent black layer goes over everything. You can also change it in the player, in the Settings menu. Press OK and pick how much.</string>
+    <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. Also in the player\'s Settings menu. Press OK and pick how much.</string>
     <string name="screen_dim_percent">%1$d%%</string>
     <string name="settings_screen_margin">Screen margins</string>
     <string name="settings_screen_margin_summary">If the TV cuts off the edges of the picture, increase this until the whole colored frame is visible in all four corners. Video in the player stays full screen. Press OK and pick how much.</string>
     <string name="screen_margin_percent">%1$d%%</string>
     <string name="settings_weather_city">Temperature city</string>
-    <string name="settings_weather_city_summary">The screensaver shows the current temperature next to the date. The place is guessed from your internet connection; if it is wrong, type your city here. Weather comes from Open-Meteo. Without internet only the date is shown.</string>
+    <string name="settings_weather_city_summary">City for the temperature on the screensaver. If empty, it is guessed from your internet connection. Weather comes from Open-Meteo.</string>
     <string name="settings_weather_city_auto">Automatic</string>
     <string name="settings_weather_city_hint">Leave empty to guess the place from your internet connection.</string>
     <string name="settings_weather_city_placeholder">City, e.g. Novi Sad</string>
@@ -464,7 +464,9 @@
     <string name="stream_info_seek_no_size">no seeking (size unknown)</string>
     <string name="stream_info_seek_no_range">no seeking (server refuses)</string>
     <string name="subtitle_preview_text">This is how subtitles will look</string>
-    <string name="settings_subtitle_look_summary">How subtitles look in the player. Changes apply right away.</string>
+    <string name="settings_subtitle_size_summary">Size of subtitle text in the player.</string>
+    <string name="settings_subtitle_position_summary">How high on the picture subtitles sit.</string>
+    <string name="settings_subtitle_background_summary">A dark band behind subtitles, so they are easier to read on bright scenes.</string>
     <string name="subtitle_size_small">Small</string>
     <string name="subtitle_size_normal">Medium</string>
     <string name="subtitle_size_large">Large</string>
@@ -703,7 +705,7 @@
     <string name="reminder_starts">Starting: %1$s</string>
     <string name="reminder_watch">Watch</string>
     <string name="settings_watch_next">Continue watching on the TV home screen</string>
-    <string name="settings_watch_next_summary">Movies and series you started show up in the \"Continue watching\" row on the device home screen, so you can resume without opening the app. Works on Android TV and Google TV devices.</string>
+    <string name="settings_watch_next_summary">Started movies and series appear in the \"Continue watching\" row on the Android TV and Google TV home screen.</string>
     <string name="settings_speed_test">Connection speed</string>
     <string name="settings_speed_test_summary">Measures the speed to the active list\'s server with a short download, because that is the path the picture takes. Does not run while something is playing. Press OK to measure.</string>
     <string name="speed_measure">Measure</string>
@@ -721,7 +723,7 @@
     <string name="speed_busy">Measuring skipped while something is playing</string>
     <string name="speed_failed">The list\'s server sent no data. Check the list in Lists.</string>
     <string name="settings_match_frame_rate">Match TV refresh rate to video</string>
-    <string name="settings_match_frame_rate_summary">While playing, the TV switches to a refresh rate that fits the video (50 Hz for TV channels, 24 Hz for films), so motion is smooth. The screen may go black for a moment when it switches. Not every TV supports it.</string>
+    <string name="settings_match_frame_rate_summary">The TV switches to a refresh rate that fits the video (50 Hz for channels, 24 Hz for films), so motion is smooth. The screen goes black for a moment when it switches.</string>
     <string name="search_all_hint">Channel, programme, film or series</string>
     <string name="search_all_intro">Searches channels, the TV guide, films and series at once.</string>
     <string name="search_all_searching">Searching…</string>
@@ -835,8 +837,6 @@
     <string name="radio_resume">Resume</string>
     <string name="radio_stop">Stop</string>
     <string name="playlist_stat_radio">Radio stations</string>
-    <string name="settings_advanced">Advanced settings</string>
-    <string name="settings_advanced_summary">Also shows rarely used items: buffer, decoder, channel rules, OpenSubtitles and more. Turning it off only hides them; nothing is reset.</string>
     <string name="settings_pause_info_summary">After 10 seconds of pause the controls give way to the title, description, time left and a clock. When off, the picture just dims. The first key or touch brings the controls back.</string>
     <string name="settings_auto_next">Play the next episode automatically</string>
     <string name="settings_auto_next_summary">When an episode ends, the next one starts by itself. When off, the card at the end of the episode only offers it.</string>
@@ -865,7 +865,7 @@
     <string name="settings_download_mobile">Download over mobile data</string>
     <string name="settings_download_mobile_summary">While off, movies and episodes download over Wi-Fi only, and wait when there is none.</string>
     <string name="settings_data_saver">Save mobile data</string>
-    <string name="settings_data_saver_summary">On mobile internet, plays the 720p version of a channel when one exists, and the channel preview in the list has no picture. Nothing changes on Wi-Fi. You can always pick a better version in the player, under “Sources”.</string>
+    <string name="settings_data_saver_summary">On mobile internet, plays a channel\'s 720p version when there is one, and the channel preview has no picture. You can pick a better version in the player, under “Sources”.</string>
     <string name="settings_quality_scan">Measure quality of favorite channels</string>
     <string name="settings_quality_scan_summary">On Wi-Fi, briefly opens every version of your favorite channels and remembers its real resolution, so the saver knows which one to play. Other channels are remembered as you watch them.</string>
     <string name="settings_quality_scan_start">Measure</string>
@@ -907,7 +907,7 @@
     <string name="settings_group_accounts">Accounts and devices</string>
     <string name="settings_group_accounts_summary">Trakt, transfer to the TV and the device home screen</string>
     <string name="settings_group_picture">Picture and connection</string>
-    <string name="settings_group_picture_summary">Buffer, decoder and refresh rate</string>
+    <string name="settings_group_picture_summary">Buffer, decoder, refresh rate and connection speed</string>
     <string name="settings_group_about_summary">App version, updates and author</string>
     <string name="crash_report_title">Error report</string>
     <string name="crash_report_summary">When the app closes unexpectedly, a record of the error stays here, without addresses and passwords. Tap to share it; nothing is ever sent on its own.</string>

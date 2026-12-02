@@ -6,7 +6,7 @@ package com.bane23.iptvplayer.data.prefs
  * Video u plejeru ostaje preko celog ekrana; margine važe za ostale ekrane aplikacije.
  */
 object ScreenMargin {
-    /** Bane, 1. 12. 2026: podrazumevano bez margina; podešavanje je u Naprednim, za TV koji odseca ivice. */
+    /** Bane, 1. 12. 2026: podrazumevano bez margina; podešavanje (Izgled) je za TV koji odseca ivice. */
     const val DEFAULT = 0
 
     /** Vrednosti koje se nude, redom. Najviše 8%, da prikaz ne postane previše sitan. */

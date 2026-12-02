@@ -58,8 +58,6 @@ data class SettingChoice(
      * proba još neku (Bane). Zatvara se tasterom Nazad ili strelicom levo.
      */
     val keepOpen: Boolean = false,
-    /** Vidi se samo kad su uključena napredna podešavanja. */
-    val advanced: Boolean = false,
     val onSelect: (Int) -> Unit = {},
 ) {
     /** Trenutna vrednost; za podešavanje sa mestima izabrane vrednosti redom (prva vrednost mesta znači „nije izabrano”). */
@@ -141,7 +139,6 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = BufferSize.entries.indexOf(settings.buffer),
             group = SettingsGroup.PICTURE,
-            advanced = true,
             onSelect = { viewModel.setBuffer(BufferSize.entries[it]) },
         ),
         SettingChoice(
@@ -154,7 +151,6 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = DecoderMode.entries.indexOf(settings.decoder),
             group = SettingsGroup.PICTURE,
-            advanced = true,
             onSelect = { viewModel.setDecoder(DecoderMode.entries[it]) },
         ),
         SettingChoice(
@@ -205,12 +201,11 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
             ),
             selected = LoudnessLevel.entries.indexOf(settings.loudness),
             group = SettingsGroup.SUBTITLES,
-            advanced = true,
             onSelect = { viewModel.setLoudness(LoudnessLevel.entries[it]) },
         ),
         SettingChoice(
             title = stringResource(R.string.settings_subtitle_size),
-            summary = stringResource(R.string.settings_subtitle_look_summary),
+            summary = stringResource(R.string.settings_subtitle_size_summary),
             options = listOf(
                 stringResource(R.string.subtitle_size_small),
                 stringResource(R.string.subtitle_size_normal),
@@ -224,7 +219,7 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
         ),
         SettingChoice(
             title = stringResource(R.string.settings_subtitle_position),
-            summary = stringResource(R.string.settings_subtitle_look_summary),
+            summary = stringResource(R.string.settings_subtitle_position_summary),
             options = listOf(
                 stringResource(R.string.subtitle_position_low),
                 stringResource(R.string.subtitle_position_middle),
@@ -237,7 +232,7 @@ fun playerSettingChoices(settings: PlayerSettings, viewModel: SettingsViewModel)
         ),
         SettingChoice(
             title = stringResource(R.string.settings_subtitle_background),
-            summary = stringResource(R.string.settings_subtitle_look_summary),
+            summary = stringResource(R.string.settings_subtitle_background_summary),
             options = listOf(stringResource(R.string.setting_on), stringResource(R.string.setting_off)),
             selected = if (settings.subtitleBackground) 0 else 1,
             group = SettingsGroup.SUBTITLES,

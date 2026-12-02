@@ -129,7 +129,6 @@ fun MobileSettingsScreen(
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     val blackTheme by viewModel.blackTheme.collectAsStateWithLifecycle()
     val classicLook by viewModel.classicLook.collectAsStateWithLifecycle()
-    val advanced by viewModel.advancedSettings.collectAsStateWithLifecycle()
     val uiScale = UiScale.fromName(viewModel.uiScale.collectAsStateWithLifecycle().value, isTv = false)
     val screenPosition by viewModel.screenPosition.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
@@ -154,7 +153,7 @@ fun MobileSettingsScreen(
     // Podešavanja plejera koja pripadaju otvorenoj grupi.
     val choiceRows: @Composable () -> Unit = {
         choices.forEachIndexed { index, choice ->
-            if (choice.group != current || (choice.advanced && !advanced)) return@forEachIndexed
+            if (choice.group != current) return@forEachIndexed
             if (choice.toggle) {
                 SettingsSwitchRow(choice.title, choice.summary, choice.checked) { choice.flip() }
             } else if (choice.slots.isNotEmpty()) {
@@ -218,15 +217,6 @@ fun MobileSettingsScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    SettingsCard {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.settings_advanced),
-                            summary = stringResource(R.string.settings_advanced_summary),
-                            checked = advanced,
-                            onChange = viewModel::setAdvancedSettings,
-                        )
-                    }
                 } else {
                     SectionTopBar(title = stringResource(current.title), onBack = { group = null })
                     SettingsCard {
@@ -268,32 +258,30 @@ fun MobileSettingsScreen(
                                     checked = autoRefreshPlaylists,
                                     onChange = viewModel::setAutoRefreshPlaylists,
                                 )
-                                if (advanced) {
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.settings_vod_cache),
-                                        summary = stringResource(R.string.settings_vod_cache_summary),
-                                        checked = vodLocalCache,
-                                        onChange = viewModel::setVodLocalCache,
-                                    )
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.settings_rule_hide_sd),
-                                        summary = stringResource(R.string.settings_rule_hide_sd_summary),
-                                        checked = channelRules.hideSd,
-                                        onChange = viewModel::setRuleHideSd,
-                                    )
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.settings_rule_plus_one),
-                                        summary = stringResource(R.string.settings_rule_plus_one_summary),
-                                        checked = channelRules.hidePlusOne,
-                                        onChange = viewModel::setRuleHidePlusOne,
-                                    )
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.settings_rule_same_name),
-                                        summary = stringResource(R.string.settings_rule_same_name_summary),
-                                        checked = channelRules.mergeSameName,
-                                        onChange = viewModel::setRuleMergeSameName,
-                                    )
-                                }
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.settings_vod_cache),
+                                    summary = stringResource(R.string.settings_vod_cache_summary),
+                                    checked = vodLocalCache,
+                                    onChange = viewModel::setVodLocalCache,
+                                )
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.settings_rule_hide_sd),
+                                    summary = stringResource(R.string.settings_rule_hide_sd_summary),
+                                    checked = channelRules.hideSd,
+                                    onChange = viewModel::setRuleHideSd,
+                                )
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.settings_rule_plus_one),
+                                    summary = stringResource(R.string.settings_rule_plus_one_summary),
+                                    checked = channelRules.hidePlusOne,
+                                    onChange = viewModel::setRuleHidePlusOne,
+                                )
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.settings_rule_same_name),
+                                    summary = stringResource(R.string.settings_rule_same_name_summary),
+                                    checked = channelRules.mergeSameName,
+                                    onChange = viewModel::setRuleMergeSameName,
+                                )
                             }
 
                             SettingsGroup.WATCHING -> {
@@ -338,7 +326,7 @@ fun MobileSettingsScreen(
 
                             SettingsGroup.SUBTITLES -> {
                                 choiceRows()
-                                if (onOpenSubtitles != null && advanced) {
+                                if (onOpenSubtitles != null) {
                                     SettingsLinkRow(
                                         AppIcons.Subtitles,
                                         stringResource(R.string.opensubtitles_title),
@@ -440,14 +428,12 @@ fun MobileSettingsScreen(
 
                             SettingsGroup.PICTURE -> {
                                 choiceRows()
-                                if (advanced) {
-                                    SettingsSwitchRow(
-                                        title = stringResource(R.string.settings_data_saver),
-                                        summary = stringResource(R.string.settings_data_saver_summary),
-                                        checked = dataSaver,
-                                        onChange = viewModel::setDataSaver,
-                                    )
-                                }
+                                SettingsSwitchRow(
+                                    title = stringResource(R.string.settings_data_saver),
+                                    summary = stringResource(R.string.settings_data_saver_summary),
+                                    checked = dataSaver,
+                                    onChange = viewModel::setDataSaver,
+                                )
                                 val scanStart = stringResource(R.string.settings_quality_scan_start)
                                 val scanRunning = stringResource(R.string.settings_quality_scan_running, qualityScan.done, qualityScan.total)
                                 val speedRunning by speedViewModel.running.collectAsStateWithLifecycle()
@@ -461,15 +447,13 @@ fun MobileSettingsScreen(
                                     options = listOf(speedMeasure, speedBusy),
                                     onClick = speedViewModel::start,
                                 )
-                                if (advanced) {
-                                    SettingsValueRow(
-                                        title = stringResource(R.string.settings_quality_scan),
-                                        summary = stringResource(R.string.settings_quality_scan_summary),
-                                        value = if (qualityScan.running) scanRunning else scanStart,
-                                        options = listOf(scanStart, scanRunning),
-                                        onClick = viewModel::toggleQualityScan,
-                                    )
-                                }
+                                SettingsValueRow(
+                                    title = stringResource(R.string.settings_quality_scan),
+                                    summary = stringResource(R.string.settings_quality_scan_summary),
+                                    value = if (qualityScan.running) scanRunning else scanStart,
+                                    options = listOf(scanStart, scanRunning),
+                                    onClick = viewModel::toggleQualityScan,
+                                )
                             }
 
                             SettingsGroup.ABOUT -> {
@@ -525,7 +509,7 @@ fun MobileSettingsScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
-                    if (choices.any { it.group == current && (advanced || !it.advanced) }) {
+                    if (choices.any { it.group == current }) {
                         Text(
                             text = stringResource(R.string.settings_player_note),
                             style = MaterialTheme.typography.bodySmall,
