@@ -1020,6 +1020,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       kategorijama, traka „svira” sa Pauza/Zaustavi. Telefon: čip „Radio” u Uživo (uspravno), spisak i traka dole,
       svira i sa ugašenim ekranom. Radio svira bez ekrana plejera i staje čim krene drugo puštanje (jedna veza).
       Kartica liste pokazuje broj radio stanica
+- [x] Prevlačenje između sekcija na telefonu (Bane, 2. 12. 2026): uspravno levo-desno preko sadržaja i donje
+      trake, položeno gore-dole samo preko bočne trake; bez kruga na krajevima, nova sekcija kratko uklizi
 - [ ] ~~Sport~~ (predlog 1): napravljen iz vodiča liste (#356), pa uklonjen (Bane, 1. 12. 2026: nepouzdano jer
       zavisi od vodiča; utakmica se nalazi pretragom). DB v29 kolona `epg_programs.category` ostaje prazna.
 
