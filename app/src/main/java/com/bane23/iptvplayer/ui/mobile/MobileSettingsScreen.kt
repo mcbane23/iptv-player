@@ -472,13 +472,13 @@ fun MobileSettingsScreen(
                                         value = updateViewModel.installedVersion,
                                         onClick = {},
                                     )
-                                    SettingsValueRow(
-                                        title = stringResource(R.string.crash_report_title),
-                                        summary = stringResource(R.string.crash_report_summary),
-                                        value = crashReportValue(),
-                                        onClick = { handOverCrashReport(context) },
-                                    )
                                 }
+                                SettingsValueRow(
+                                    title = stringResource(R.string.crash_report_title),
+                                    summary = stringResource(R.string.crash_report_summary),
+                                    value = crashReportValue(),
+                                    onClick = { handOverCrashReport(context) },
+                                )
                                 // Samo za čitanje: napomena da aplikacija nema sadržaj.
                                 // Autor je skriveno iznenađenje: vidi se posle 10 dodira na napomenu,
                                 // dok se ne izađe iz grupe (brojač živi samo dok je grupa otvorena).
