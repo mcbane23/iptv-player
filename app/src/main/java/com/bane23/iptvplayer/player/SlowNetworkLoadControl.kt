@@ -1,10 +1,16 @@
 package com.bane23.iptvplayer.player
 
 import androidx.annotation.OptIn
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.analytics.PlayerId
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.TrackGroupArray
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
+import androidx.media3.exoplayer.upstream.Allocator
 
 /**
  * Bafer koji se prilagođava sporoj mreži. Dok mreža stiže, ponaša se kao obični bafer sa [normalMaxMs].
@@ -16,7 +22,33 @@ import androidx.media3.exoplayer.LoadControl
 class SlowNetworkLoadControl private constructor(
     private val delegate: DefaultLoadControl,
     private val normalMaxMs: Int,
-) : LoadControl by delegate {
+) : LoadControl {
+    // Kotlin ne prosleđuje sam podrazumevane (default) metode Java interfejsa, a one bez ove klase
+    // bacaju grešku; zato se svaka metoda koju plejer zove prosleđuje izričito.
+    override fun onPrepared(playerId: PlayerId) = delegate.onPrepared(playerId)
+
+    override fun onTracksSelected(
+        parameters: LoadControl.Parameters,
+        trackGroups: TrackGroupArray,
+        trackSelections: Array<out ExoTrackSelection?>,
+    ) = delegate.onTracksSelected(parameters, trackGroups, trackSelections)
+
+    override fun onStopped(playerId: PlayerId) = delegate.onStopped(playerId)
+
+    override fun onReleased(playerId: PlayerId) = delegate.onReleased(playerId)
+
+    override fun getAllocator(playerId: PlayerId): Allocator = delegate.getAllocator(playerId)
+
+    override fun getBackBufferDurationUs(playerId: PlayerId): Long = delegate.getBackBufferDurationUs(playerId)
+
+    override fun retainBackBufferFromKeyframe(playerId: PlayerId): Boolean = delegate.retainBackBufferFromKeyframe(playerId)
+
+    override fun shouldContinuePreloading(
+        playerId: PlayerId,
+        timeline: Timeline,
+        mediaPeriodId: MediaSource.MediaPeriodId,
+        bufferedDurationUs: Long,
+    ): Boolean = delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, bufferedDurationUs)
 
     /** Mreža na ovom snimku ne stiže da prati snimak; postavlja plejer. */
     @Volatile
