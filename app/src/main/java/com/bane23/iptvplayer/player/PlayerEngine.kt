@@ -930,9 +930,11 @@ class PlayerEngine(
      * Film ili epizoda stoje na učitavanju iako je korisnik pustio sadržaj. Neki serveri u toku
      * gledanja prestanu da šalju podatke, a veza ostane otvorena, pa plejer čeka bez kraja (Bane:
      * pomagao je samo skok udesno). Posle [STALL_TIMEOUT_MS] se zato sadržaj sam priprema iznova.
+     * Isto važi i za kanal uživo na slaboj vezi: plejer bi čekao na zagušenoj vezi, a nova veza odmah
+     * kreće od trenutka emitovanja (Bane: izlazak i ponovni ulazak u kanal je pomagao odmah).
      */
     private fun watchStall() {
-        val stalled = seekable && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING &&
+        val stalled = source != null && player.playWhenReady && player.playbackState == Player.STATE_BUFFERING &&
             (wasReady || stallStep > 0)
         if (!stalled) {
             stallJob?.cancel()
@@ -952,7 +954,12 @@ class PlayerEngine(
      * Posle [MAX_STALL_STEPS] pokušaja plejer odustaje i ostaje na učitavanju.
      */
     private fun recoverFromStall() {
-        if (source == null || stallStep >= MAX_STALL_STEPS) return
+        if (source == null) return
+        if (!seekable) {
+            reconnectStalledLive()
+            return
+        }
+        if (stallStep >= MAX_STALL_STEPS) return
         // Sadržaj koji ne može da se premotava bi krenuo od početka.
         if (stallStep == 0 && !player.isCurrentMediaItemSeekable) return
         if (stallStep == 0) rememberPosition()
@@ -971,6 +978,31 @@ class PlayerEngine(
         }
         retryJob?.cancel()
         // Zaustavljanje zatvara zaglavljenu vezu (server dozvoljava samo jednu), pa tek onda ide nova.
+        player.stop()
+        prepareCurrent()
+    }
+
+    /**
+     * Kanal uživo stoji na učitavanju: stara veza se zatvara (server dozvoljava samo jednu) i kanal se
+     * povezuje iznova, od trenutka emitovanja. Tunel se ne dira, jer je ovde uzrok mreža, ne dekoder.
+     * Ako ni posle [MAX_LIVE_STALL_STEPS] pokušaja zaredom ne krene, prikazuje se greška veze.
+     */
+    private fun reconnectStalledLive() {
+        if (stallStep >= MAX_LIVE_STALL_STEPS) {
+            stallJob?.cancel()
+            player.stop()
+            _state.update {
+                it.copy(
+                    status = PlaybackStatus.FAILED,
+                    failure = PlaybackFailure.NETWORK,
+                    failureDetail = "Live stream stalled",
+                )
+            }
+            return
+        }
+        stallStep++
+        _state.update { it.copy(video = it.video.copy(stallRecoveries = it.video.stallRecoveries + 1)) }
+        retryJob?.cancel()
         player.stop()
         prepareCurrent()
     }
@@ -1170,10 +1202,13 @@ class PlayerEngine(
         const val MAX_ATTEMPTS = 3
         const val RETRY_DELAY_MS = 1_500L
 
-        /** Koliko film ili epizoda smeju da stoje na učitavanju pre nego što ih plejer sam pokrene. */
+        /** Koliko film, epizoda ili kanal uživo smeju da stoje na učitavanju pre nego što ih plejer sam pokrene. */
         const val STALL_TIMEOUT_MS = 5_000L
         const val STALL_SKIP_MS = 2_000L
         const val MAX_STALL_STEPS = 4
+
+        /** Koliko puta zaredom se kanal uživo sam povezuje iznova (oko minut) pre nego što se javi greška. */
+        const val MAX_LIVE_STALL_STEPS = 12
 
         /** Koliko pozicija sme da bude ispred zapamćenog mesta, a da se na njega ipak ne skače. */
         const val RESUME_SLACK_MS = 5_000L
