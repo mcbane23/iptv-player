@@ -165,6 +165,7 @@ fun TvLiveTvScreen(
     val returnChannelFocus = rowFocus.byId { returnChannelId }
     // Red u levoj koloni na kome je fokus bio pre odlaska u bočni meni; Desno iz menija vraća na njega.
     val leftRow = rememberTvLastRow()
+    val railReturn = LocalTvRailReturn.current
     val channelListState = rememberLazyListState()
     val categoryListState = rememberLazyListState()
     // Tekst za traženje kategorije (polje iznad kategorija, kao kod filmova i serija).
@@ -969,6 +970,11 @@ fun TvLiveTvScreen(
                 // Posle povratka iz plejera fokus ide na kanal koji je gledan, inače na izabranu kategoriju.
                 LaunchedEffect(Unit) {
                     val opened = lastChannelId
+                    // Dok se čeka da red kanala bude spreman, fokus privremeno stoji u bočnom meniju: meni se
+                    // tada ne ističe, pa fokus vizuelno ide pravo na kanal (Bane, 5. 12.).
+                    val restoring = opened != null && openedPlayer
+                    if (restoring) railReturn.restoring = true
+                    try {
                     if (opened != null && openedPlayer) {
                         // U plejeru je kanal možda promenjen: fokus ide na poslednji gledani. Ako ga u ovom
                         // spisku nema (ili još nije učitan), ostaje kanal koji je otvoren.
@@ -1019,6 +1025,9 @@ fun TvLiveTvScreen(
                     }
                     // Izabrana kategorija je sakrivena tekstom za traženje: fokus ide na „Omiljene”.
                     favoritesFocus.tryRequestFocus()
+                    } finally {
+                        if (restoring) railReturn.restoring = false
+                    }
                 }
             }
         }

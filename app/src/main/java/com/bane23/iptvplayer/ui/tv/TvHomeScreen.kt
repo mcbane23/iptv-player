@@ -171,9 +171,12 @@ fun TvHomeScreen(
     val openLiveCategories: () -> Unit = { onCategories(CategorySection.LIVE) }
 
     var railFocused by remember { mutableStateOf(false) }
+    val railReturn = remember { TvRailReturn() }
+    // Meni ne pokazuje fokus dok traje kratko čekanje posle prikaza ili dok sekcija vraća fokus na svoju stavku.
+    val railHidden = railHold || railReturn.restoring
     // Bez animacije širine i bez senke: senka i animacija se crtaju u svakom kadru, što na slabijim
     // TV uređajima usporava prvi pomeraj fokusa posle ulaska u meni.
-    val railExpanded = railFocused && !iconsOnly && !railHold
+    val railExpanded = railFocused && !iconsOnly && !railHidden
     val railWidth = if (railExpanded) RailExpanded else RailCollapsed
     // Raširen meni pomera sadržaj udesno samo kao pomeraj pri crtanju: ništa se ne preslaže, pa je i na
     // slabijem uređaju bez zastoja (desna ivica za to vreme izlazi van ekrana).
@@ -185,7 +188,6 @@ fun TvHomeScreen(
     // Izlazak iz menija u sekciju. Kad desno od stavke nema ničega (prazan ekran: dugme je levo,
     // ispod raširenog menija), fokus ide na prvi element sekcije, inače bi meni ostao raširen.
     // Sekcija može da prijavi gde je fokus bio pre ulaska u meni; Desno vraća tamo (Bane).
-    val railReturn = remember { TvRailReturn() }
     val leaveRail: () -> Boolean = {
         railReturn.tryRestore() || focusManager.moveFocus(FocusDirection.Right) || contentFocus.tryRequestFocus()
     }
@@ -348,7 +350,7 @@ fun TvHomeScreen(
                 icon = if (iconsOnly) AppIcons.ChevronRight else AppIcons.ChevronLeft,
                 label = stringResource(if (iconsOnly) R.string.tv_rail_expand else R.string.tv_rail_collapse),
                 expanded = railExpanded,
-                showFocus = !railHold,
+                showFocus = !railHidden,
                 onClick = { settingsViewModel.setTvRailIconsOnly(!iconsOnly) },
             )
             if (recording.isNotEmpty() || recordingFocused) {
@@ -361,7 +363,7 @@ fun TvHomeScreen(
                         else -> stringResource(R.string.recordings_title)
                     },
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     onClick = onRecordings,
                     modifier = Modifier.onFocusChanged { recordingFocused = it.isFocused },
                     tint = if (recording.isNotEmpty()) MaterialTheme.colorScheme.error else null,
@@ -372,7 +374,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Search,
                     label = stringResource(R.string.action_search),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.SEARCH,
                     onClick = { pickTab(TvTab.SEARCH) },
                     modifier = if (tab == TvTab.SEARCH) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -383,7 +385,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Home,
                     label = stringResource(R.string.nav_home),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.HOME,
                     onClick = { pickTab(TvTab.HOME) },
                     modifier = if (tab == TvTab.HOME) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -393,7 +395,7 @@ fun TvHomeScreen(
                 icon = AppIcons.LiveTv,
                 label = stringResource(R.string.nav_live),
                 expanded = railExpanded,
-                showFocus = !railHold,
+                showFocus = !railHidden,
                 selected = tab == TvTab.LIVE,
                 onClick = { pickTab(TvTab.LIVE) },
                 modifier = if (tab == TvTab.LIVE) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -403,7 +405,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Radio,
                     label = stringResource(R.string.radio_title),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.RADIO,
                     onClick = { pickTab(TvTab.RADIO) },
                     modifier = if (tab == TvTab.RADIO) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -414,7 +416,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Guide,
                     label = stringResource(R.string.guide_title),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.GUIDE,
                     onClick = { pickTab(TvTab.GUIDE) },
                     modifier = if (tab == TvTab.GUIDE) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -423,7 +425,7 @@ fun TvHomeScreen(
                     icon = AppIcons.MultiView,
                     label = stringResource(R.string.multiview_title),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     onClick = onMultiView,
                 )
             }
@@ -432,7 +434,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Movies,
                     label = stringResource(R.string.vod_movies),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.MOVIES,
                     onClick = { pickTab(TvTab.MOVIES) },
                     modifier = if (tab == TvTab.MOVIES) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -441,7 +443,7 @@ fun TvHomeScreen(
                     icon = AppIcons.Series,
                     label = stringResource(R.string.vod_series),
                     expanded = railExpanded,
-                    showFocus = !railHold,
+                    showFocus = !railHidden,
                     selected = tab == TvTab.SERIES,
                     onClick = { pickTab(TvTab.SERIES) },
                     modifier = if (tab == TvTab.SERIES) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -451,7 +453,7 @@ fun TvHomeScreen(
                 icon = AppIcons.Playlists,
                 label = stringResource(R.string.playlists_title),
                 expanded = railExpanded,
-                showFocus = !railHold,
+                showFocus = !railHidden,
                 selected = tab == TvTab.PLAYLISTS,
                 onClick = { pickTab(TvTab.PLAYLISTS) },
                 modifier = if (tab == TvTab.PLAYLISTS) Modifier.focusRequester(selectedFocus) else Modifier,
@@ -460,7 +462,7 @@ fun TvHomeScreen(
                 icon = AppIcons.Settings,
                 label = stringResource(R.string.settings_title),
                 expanded = railExpanded,
-                showFocus = !railHold,
+                showFocus = !railHidden,
                 selected = tab == TvTab.SETTINGS,
                 onClick = { pickTab(TvTab.SETTINGS) },
                 modifier = if (tab == TvTab.SETTINGS) Modifier.focusRequester(selectedFocus) else Modifier,
