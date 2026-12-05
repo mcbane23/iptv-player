@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import com.bane23.iptvplayer.data.lan.LanSocketFactory
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -112,12 +113,16 @@ class SendToTvViewModel @Inject constructor(
     private val lan: LanCastSender,
     private val settings: SettingsStore,
     httpClient: OkHttpClient,
+    lanSockets: LanSocketFactory,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SendToTvUiState())
     val state: StateFlow<SendToTvUiState> = _state.asStateFlow()
 
     // Novija verzija na TV-u odgovara odmah; starija tek kad učita svaku listu, pa odgovor može da kasni.
-    private val client = httpClient.newBuilder().readTimeout(READ_TIMEOUT_MINUTES, TimeUnit.MINUTES).build()
+    private val client = httpClient.newBuilder()
+        .socketFactory(lanSockets)
+        .readTimeout(READ_TIMEOUT_MINUTES, TimeUnit.MINUTES)
+        .build()
     private var target: String? = null
     private var bundle: TransferBundle? = null
     private var traktToken: TokenResponse? = null
