@@ -19,6 +19,12 @@ import androidx.compose.ui.focus.focusRequester
 class TvRailReturn {
     internal var restore: (() -> Boolean)? = null
 
+    /**
+     * Sekcija vraća fokus na svoju stavku posle povratka sa drugog ekrana (npr. kanal posle plejera). Dok to
+     * traje, fokus privremeno stoji u meniju; meni se tada ne širi i ne boji stavku, da ne zatreperi (Bane).
+     */
+    var restoring by mutableStateOf(false)
+
     fun tryRestore(): Boolean = restore?.invoke() == true
 }
 
