@@ -2,6 +2,7 @@ package com.bane23.iptvplayer.player
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
@@ -115,6 +116,14 @@ data class VideoInfo(
     val seek: SeekKind = SeekKind.NORMAL,
     /** Koliko puta je plejer sam pokrenuo film ili epizodu koja je predugo stajala na učitavanju. */
     val stallRecoveries: Int = 0,
+    /** Brzina preuzimanja dok plejer skida, u kbit/s; 0 dok se ne izmeri. */
+    val networkKbps: Int = 0,
+    /** Koliko podataka strim troši po sekundi snimka, u kbit/s; 0 dok se ne izmeri. */
+    val streamKbps: Int = 0,
+    /** Koliko je snimka učitano unapred. */
+    val bufferedMs: Long = 0,
+    /** Mreža ne stiže da prati snimak, pa plejer posle zastoja skuplja duži bafer. */
+    val slowNetwork: Boolean = false,
 )
 
 data class PlaybackState(
@@ -246,9 +255,12 @@ class PlayerEngine(
         approxSeek,
     )
 
+    /** Bafer koji se širi kad mreža ne stiže da prati film ili epizodu; null u prikazu više kanala. */
+    private val adaptiveLoadControl: SlowNetworkLoadControl? = if (shared) null else loadControl(settings.buffer)
+
     val player: ExoPlayer = ExoPlayer.Builder(appContext, renderersFactory)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, httpFactory), extractorsFactory))
-        .apply { (if (shared) sharedLoadControl() else loadControl(settings.buffer))?.let { setLoadControl(it) } }
+        .setLoadControl(adaptiveLoadControl ?: sharedLoadControl())
         // Kad se slušalice odvoje (Bluetooth veza pukne ili se kabl izvuče), zvuk bi prešao na
         // zvučnik uređaja; plejer se tada sam pauzira.
         .setHandleAudioBecomingNoisy(true)
@@ -288,6 +300,11 @@ class PlayerEngine(
     val stallSkipped: SharedFlow<Long> = _stallSkipped.asSharedFlow()
 
     private var stallJob: Job? = null
+    private var networkJob: Job? = null
+    private val networkMeter = NetworkMeter()
+
+    /** Kad je korisnik poslednji put skočio; učitavanje odmah posle skoka nije zastoj zbog spore mreže. */
+    private var lastSeekMs = 0L
 
     private val _tunnelDropped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -339,6 +356,8 @@ class PlayerEngine(
                 stallStep = 0
             } else if (playbackState == Player.STATE_BUFFERING && wasReady) {
                 _state.update { it.copy(video = it.video.copy(rebuffers = it.video.rebuffers + 1)) }
+                // Zastoj usred gledanja, a ne posle skoka: mreža ne stiže da prati snimak.
+                if (SystemClock.elapsedRealtime() - lastSeekMs > SEEK_BUFFERING_MS) markSlowNetwork()
             }
             if (playbackState == Player.STATE_ENDED && !seekable && source != null) {
                 reconnectLive()
@@ -346,11 +365,23 @@ class PlayerEngine(
                 publishStatus()
             }
             watchStall()
+            watchNetwork()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             publishStatus()
             watchStall()
+            watchNetwork()
+        }
+
+        override fun onIsLoadingChanged(isLoading: Boolean) = watchNetwork()
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) lastSeekMs = SystemClock.elapsedRealtime()
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) = applyPendingResume()
@@ -529,6 +560,8 @@ class PlayerEngine(
         }
         if (source != this.source) {
             frameRateMeter.reset()
+            networkMeter.reset()
+            adaptiveLoadControl?.slowNetwork = false
             if (tunnelFallback) {
                 tunnelFallback = false
                 applyTunneling()
@@ -538,7 +571,10 @@ class PlayerEngine(
         urlIndex = 0
         attempts = 0
         playedCurrentUrl = false
-        _state.value = PlaybackState(status = PlaybackStatus.LOADING)
+        _state.value = PlaybackState(
+            status = PlaybackStatus.LOADING,
+            video = VideoInfo(slowNetwork = adaptiveLoadControl?.slowNetwork == true),
+        )
         if (subtitles != null || newSource) {
             // Titlovi zapamćeni za ovaj sadržaj: poslednji se odmah uključuje.
             val hadExternal = activeExternalId != null
@@ -799,6 +835,7 @@ class PlayerEngine(
         retryJob?.cancel()
         statsJob?.cancel()
         stallJob?.cancel()
+        networkJob?.cancel()
         subtitleLoadJob?.cancel()
         subtitleTextJob?.cancel()
         player.removeListener(listener)
@@ -943,8 +980,78 @@ class PlayerEngine(
         }
         if (stallJob?.isActive == true) return
         stallJob = scope.launch {
-            delay(STALL_TIMEOUT_MS)
-            recoverFromStall()
+            while (true) {
+                val startBytes = loadedBytes.get()
+                delay(STALL_TIMEOUT_MS)
+                // Podaci i dalje stižu, samo sporo: plejer čeka, jer bi nova veza bacila ono što je već skinuto.
+                // Ako je bafer već pun, a slika ipak stoji, ne koči mreža nego dekoder, pa oporavak ide.
+                val arriving = loadedBytes.get() - startBytes >= MIN_STALL_PROGRESS_BYTES
+                if (arriving && player.totalBufferedDuration < STUCK_BUFFER_MS) continue
+                recoverFromStall()
+                return@launch
+            }
+        }
+    }
+
+    /** Film ili epizoda su zastali jer mreža ne stiže da ih prati; vidi [SlowNetworkLoadControl]. */
+    private fun markSlowNetwork() {
+        val control = adaptiveLoadControl ?: return
+        if (!seekable || control.slowNetwork) return
+        control.slowNetwork = true
+        _state.update { it.copy(video = it.video.copy(slowNetwork = true)) }
+    }
+
+    /**
+     * Brzina mreže, protok strima i bafer za „Informacije o strimu”, jednom u sekundi dok se sadržaj
+     * pušta ili učitava. Pauziran plejer koji ništa ne skida ne budi procesor.
+     */
+    private fun watchNetwork() {
+        val active = !shared && source != null &&
+            (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_READY) &&
+            (player.playWhenReady || player.isLoading)
+        if (!active) {
+            networkJob?.cancel()
+            networkJob = null
+            return
+        }
+        if (networkJob?.isActive == true) return
+        networkJob = scope.launch {
+            var lastBytes = loadedBytes.get()
+            var lastBufferedEnd = player.bufferedPosition
+            var lastMs = SystemClock.elapsedRealtime()
+            var wasLoading = player.isLoading
+            while (true) {
+                delay(STATS_INTERVAL_MS)
+                val bytes = loadedBytes.get()
+                val bufferedEnd = player.bufferedPosition
+                val now = SystemClock.elapsedRealtime()
+                val loading = player.isLoading
+                networkMeter.sample(
+                    bytes = bytes - lastBytes,
+                    elapsedMs = now - lastMs,
+                    mediaMs = bufferedEnd - lastBufferedEnd,
+                    loading = wasLoading && loading,
+                )
+                lastBytes = bytes
+                lastBufferedEnd = bufferedEnd
+                lastMs = now
+                wasLoading = loading
+                val buffered = player.totalBufferedDuration.coerceAtLeast(0)
+                val video = _state.value.video
+                if (video.networkKbps != networkMeter.networkKbps || video.streamKbps != networkMeter.streamKbps ||
+                    video.bufferedMs / 1_000 != buffered / 1_000
+                ) {
+                    _state.update {
+                        it.copy(
+                            video = it.video.copy(
+                                networkKbps = networkMeter.networkKbps,
+                                streamKbps = networkMeter.streamKbps,
+                                bufferedMs = buffered,
+                            ),
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -1178,16 +1285,11 @@ class PlayerEngine(
         return listOfNotNull(error.errorCodeName, causeText).joinToString(" · ")
     }
 
-    /** Bafer prema podešavanju; null znači podrazumevane vrednosti plejera. */
-    private fun loadControl(buffer: BufferSize): DefaultLoadControl? = when (buffer) {
-        BufferSize.NORMAL -> null
-        BufferSize.SMALL -> DefaultLoadControl.Builder()
-            .setBufferDurationsMs(8_000, 20_000, 1_000, 2_000)
-            .build()
-
-        BufferSize.LARGE -> DefaultLoadControl.Builder()
-            .setBufferDurationsMs(30_000, 90_000, 4_000, 8_000)
-            .build()
+    /** Bafer prema podešavanju; „Normalan” ima podrazumevane vrednosti plejera. Na sporoj mreži se sam širi. */
+    private fun loadControl(buffer: BufferSize): SlowNetworkLoadControl = when (buffer) {
+        BufferSize.NORMAL -> SlowNetworkLoadControl.create(50_000, 50_000, 2_500, 5_000)
+        BufferSize.SMALL -> SlowNetworkLoadControl.create(8_000, 20_000, 1_000, 2_000)
+        BufferSize.LARGE -> SlowNetworkLoadControl.create(30_000, 90_000, 4_000, 8_000)
     }
 
     /** Mali bafer za prikaz više kanala: najviše oko 20 sekundi ili [SHARED_BUFFER_BYTES] po plejeru. */
@@ -1206,6 +1308,15 @@ class PlayerEngine(
         const val STALL_TIMEOUT_MS = 5_000L
         const val STALL_SKIP_MS = 2_000L
         const val MAX_STALL_STEPS = 4
+
+        /** Najmanje bajtova za [STALL_TIMEOUT_MS] da bi se smatralo da podaci još stižu (oko 50 kbit/s). */
+        const val MIN_STALL_PROGRESS_BYTES = 32 * 1024L
+
+        /** Ovoliko snimka u baferu, a slika i dalje stoji: ne koči mreža, nego plejer. */
+        const val STUCK_BUFFER_MS = 25_000L
+
+        /** Učitavanje koje krene ovoliko posle skoka je posledica skoka, a ne spore mreže. */
+        const val SEEK_BUFFERING_MS = 1_000L
 
         /** Koliko puta zaredom se kanal uživo sam povezuje iznova (oko minut) pre nego što se javi greška. */
         const val MAX_LIVE_STALL_STEPS = 12

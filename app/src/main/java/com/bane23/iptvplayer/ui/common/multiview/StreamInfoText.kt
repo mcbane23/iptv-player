@@ -32,3 +32,15 @@ fun VideoInfo.label(): String? {
     }
     return (listOfNotNull(kind, tunnel, size, container, seeking) + counters + listOfNotNull(decoder)).joinToString(" · ")
 }
+
+/** Brzina mreže, protok strima i bafer kao jedan red teksta, ili null dok ništa nije izmereno. */
+@Composable
+fun VideoInfo.networkLabel(): String? {
+    if (networkKbps == 0 && streamKbps == 0 && bufferedMs == 0L) return null
+    return listOfNotNull(
+        networkKbps.takeIf { it > 0 }?.let { stringResource(R.string.stream_info_network_speed, it / 1_000f) },
+        streamKbps.takeIf { it > 0 }?.let { stringResource(R.string.stream_info_stream_bitrate, it / 1_000f) },
+        stringResource(R.string.stream_info_buffered, bufferedMs / 1_000),
+        if (slowNetwork) stringResource(R.string.stream_info_slow_network) else null,
+    ).joinToString(" · ")
+}

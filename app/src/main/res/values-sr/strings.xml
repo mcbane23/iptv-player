@@ -457,6 +457,11 @@
     <string name="stream_info_keyframe_skips">preskoka %1$d</string>
     <string name="stream_info_audio_underruns">prekida zvuka %1$d</string>
     <string name="stream_info_rebuffers">učitavanja %1$d</string>
+    <string name="stream_info_network">Mreža</string>
+    <string name="stream_info_network_speed">brzina %1$.1f Mbit/s</string>
+    <string name="stream_info_stream_bitrate">strim traži %1$.1f Mbit/s</string>
+    <string name="stream_info_buffered">bafer %1$d s</string>
+    <string name="stream_info_slow_network">spora mreža: duže učitavanje</string>
     <string name="stream_info_stall_recoveries">oporavaka %1$d</string>
     <string name="stream_info_seek_approximate">približno premotavanje</string>
     <string name="stream_info_seek_measuring">premotavanje još ne (meri se)</string>
