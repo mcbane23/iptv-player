@@ -28,6 +28,7 @@ import androidx.media3.common.util.UnstableApi
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.player.VideoInfo
 import com.bane23.iptvplayer.ui.common.multiview.label
+import com.bane23.iptvplayer.ui.common.multiview.networkLabel
 
 /**
  * Informacije o strimu preko slike (rezolucija, kodek, protok, zvuk) i tehnički podaci [technical]
@@ -85,6 +86,7 @@ fun PlayerStreamInfo(player: Player, technical: VideoInfo, modifier: Modifier = 
             video?.let { InfoLine(stringResource(R.string.stream_info_video), it) }
             audio?.let { InfoLine(stringResource(R.string.player_audio), it) }
         }
+        technical.networkLabel()?.let { InfoLine(stringResource(R.string.stream_info_network), it) }
         technical.label()?.let { InfoLine(stringResource(R.string.stream_info_technical), it, maxLines = 4) }
     }
 }

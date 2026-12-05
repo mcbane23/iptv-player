@@ -1,0 +1,72 @@
+package com.bane23.iptvplayer.player
+
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.LoadControl
+
+/**
+ * Bafer koji se prilagođava sporoj mreži. Dok mreža stiže, ponaša se kao obični bafer sa [normalMaxMs].
+ * Kad film ili epizoda zastanu jer mreža ne stiže da prati snimak ([slowNetwork]), posle zastoja se
+ * čeka da se skupi bar [SLOW_RESUME_MS] (umesto nekoliko sekundi) i unapred se skida do [SLOW_MAX_MS],
+ * najviše [SLOW_MAX_BYTES] u memoriji. Tako umesto čestih kratkih zastoja ide ređi, a duži.
+ */
+@OptIn(UnstableApi::class)
+class SlowNetworkLoadControl private constructor(
+    private val delegate: DefaultLoadControl,
+    private val normalMaxMs: Int,
+) : LoadControl by delegate {
+
+    /** Mreža na ovom snimku ne stiže da prati snimak; postavlja plejer. */
+    @Volatile
+    var slowNetwork = false
+
+    override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
+        val bufferedMs = parameters.bufferedDurationUs / 1_000
+        if (bufferedMs >= normalMaxMs) {
+            if (!slowNetwork) return false
+            if (delegate.getAllocator(parameters.playerId).totalBytesAllocated >= SLOW_MAX_BYTES) return false
+        }
+        return delegate.shouldContinueLoading(parameters)
+    }
+
+    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+        if (!slowNetwork || !parameters.rebuffering) return delegate.shouldStartPlayback(parameters)
+        val playoutMs = Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed) / 1_000
+        return playoutMs >= SLOW_RESUME_MS ||
+            delegate.getAllocator(parameters.playerId).totalBytesAllocated >= SLOW_MAX_BYTES
+    }
+
+    companion object {
+        /** Koliko snimka mora da se skupi posle zastoja na sporoj mreži pre nego što gledanje nastavi. */
+        const val SLOW_RESUME_MS = 20_000
+
+        /** Koliko unapred se skida na sporoj mreži. */
+        const val SLOW_MAX_MS = 120_000
+
+        /** Najviše memorije za bafer na sporoj mreži (oko 2 minuta snimka od 4 Mbit/s). */
+        const val SLOW_MAX_BYTES = 64 * 1024 * 1024
+
+        /**
+         * Bafer sa zadatim trajanjima (kao [DefaultLoadControl.Builder.setBufferDurationsMs]); gornja granica
+         * se na sporoj mreži sama podiže do [SLOW_MAX_MS].
+         */
+        fun create(
+            minBufferMs: Int,
+            maxBufferMs: Int,
+            bufferForPlaybackMs: Int,
+            bufferForPlaybackAfterRebufferMs: Int,
+        ): SlowNetworkLoadControl {
+            val delegate = DefaultLoadControl.Builder()
+                .setBufferDurationsMs(
+                    minBufferMs,
+                    maxOf(maxBufferMs, SLOW_MAX_MS),
+                    bufferForPlaybackMs,
+                    bufferForPlaybackAfterRebufferMs,
+                )
+                .build()
+            return SlowNetworkLoadControl(delegate, maxBufferMs)
+        }
+    }
+}

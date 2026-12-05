@@ -458,6 +458,11 @@
     <string name="stream_info_keyframe_skips">skips %1$d</string>
     <string name="stream_info_audio_underruns">audio underruns %1$d</string>
     <string name="stream_info_rebuffers">rebuffers %1$d</string>
+    <string name="stream_info_network">Network</string>
+    <string name="stream_info_network_speed">speed %1$.1f Mbit/s</string>
+    <string name="stream_info_stream_bitrate">stream needs %1$.1f Mbit/s</string>
+    <string name="stream_info_buffered">buffer %1$d s</string>
+    <string name="stream_info_slow_network">slow network: longer buffering</string>
     <string name="stream_info_stall_recoveries">recoveries %1$d</string>
     <string name="stream_info_seek_approximate">approximate seeking</string>
     <string name="stream_info_seek_measuring">no seeking yet (measuring)</string>
