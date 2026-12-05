@@ -35,6 +35,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import com.bane23.iptvplayer.data.lan.LanSocketFactory
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -65,15 +66,19 @@ data class LanPickerState(
 class LanCastSender @Inject constructor(
     @ApplicationContext context: Context,
     httpClient: OkHttpClient,
+    lanSockets: LanSocketFactory,
     private val settings: SettingsStore,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Veze idu kroz Wi-Fi i kad je uključen VPN ([LanSocketFactory]).
     private val client = httpClient.newBuilder()
+        .socketFactory(lanSockets)
         .connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
         .build()
     // Kratki rokovi: pri pretrazi mreže većina adresa ne odgovara.
     private val scanClient = httpClient.newBuilder()
+        .socketFactory(lanSockets)
         .connectTimeout(SCAN_CONNECT_MS, TimeUnit.MILLISECONDS)
         .readTimeout(SCAN_READ_MS, TimeUnit.MILLISECONDS)
         .callTimeout(SCAN_CONNECT_MS + SCAN_READ_MS, TimeUnit.MILLISECONDS)
