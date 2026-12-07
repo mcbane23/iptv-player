@@ -105,11 +105,13 @@ class TraktRepository @Inject constructor(
      */
     suspend fun syncPlayback(): TraktSyncResult = withContext(Dispatchers.IO) {
         if (tokens.session() == null) return@withContext TraktSyncResult.NOT_SIGNED_IN
+        var auth: String? = null
         try {
-            val auth = authorization() ?: return@withContext TraktSyncResult.NOT_SIGNED_IN
+            val token = authorization() ?: return@withContext TraktSyncResult.NOT_SIGNED_IN
+            auth = token
             val allSent = playbackLock.withLock {
-                val sent = pushPlayback(auth)
-                pullPlayback(auth)
+                val sent = pushPlayback(token)
+                pullPlayback(token)
                 sent
             }
             // Pozicija koju panel trenutno nije prepoznao ponavlja se uskoro, a ne tek pri sledećem otvaranju aplikacije.
@@ -117,15 +119,26 @@ class TraktRepository @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: HttpException) {
-            if (e.code() == 401) {
-                tokens.clear()
-                TraktSyncResult.NOT_SIGNED_IN
-            } else {
-                TraktSyncResult.FAILED
-            }
+            if (e.code() == 401) afterRejection(auth) else TraktSyncResult.FAILED
         } catch (_: Throwable) {
             TraktSyncResult.FAILED
         }
+    }
+
+    /**
+     * Ishod posle odgovora 401: prijava se briše samo kad Trakt odbije i osvežavanje tokena
+     * (vidi [recoverRejected]). Inače se sinhronizacija ponavlja kasnije, sa novim tokenom.
+     */
+    private suspend fun afterRejection(auth: String?): TraktSyncResult {
+        if (auth == null) return TraktSyncResult.FAILED
+        val signedIn = try {
+            recoverRejected(auth)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            true // Trakt trenutno nije dostupan; prijava ostaje.
+        }
+        return if (signedIn) TraktSyncResult.FAILED else TraktSyncResult.NOT_SIGNED_IN
     }
 
     /** Prijava koja je u toku: kod za korisnika i PKCE tajna koja ide uz preuzimanje tokena. */
@@ -250,26 +263,23 @@ class TraktRepository @Inject constructor(
                 return@withLock TraktSyncResult.PAUSED
             }
             tokens.syncStarted()
+            var auth: String? = null
             try {
-                val auth = authorization() ?: return@withLock TraktSyncResult.NOT_SIGNED_IN
-                push(auth)
-                pull(auth)
+                val token = authorization() ?: return@withLock TraktSyncResult.NOT_SIGNED_IN
+                auth = token
+                push(token)
+                pull(token)
                 playbackLock.withLock {
-                    pushPlayback(auth)
-                    pullPlayback(auth)
+                    pushPlayback(token)
+                    pullPlayback(token)
                 }
                 tokens.setLastSync(System.currentTimeMillis())
                 TraktSyncResult.DONE
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpException) {
-                if (e.code() == 401) {
-                    // Trakt više ne prihvata prijavu (npr. opozvana na sajtu): korisnik se prijavljuje ponovo.
-                    tokens.clear()
-                    TraktSyncResult.NOT_SIGNED_IN
-                } else {
-                    TraktSyncResult.FAILED
-                }
+                // 401: prijava se briše samo ako je Trakt zaista više ne prihvata (npr. opozvana na sajtu).
+                if (e.code() == 401) afterRejection(auth) else TraktSyncResult.FAILED
             } catch (e: Throwable) {
                 // Mreža, Trakt, neočekivan odgovor ili nedostatak memorije: pokušava se ponovo kasnije.
                 TraktSyncResult.FAILED
@@ -503,6 +513,23 @@ class TraktRepository @Inject constructor(
     private suspend fun freshAuthorization(): String? {
         val session = tokens.session() ?: return null
         if (session.expiresAtMs - System.currentTimeMillis() > REFRESH_BEFORE_MS) return bearer(session.accessToken)
+        return refresh(session)
+    }
+
+    /**
+     * Trakt je odbio zahtev sa [rejected] (401). To ne mora da znači da je prijava opozvana: token je
+     * mogao da istekne ranije nego što je zapisano. Zato se prvo proba osvežavanje, a prijava se briše
+     * tek kad Trakt odbije i njega. True kad prijava i dalje važi (pokušava se ponovo kasnije).
+     */
+    private suspend fun recoverRejected(rejected: String): Boolean = authLock.withLock {
+        val session = tokens.session() ?: return@withLock false
+        // Neki drugi poziv je u međuvremenu već osvežio token.
+        if (bearer(session.accessToken) != rejected) return@withLock true
+        refresh(session) != null
+    }
+
+    /** Novi token preko refresh tokena. Null (i brisanje prijave) samo kad Trakt odbije refresh token. */
+    private suspend fun refresh(session: TraktSession): String? {
         var response = api.refreshToken(RefreshTokenRequest(session.refreshToken, CLIENT_ID, CLIENT_SECRET, LEGACY_REDIRECT))
         if (response.code() == 400) {
             // Aplikacije bez Client Secret-a nemaju ni redirect adresu za prijavu kodom; probati bez nje.
@@ -549,7 +576,11 @@ class TraktRepository @Inject constructor(
         /** Granica za svaki slučaj, da greška u straničenju ne vrti zahteve unedogled. */
         const val MAX_PAGES = 200
 
-        /** Token se osvežava dan pre isteka. */
-        const val REFRESH_BEFORE_MS = 24 * 60 * 60 * 1000L
+        /**
+         * Token se osvežava dva sata pre isteka. Trakt token od 2025. važi samo 24 sata, pa bi raniji prag
+         * (dan pre isteka) osvežavao pri svakom zahtevu. Svako osvežavanje poništava stari refresh token,
+         * a izgubljen odgovor (prekid mreže, ugašena aplikacija) tada znači odjavu.
+         */
+        const val REFRESH_BEFORE_MS = 2 * 60 * 60 * 1000L
     }
 }

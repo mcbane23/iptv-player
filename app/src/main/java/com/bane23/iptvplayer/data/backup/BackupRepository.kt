@@ -6,13 +6,9 @@ import android.os.Build
 import android.os.storage.StorageManager
 import com.bane23.iptvplayer.BuildConfig
 import com.bane23.iptvplayer.data.db.AppDatabase
-import com.bane23.iptvplayer.data.lan.TransferTraktLogin
 import com.bane23.iptvplayer.data.prefs.SettingsStore
 import com.bane23.iptvplayer.data.repo.TransferRepository
 import com.bane23.iptvplayer.data.storage.PublicFolder
-import com.bane23.iptvplayer.data.trakt.TokenResponse
-import com.bane23.iptvplayer.data.trakt.TraktRepository
-import com.bane23.iptvplayer.data.trakt.TraktTokenStore
 import com.bane23.iptvplayer.ui.common.AppLanguage
 import com.bane23.iptvplayer.ui.common.AppLocale
 import com.bane23.iptvplayer.ui.common.DeviceType
@@ -77,8 +73,6 @@ class BackupRepository @Inject constructor(
     private val db: AppDatabase,
     private val settings: SettingsStore,
     private val transfers: TransferRepository,
-    private val trakt: TraktRepository,
-    private val traktTokens: TraktTokenStore,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _importState = MutableStateFlow<BackupImportState>(BackupImportState.Idle)
@@ -103,21 +97,9 @@ class BackupRepository @Inject constructor(
             prefs = general,
             devicePrefs = device,
             favoriteLists = db.favoriteListDao().all().map { it.name },
-            trakt = traktLogin(),
             language = AppLocale.get(context).name,
         )
         BackupCodec.encode(backup, password) to export.skipped
-    }
-
-    private suspend fun traktLogin(): TransferTraktLogin? {
-        val session = traktTokens.session() ?: return null
-        val now = System.currentTimeMillis() / 1000
-        return TransferTraktLogin(
-            accessToken = session.accessToken,
-            refreshToken = session.refreshToken,
-            expiresIn = (session.expiresAtMs / 1000 - now).coerceAtLeast(0),
-            createdAt = now,
-        )
     }
 
     /** Upisuje izvoz u fajl koji je korisnik izabrao sistemskim biračem. Vraća false kad upis ne uspe. */
@@ -281,7 +263,8 @@ class BackupRepository @Inject constructor(
         settings.importPrefs(backup.prefs, backup.devicePrefs.takeIf { sameDevice }, replace)
         val languageChanged = applyLanguage(backup.language)
         val pending = transfers.beginImport(backup.bundle, replace = replace, favoriteListNames = backup.favoriteLists)
-        backup.trakt?.let { adoptTrakt(it) }
+        // Trakt prijava iz fajla (stariji izvozi je imaju) se ne preuzima: dva uređaja sa istim tokenom
+        // odjavljuju jedan drugog, jer Trakt posle osvežavanja poništava stari token.
         val result = pending.finish { current, total -> _importState.value = BackupImportState.Running(current, total) }
         return BackupImportResult(result.added, result.existing, result.failed, languageChanged)
     }
@@ -293,22 +276,8 @@ class BackupRepository @Inject constructor(
         return true
     }
 
-    /** Prijava iz fajla se uzima samo kad uređaj nije već prijavljen na Trakt. */
-    private suspend fun adoptTrakt(login: TransferTraktLogin) {
-        if (login.accessToken.isBlank() || login.refreshToken.isBlank()) return
-        if (login.accessToken.length > MAX_TOKEN || login.refreshToken.length > MAX_TOKEN) return
-        try {
-            trakt.adoptLogin(TokenResponse(login.accessToken, login.refreshToken, login.expiresIn, login.createdAt))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Bez Trakt prijave uvoz je i dalje uspeo; korisnik se prijavljuje ručno.
-        }
-    }
-
     private companion object {
         const val FILE_PREFIX = "glowbox-export-"
-        const val MAX_TOKEN = 2_000
         const val MAX_BROWSE_ENTRIES = 500
     }
 }

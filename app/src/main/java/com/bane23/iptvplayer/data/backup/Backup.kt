@@ -38,7 +38,7 @@ data class Backup(
     val devicePrefs: Map<String, String> = emptyMap(),
     /** Nazivi svih imenovanih lista omiljenih, redom kojim su poređane (i praznih). */
     val favoriteLists: List<String> = emptyList(),
-    /** Prijava na Trakt nalog. */
+    /** Trakt prijava; samo stariji izvozi je imaju, novi je ne upisuju i uvoz je ne preuzima. */
     val trakt: TransferTraktLogin? = null,
     /** Jezik aplikacije, kao naziv iz `AppLanguage`. */
     val language: String? = null,
