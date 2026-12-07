@@ -1,0 +1,7 @@
+Omiljeni filmovi i serije važe u svim listama
+Trakt prijava se više ne gubi sama; izvoz podešavanja je ne prenosi, pa se na svakom uređaju prijavljuje posebno
+Kanal uživo se sam ponovo poveže posle zastoja
+Plejer bolje radi na sporoj mreži
+Slanje na TV radi i kad je uključen VPN
+TV: posle izlaska iz plejera fokus ide pravo na kanal
+Izveštaj o greškama ponovo se vidi u podešavanjima na telefonu

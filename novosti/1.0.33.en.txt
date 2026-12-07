@@ -1,0 +1,7 @@
+Favorite movies and series apply to all playlists
+Trakt sign-in no longer gets lost by itself; settings export no longer carries it, so each device signs in separately
+Live channel reconnects by itself after a stall
+Player works better on a slow network
+Sending to TV works with VPN on
+TV: after leaving the player, focus goes straight to the channel
+Error report is visible again in phone settings
