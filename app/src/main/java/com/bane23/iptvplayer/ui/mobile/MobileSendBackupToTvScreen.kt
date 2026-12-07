@@ -118,6 +118,13 @@ fun MobileSendBackupToTvScreen(
                         }
                     } else if (error != null) {
                         ErrorText(error)
+                        if (state.vpnHint) {
+                            Text(
+                                text = stringResource(R.string.transfer_vpn_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         val detail = state.errorDetail
                         if (state.error == SendBackupError.UNREACHABLE && detail != null) {
                             Text(
