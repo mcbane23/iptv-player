@@ -13,6 +13,7 @@ import com.bane23.iptvplayer.data.db.DownloadEntity
 import com.bane23.iptvplayer.data.download.DownloadRepository
 import com.bane23.iptvplayer.data.recording.RecordingRepository
 import com.bane23.iptvplayer.data.repo.ArchiveRepository
+import com.bane23.iptvplayer.data.repo.VodKind
 import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.data.subtitles.OpenSubtitlesRepository
 import com.bane23.iptvplayer.data.subtitles.SubtitleChoices
@@ -282,6 +283,8 @@ class VodPlayerViewModel @Inject constructor(
     ) {
         if (started) return
         started = true
+        // Puštena verzija se otvara i sledeći put kad naslov ima više verzija (jezik, kvalitet).
+        viewModelScope.launch { repository.rememberPlayedVersion(VodKind.MOVIES, movieId) }
         item = Item(movieId, seriesId = null, title = name, poster = poster, extension = extension)
         _ui.update { it.copy(title = name, pauseTitle = pauseTitle(name, null), pausePoster = poster, onlineSubtitles = subtitles.isAvailable) }
         // Opis i slike za ekran pauze; puštanje ih ne čeka i radi i kad se ne učitaju.
@@ -407,6 +410,7 @@ class VodPlayerViewModel @Inject constructor(
     fun startEpisode(seriesId: Long, episodeId: Long, startOver: Boolean, startAtMs: Long? = null) {
         if (started) return
         started = true
+        viewModelScope.launch { repository.rememberPlayedVersion(VodKind.SERIES, seriesId) }
         viewModelScope.launch {
             val details = try {
                 repository.series(seriesId)

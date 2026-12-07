@@ -82,7 +82,8 @@ class SearchAllViewModel @Inject constructor(
 
     /** Dodaje film ili seriju u omiljene, odnosno uklanja (dugi OK na posteru). */
     fun toggleFavorite(item: VodItem, series: Boolean) {
-        val favorite = item.id in (if (series) favoriteSeries else favoriteMovies).value
+        val ids = (if (series) favoriteSeries else favoriteMovies).value
+        val favorite = item.versionIds.any { it in ids }
         viewModelScope.launch { vod.toggleFavorite(if (series) VodKind.SERIES else VodKind.MOVIES, item, favorite) }
     }
 
@@ -167,9 +168,11 @@ class SearchAllViewModel @Inject constructor(
         } catch (_: Exception) {
             emptySet()
         }
-        return withContext(Dispatchers.Default) {
+        val hits = withContext(Dispatchers.Default) {
             com.bane23.iptvplayer.data.text.SearchText.search(all, needle, GROUP_LIMIT) { it.id in favorites }
         }
+        // Jedna kartica po naslovu; verzija se bira na ekranu detalja.
+        return vod.oneCardPerTitle(kind, hits)
     }
 
     /** Podsetnik za emisiju koja još nije počela: uključuje ga, odnosno uklanja. */

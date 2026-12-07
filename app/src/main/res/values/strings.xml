@@ -699,6 +699,18 @@
     <string name="settings_auto_refresh_summary">Playlists are downloaded again once a day so channels and movies stay current. Playlists loaded from a file are not refreshed.</string>
     <string name="settings_vod_cache">Keep movies and series on this device</string>
     <string name="settings_vod_cache_summary">Movie and series lists are saved so Movies and Series open right away. New lists arrive when the playlist is refreshed, once a day or manually.</string>
+    <string name="settings_vod_version_language">Version language</string>
+    <string name="settings_vod_version_language_summary">Which version opens when a movie or series exists in several languages</string>
+    <string name="settings_vod_version_4k">Open the 4K version</string>
+    <string name="settings_vod_version_4k_summary">When both 4K and HD versions exist, the 4K one opens</string>
+    <string name="vod_version">Version</string>
+    <string name="vod_version_language_exyu" translatable="false">Ex-YU</string>
+    <string name="vod_version_quality_4k" translatable="false">4K</string>
+    <string name="vod_version_quality_hd" translatable="false">HD</string>
+    <plurals name="vod_versions_badge">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
     <string name="settings_rule_hide_sd">Hide SD when HD exists</string>
     <string name="settings_rule_hide_sd_summary">A channel marked SD, or with no quality mark, is not shown when the same channel exists in the playlist in HD, FHD or 4K. Read from the channel name. Favorite channels stay.</string>
     <string name="settings_rule_plus_one">Hide +1 channels</string>

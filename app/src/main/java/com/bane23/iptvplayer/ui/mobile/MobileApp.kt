@@ -268,6 +268,9 @@ fun MobileApp(
                         },
                         onDownloads = { backStack.push(Downloads) },
                         onBack = { backStack.removeLastOrNull() },
+                        onVersion = { item ->
+                            backStack[backStack.lastIndex] = MovieDetails(item.id, item.name, item.poster, item.extension, fromVersion = true)
+                        },
                     )
                 }
             }
@@ -282,6 +285,9 @@ fun MobileApp(
                         },
                         onDownloads = { backStack.push(Downloads) },
                         onBack = { backStack.removeLastOrNull() },
+                        onVersion = { item ->
+                            backStack[backStack.lastIndex] = SeriesDetails(item.id, item.name, item.poster, fromVersion = true)
+                        },
                     )
                 }
             }

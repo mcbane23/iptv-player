@@ -88,6 +88,7 @@ fun MobileVodSearchScreen(
                         PosterTile(
                             name = item.name,
                             poster = item.poster,
+                            versions = item.versions.size,
                             onClick = { onOpen(item) },
                             favorite = item.id in favoriteIds,
                             watched = watched.of(item),

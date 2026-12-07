@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +69,8 @@ fun Poster(
     name: String? = null,
     progress: Float? = null,
     watched: Boolean = false,
+    /** Broj verzija naslova (jezik, kvalitet) kad je ovo jedna kartica za više njih; oznaka samo za 2 i više. */
+    versions: Int = 0,
 ) {
     var failed by remember(url) { mutableStateOf(FailedImages.contains(url)) }
     Box(
@@ -121,6 +124,18 @@ fun Poster(
                     .padding(4.dp),
             )
         }
+        if (versions > 1) {
+            BasicText(
+                text = pluralStringResource(R.plurals.vod_versions_badge, versions, versions),
+                maxLines = 1,
+                style = TextStyle(color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 5.dp, bottom = 7.dp)
+                    .background(VERSIONS_BADGE, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
         if (progress != null) {
             Box(
                 modifier = Modifier
@@ -139,6 +154,9 @@ fun Poster(
         }
     }
 }
+
+/** Podloga oznake broja verzija na posteru: tamna, da se čita na svakoj slici. */
+private val VERSIONS_BADGE = Color.Black.copy(alpha = 0.62f)
 
 /** Stavka „Nastavi gledanje” kao stavka spiska, da bi otvorila iste detalje. */
 fun ContinueItem.toVodItem() = VodItem(id = id, name = name, poster = poster, rating = null, extension = extension)

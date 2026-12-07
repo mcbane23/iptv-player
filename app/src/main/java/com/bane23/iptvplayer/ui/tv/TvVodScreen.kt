@@ -636,6 +636,7 @@ fun TvVodScreen(
                                 PosterCard(
                                     name = item.name,
                                     poster = item.poster,
+                                    versions = item.versions.size,
                                     favorite = true,
                                     watched = watched.of(item),
                                     onToggleFavorite = { if (pendingUnfavorite == null) pendingUnfavorite = item },
@@ -671,6 +672,7 @@ fun TvVodScreen(
                                 PosterCard(
                                     name = item.name,
                                     poster = item.poster,
+                                    versions = item.versions.size,
                                     favorite = item.id in favoriteIds,
                                     watched = watched.of(item),
                                     onToggleFavorite = { viewModel.toggleFavorite(item) },
@@ -1006,6 +1008,8 @@ fun PosterCard(
     onToggleWatched: (() -> Unit)? = null,
     // Sa zaključavanjem dugi OK otvara meni: omiljeni, odgledano i roditeljska zaštita.
     lock: ItemLock? = null,
+    // Broj verzija naslova (jezik, kvalitet) kad je kartica za više njih.
+    versions: Int = 0,
 ) {
     var focused by remember { mutableStateOf(false) }
     var lockMenuOpen by remember { mutableStateOf(false) }
@@ -1112,6 +1116,7 @@ fun PosterCard(
             name = name,
             progress = progress,
             watched = watched,
+            versions = versions,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (favorite) Modifier.drawWithContent { drawContent(); drawFavoriteStar(star) } else Modifier),

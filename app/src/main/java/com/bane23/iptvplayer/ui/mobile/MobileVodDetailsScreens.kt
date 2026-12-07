@@ -72,6 +72,9 @@ import com.bane23.iptvplayer.ui.common.vod.SeriesViewModel
 import com.bane23.iptvplayer.ui.common.vod.isSeasonWatched
 import com.bane23.iptvplayer.ui.common.vod.label
 import com.bane23.iptvplayer.ui.common.vod.GenreChips
+import com.bane23.iptvplayer.ui.common.vod.versionLabels
+import com.bane23.iptvplayer.data.repo.VodItem
+import com.bane23.iptvplayer.data.repo.VodVersion
 import com.bane23.iptvplayer.ui.common.vod.genresOf
 import com.bane23.iptvplayer.ui.common.vod.metaLine
 import com.bane23.iptvplayer.ui.common.vod.rememberOpenTrailer
@@ -88,6 +91,8 @@ fun MobileMovieScreen(
     onPlay: (extension: String, startOver: Boolean) -> Unit,
     onDownloads: () -> Unit,
     onBack: () -> Unit,
+    // Izabrana je druga verzija filma (jezik, kvalitet): otvaraju se njeni detalji umesto ovih.
+    onVersion: (VodItem) -> Unit = {},
     viewModel: MovieViewModel = hiltViewModel(),
     downloads: DownloadsViewModel = hiltViewModel(),
 ) {
@@ -122,6 +127,14 @@ fun MobileMovieScreen(
                     onFavorite = viewModel::toggleFavorite,
                     onBack = onBack,
                 )
+            }
+            if (state.versions.size > 1) {
+                item(key = "versions") {
+                    VersionChips(state.versions, movieId) { version ->
+                        viewModel.rememberVersion(version)
+                        onVersion(version.item)
+                    }
+                }
             }
             item {
                 PlayButtons(
@@ -177,6 +190,8 @@ fun MobileSeriesScreen(
     onPlay: (episodeId: Long, startOver: Boolean) -> Unit,
     onDownloads: () -> Unit,
     onBack: () -> Unit,
+    // Izabrana je druga verzija serije (jezik, kvalitet): otvaraju se njeni detalji umesto ovih.
+    onVersion: (VodItem) -> Unit = {},
     viewModel: SeriesViewModel = hiltViewModel(),
     downloads: DownloadsViewModel = hiltViewModel(),
 ) {
@@ -188,7 +203,8 @@ fun MobileSeriesScreen(
     val scope = rememberCoroutineScope()
     val openTrailer = rememberOpenTrailer()
     // Red sa dugmetom „Trejler” postoji samo kad trejlera ima, pa pomera redove epizoda za jedan.
-    val rowsBeforeEpisodes = ROWS_BEFORE_EPISODES + if (details?.trailer != null) 1 else 0
+    val rowsBeforeEpisodes = ROWS_BEFORE_EPISODES + (if (details?.trailer != null) 1 else 0) +
+        (if (state.versions.size > 1) 1 else 0)
     val episodeDownloads by downloads.episodes.collectAsStateWithLifecycle()
     DownloadNotices(downloads.notices)
     // Dozvola za obaveštenja se traži jednom za ceo ekran, pa se pamti koja epizoda je čekala na nju.
@@ -218,6 +234,14 @@ fun MobileSeriesScreen(
                     onFavorite = viewModel::toggleFavorite,
                     onBack = onBack,
                 )
+            }
+            if (state.versions.size > 1) {
+                item(key = "versions") {
+                    VersionChips(state.versions, seriesId) { version ->
+                        viewModel.rememberVersion(version)
+                        onVersion(version.item)
+                    }
+                }
             }
 
             when {
@@ -299,6 +323,25 @@ fun MobileSeriesScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Verzije naslova (jezik, kvalitet) kao čipovi ispod zaglavlja; izabrana je trenutna ([currentId]). */
+@Composable
+private fun VersionChips(versions: List<VodVersion>, currentId: Long, onSelect: (VodVersion) -> Unit) {
+    val labels = versionLabels(versions, long = false)
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(versions.size, key = { versions[it].item.id }) { index ->
+            val version = versions[index]
+            FilterChip(
+                selected = version.item.id == currentId,
+                onClick = { if (version.item.id != currentId) onSelect(version) },
+                label = { Text(labels[index]) },
+            )
         }
     }
 }

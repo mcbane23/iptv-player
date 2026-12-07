@@ -151,6 +151,7 @@ class VodDiskCache internal constructor(private val root: File) {
                         added = s.a,
                         year = s.y,
                         categoryId = s.c?.let { categoryIds.getOrPut(it) { it } },
+                        versions = s.v.orEmpty(),
                     ),
                 )
             }
@@ -168,7 +169,7 @@ class VodDiskCache internal constructor(private val root: File) {
                 .map { VodCategory(it.i, it.n) }
                 .toList()
 
-        private fun VodItem.stored() = StoredItem(id, name, poster, rating, extension, tmdbId, added, year, categoryId)
+        private fun VodItem.stored() = StoredItem(id, name, poster, rating, extension, tmdbId, added, year, categoryId, versions.takeIf { it.isNotEmpty() })
     }
 }
 
@@ -184,6 +185,8 @@ internal class StoredItem(
     val a: Long = 0,
     val y: Int = 0,
     val c: String? = null,
+    /** Verzije iste kartice ([VodItem.versions]); samo u sačuvanim redovima Početne. */
+    val v: List<Long>? = null,
 )
 
 @Serializable

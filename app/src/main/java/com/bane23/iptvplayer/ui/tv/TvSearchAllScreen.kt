@@ -355,6 +355,7 @@ private fun PosterRow(
             PosterCard(
                 name = item.name,
                 poster = item.poster,
+                versions = item.versions.size,
                 onClick = { onOpen(item) },
                 onFocused = { back.focused(focusKey) },
                 favorite = item.id in favoriteIds,
