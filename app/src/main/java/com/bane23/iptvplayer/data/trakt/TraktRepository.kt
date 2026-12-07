@@ -49,7 +49,6 @@ class TraktRepository @Inject constructor(
     private val scheduler: TraktScheduler,
 ) {
     private val dao = db.traktDao()
-    private val progressDao = db.watchProgressDao()
     private val syncLock = Mutex()
 
     /** Pozicije šalje i preuzima jedna razmena u isto vreme (puna sinhronizacija ili samo pozicije). */
@@ -222,12 +221,8 @@ class TraktRepository @Inject constructor(
         } catch (_: Exception) {
             // Ime naloga je samo za prikaz.
         }
-        // Prvo slanje: sve što je u aplikaciji već odgledano ide na nalog.
-        val watched = progressDao.allWatched()
-        if (watched.isNotEmpty()) {
-            val now = System.currentTimeMillis()
-            dao.addPending(watched.map { TraktPendingEntity(0, it.playlistId, it.kind, it.itemId, it.seriesId, true, now) })
-        }
+        // Ono što je odgledano pre prijave se ne šalje: posle prijave se samo preuzima
+        // odgledano sa naloga, a na nalog ide ono što se gleda dok je prijava aktivna.
         scheduler.syncSoon()
         scheduler.schedulePeriodic()
     }
@@ -290,8 +285,8 @@ class TraktRepository @Inject constructor(
     }
 
     /**
-     * Šalje promene u delovima od [PUSH_CHUNK] i posle svakog dela briše poslato iz reda. Prvo slanje
-     * posle prijave nosi sve što je ikad odgledano i za svaki film pita panel; kad bi se poslato pamtilo
+     * Šalje promene u delovima od [PUSH_CHUNK] i posle svakog dela briše poslato iz reda. Za svaku
+     * promenu se pita panel; kad bi se poslato pamtilo
      * tek na kraju, prekid (Android gasi posao u pozadini posle 10 minuta) bi svaki pokušaj vraćao na početak.
      */
     private suspend fun push(auth: String) {
@@ -300,15 +295,13 @@ class TraktRepository @Inject constructor(
         val activePlaylistId = settings.activePlaylistId.first()
         // ID-jevi važe samo za svoju listu; promene druge liste čekaju da ona bude aktivna.
         val changes = TraktPayloads.latestChanges(pending).filter { it.playlistId == activePlaylistId }
-        // Za mnogo filmova jedan spisak svih filmova je mnogo brži od detalja svakog filma posebno.
-        val movieList = changes.count { it.kind == TraktKey.MOVIE } >= MOVIE_LIST_THRESHOLD
         for (chunk in changes.chunked(PUSH_CHUNK)) {
             val adds = ArrayList<TraktKey>()
             val removes = ArrayList<TraktKey>()
             val done = HashSet<List<Long>>()
             for (change in chunk) {
                 val key = try {
-                    panel { resolve(change, movieList) }
+                    panel { resolve(change) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: PanelUnreadable) {
@@ -506,12 +499,7 @@ class TraktRepository @Inject constructor(
     private class PanelUnreadable(detail: String) : IOException("Provider answer can not be read: $detail")
 
     /** TMDB ključ promene, ili null kad ga panel ne šalje. */
-    private suspend fun resolve(change: TraktPendingEntity, movieList: Boolean): TraktKey? =
-        if (movieList && change.kind == TraktKey.MOVIE) {
-            (vod.movieListTmdbId(change.itemId) ?: vod.movieTmdbId(change.itemId))?.let { TraktKey.movie(it) }
-        } else {
-            resolve(change.kind, change.itemId, change.seriesId)
-        }
+    private suspend fun resolve(change: TraktPendingEntity): TraktKey? = resolve(change.kind, change.itemId, change.seriesId)
 
     private suspend fun resolve(kind: String, itemId: Long, seriesId: Long): TraktKey? =
         if (kind == TraktKey.MOVIE) {
@@ -578,9 +566,6 @@ class TraktRepository @Inject constructor(
 
         /** Koliko promena se šalje odjednom; posle svakog dela poslato se briše iz reda. */
         const val PUSH_CHUNK = 50
-
-        /** Od ovoliko filmova u redu TMDB ID-jevi se traže u spisku svih filmova, a ne u detaljima svakog. */
-        const val MOVIE_LIST_THRESHOLD = 10
 
         val CLIENT_ID: String = BuildConfig.TRAKT_CLIENT_ID
         /** Samo starije Trakt aplikacije imaju Client Secret; inače se ne šalje. */

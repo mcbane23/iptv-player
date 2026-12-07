@@ -952,10 +952,6 @@ interface WatchProgressDao {
     )
     suspend fun seriesDismissedAt(playlistId: Long, seriesId: Long): Long?
 
-    /** Sve što je označeno kao odgledano, za prvo slanje na Trakt posle prijave. */
-    @Query("SELECT * FROM watch_progress WHERE watchedAt IS NOT NULL")
-    suspend fun allWatched(): List<WatchProgressEntity>
-
     /** ID-jevi odgledanih filmova, odnosno epizoda, za kvačicu na posteru. */
     @Query("SELECT itemId FROM watch_progress WHERE playlistId = :playlistId AND kind = :kind AND watchedAt IS NOT NULL")
     fun observeWatchedIds(playlistId: Long, kind: String): Flow<List<Long>>
