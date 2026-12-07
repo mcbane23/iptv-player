@@ -403,7 +403,7 @@ class ChannelRepository @Inject constructor(
         }
         // Omiljeni kanali važe u svim listama koje imaju isti kanal.
         if (removed) {
-            favoriteSync.removeEverywhere(channel.playlistId, channel.name, channel.variantKey)
+            favoriteSync.removeEverywhere(channel.playlistId, channel.name, channel.country)
         } else {
             favoriteSync.spread(channel.playlistId, channel.stableKey, null, moveExisting = false)
         }

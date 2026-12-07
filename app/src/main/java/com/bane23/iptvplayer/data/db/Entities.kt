@@ -654,13 +654,13 @@ data class LiveFavoriteRow(
     val addedAt: Long,
     val sectionId: Long?,
     val name: String,
-    val variantKey: String?,
+    val country: String?,
 )
 
 /** Kanal liste koji je možda isti kao omiljeni kanal iz druge liste. */
 data class LiveFavoriteCandidateRow(
     val stableKey: String,
     val name: String,
-    val variantKey: String,
+    val country: String?,
     val sortOrder: Int,
 )

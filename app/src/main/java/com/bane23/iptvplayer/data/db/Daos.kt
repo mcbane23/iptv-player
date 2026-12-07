@@ -286,16 +286,9 @@ interface ChannelDao {
     @Query("UPDATE channels SET variantKey = :variantKey WHERE id IN (:ids)")
     suspend fun setVariantKey(ids: List<Long>, variantKey: String)
 
-    /**
-     * Kanali liste `:playlistId` čiji je ključ verzije, bez zemlje, jedan od `:bases`: mogući isti kanali
-     * kao omiljeni iz drugih lista.
-     */
-    @Query(
-        "SELECT stableKey, name, variantKey, sortOrder FROM channels WHERE playlistId = :playlistId " +
-            "AND variantKey IS NOT NULL AND substr(variantKey, instr(variantKey, '|') + 1) IN (:bases) " +
-            "ORDER BY sortOrder",
-    )
-    suspend fun favoriteCandidates(playlistId: Long, bases: List<String>): List<LiveFavoriteCandidateRow>
+    /** Svi kanali liste `:playlistId`, za traženje istih kanala kao omiljeni iz drugih lista. */
+    @Query("SELECT stableKey, name, country, sortOrder FROM channels WHERE playlistId = :playlistId ORDER BY sortOrder")
+    suspend fun favoriteCandidates(playlistId: Long): List<LiveFavoriteCandidateRow>
 
     /**
      * Primenjuje filter kanala jednom naredbom: sklanja kanale ispod [minQuality] i one koji nisu iz
@@ -744,7 +737,7 @@ interface FavoriteDao {
     /** Omiljeni kanali svih lista sa nazivom i sekcijom (za omiljene zajedničke svim listama). */
     @Query(
         "SELECT f.playlistId AS playlistId, f.channelKey AS channelKey, f.addedAt AS addedAt, " +
-            "MIN(li.listId) AS sectionId, MIN(ch.name) AS name, MIN(ch.variantKey) AS variantKey FROM favorites f " +
+            "MIN(li.listId) AS sectionId, MIN(ch.name) AS name, MIN(ch.country) AS country FROM favorites f " +
             "JOIN channels ch ON ch.playlistId = f.playlistId AND ch.stableKey = f.channelKey " +
             "LEFT JOIN favorite_list_items li ON li.playlistId = f.playlistId AND li.channelKey = f.channelKey " +
             "GROUP BY f.playlistId, f.channelKey",

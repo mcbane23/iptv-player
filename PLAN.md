@@ -1026,7 +1026,7 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       zavisi od vodiča; utakmica se nalazi pretragom). DB v29 kolona `epg_programs.category` ostaje prazna.
 - [x] Omiljeni kanali zajednički svim listama (Bane, 7. 12. 2026): kanal označen u jednoj listi postaje omiljen
       i u ostalim listama koje imaju isti kanal, u istoj sekciji. Isti kanal = isti naziv bez oznake kvaliteta i
-      zemlje (`ChannelRules.variantKey`); kad obe strane imaju zemlju, mora da bude ista. Od više verzija dodaje se
+      zemlje, bez oznake ispred („NOW: ”) i bez svega u zagradama; kad obe strane imaju zemlju, mora da bude ista. Od više verzija dodaje se
       jedna (isti naziv, pa isti kvalitet, pa prva). Nova ili osvežena lista preuzima omiljene ostalih; uklanjanje
       važi u svim listama; spojene liste se preskaču. Bez promene šeme (`LiveFavoriteSync`)
 - [x] Izbor šta se šalje sa telefona na TV (Bane, 7. 12. 2026): na ekranu za slanje kvačica za svaku listu i za
