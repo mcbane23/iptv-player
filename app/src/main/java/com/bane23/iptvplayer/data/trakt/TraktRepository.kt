@@ -49,7 +49,6 @@ class TraktRepository @Inject constructor(
     private val scheduler: TraktScheduler,
 ) {
     private val dao = db.traktDao()
-    private val progressDao = db.watchProgressDao()
     private val syncLock = Mutex()
 
     /** Pozicije šalje i preuzima jedna razmena u isto vreme (puna sinhronizacija ili samo pozicije). */
@@ -222,12 +221,8 @@ class TraktRepository @Inject constructor(
         } catch (_: Exception) {
             // Ime naloga je samo za prikaz.
         }
-        // Prvo slanje: sve što je u aplikaciji već odgledano ide na nalog.
-        val watched = progressDao.allWatched()
-        if (watched.isNotEmpty()) {
-            val now = System.currentTimeMillis()
-            dao.addPending(watched.map { TraktPendingEntity(0, it.playlistId, it.kind, it.itemId, it.seriesId, true, now) })
-        }
+        // Ono što je odgledano pre prijave se ne šalje: posle prijave se samo preuzima
+        // odgledano sa naloga, a na nalog ide ono što se gleda dok je prijava aktivna.
         scheduler.syncSoon()
         scheduler.schedulePeriodic()
     }
@@ -289,39 +284,45 @@ class TraktRepository @Inject constructor(
         }
     }
 
+    /**
+     * Šalje promene u delovima od [PUSH_CHUNK] i posle svakog dela briše poslato iz reda. Za svaku
+     * promenu se pita panel; kad bi se poslato pamtilo
+     * tek na kraju, prekid (Android gasi posao u pozadini posle 10 minuta) bi svaki pokušaj vraćao na početak.
+     */
     private suspend fun push(auth: String) {
         val pending = dao.pending()
         if (pending.isEmpty()) return
         val activePlaylistId = settings.activePlaylistId.first()
-        val adds = ArrayList<TraktKey>()
-        val removes = ArrayList<TraktKey>()
-        val done = HashSet<List<Long>>()
-        for (change in TraktPayloads.latestChanges(pending)) {
-            val item = change.itemKey()
-            // ID-jevi važe samo za svoju listu; promene druge liste čekaju da ona bude aktivna.
-            if (change.playlistId != activePlaylistId) continue
-            val key = try {
-                panel { resolve(change) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: PanelUnreadable) {
-                null // Kao da TMDB ID-ja nema: promena se odbacuje.
-            } catch (_: IOException) {
-                continue // Panel trenutno ne odgovara; pokušava se pri sledećoj sinhronizaciji.
+        // ID-jevi važe samo za svoju listu; promene druge liste čekaju da ona bude aktivna.
+        val changes = TraktPayloads.latestChanges(pending).filter { it.playlistId == activePlaylistId }
+        for (chunk in changes.chunked(PUSH_CHUNK)) {
+            val adds = ArrayList<TraktKey>()
+            val removes = ArrayList<TraktKey>()
+            val done = HashSet<List<Long>>()
+            for (change in chunk) {
+                val key = try {
+                    panel { resolve(change) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: PanelUnreadable) {
+                    null // Kao da TMDB ID-ja nema: promena se odbacuje.
+                } catch (_: IOException) {
+                    continue // Panel trenutno ne odgovara; pokušava se pri sledećoj sinhronizaciji.
+                }
+                if (key != null) (if (change.watched) adds else removes).add(key)
+                // Bez TMDB ID-ja Trakt ne može da prepozna stavku, pa se promena odbacuje.
+                done.add(change.itemKey())
             }
-            if (key != null) (if (change.watched) adds else removes).add(key)
-            // Bez TMDB ID-ja Trakt ne može da prepozna stavku, pa se promena odbacuje.
-            done.add(item)
+            if (adds.isNotEmpty()) {
+                api.addHistory(auth, TraktPayloads.history(adds, TraktPayloads.isoTime(System.currentTimeMillis()))).orThrow()
+            }
+            if (removes.isNotEmpty()) {
+                api.removeHistory(auth, TraktPayloads.history(removes, watchedAt = null)).orThrow()
+                for (key in removes) dao.deleteWatched(key.kind, key.tmdbId, key.season, key.episode)
+            }
+            val sent = pending.filter { it.itemKey() in done }.map { it.id }
+            if (sent.isNotEmpty()) dao.deletePending(sent)
         }
-        if (adds.isNotEmpty()) {
-            api.addHistory(auth, TraktPayloads.history(adds, TraktPayloads.isoTime(System.currentTimeMillis()))).orThrow()
-        }
-        if (removes.isNotEmpty()) {
-            api.removeHistory(auth, TraktPayloads.history(removes, watchedAt = null)).orThrow()
-            for (key in removes) dao.deleteWatched(key.kind, key.tmdbId, key.season, key.episode)
-        }
-        val sent = pending.filter { it.itemKey() in done }.map { it.id }
-        if (sent.isNotEmpty()) dao.deletePending(sent)
     }
 
     private suspend fun pull(auth: String) {
@@ -562,6 +563,9 @@ class TraktRepository @Inject constructor(
 
         /** Pozicije sa Trakt-a mlađe od ovoga se pri svakoj razmeni ponovo proveravaju (3 dana). */
         const val PLAYBACK_RECHECK_MS = 3 * 24 * 60 * 60 * 1000L
+
+        /** Koliko promena se šalje odjednom; posle svakog dela poslato se briše iz reda. */
+        const val PUSH_CHUNK = 50
 
         val CLIENT_ID: String = BuildConfig.TRAKT_CLIENT_ID
         /** Samo starije Trakt aplikacije imaju Client Secret; inače se ne šalje. */
