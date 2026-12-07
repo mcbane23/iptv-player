@@ -176,7 +176,7 @@ private val ENGLISH_TAGS = mapOf("EN" to 0, "ENG" to 0, "UK" to 1, "GB" to 1, "G
 /** Oznaka kvaliteta ispred oznake jezika („4K-AMZ - …”). */
 private val QUALITY_LEAD = Regex("^[\\s\\[(]*(?:4K|UHD|FHD)[\\s-]+(?=[A-Z]{2,3}\\s*(?:[:|\\])]|\\s[-–]\\s))")
 
-private fun String.withoutQuality(): String = QUALITY_LEAD.replace(this, "")
+internal fun String.withoutQuality(): String = QUALITY_LEAD.replace(this, "")
 private val ENGLISH_WORD = Regex("(?<![\\p{L}])ENGLISH(?![\\p{L}])", RegexOption.IGNORE_CASE)
 
 /**
@@ -1033,21 +1033,133 @@ class VodRepository @Inject constructor(
     fun observeWatchedMovieIds(playlistId: Long): Flow<Set<Long>> =
         progressDao.observeWatchedIds(playlistId, KIND_MOVIE).map { it.toSet() }
 
-    /** Omiljeni filmovi, odnosno serije, liste; poslednje dodat prvi. */
+    /**
+     * Omiljeni filmovi, odnosno serije, liste; poslednje dodat prvi. Omiljeni važe u svim listama: kad je
+     * lista aktivna, u njene omiljene se dodaju isti filmovi i serije iz omiljenih drugih lista, vidi
+     * [syncFavorites].
+     */
     fun observeFavorites(playlistId: Long, kind: VodKind): Flow<List<VodItem>> =
-        favoriteDao.observe(playlistId, kind.favoriteKind).withoutLocked(kind) { it.itemId }.map { list ->
-            list.map { VodItem(id = it.itemId, name = it.name, poster = it.poster, rating = null, extension = it.extension) }
-        }
+        favoriteDao.observeKind(kind.favoriteKind)
+            .map { rows ->
+                syncFavorites(playlistId, kind, rows)
+                rows.filter { it.playlistId == playlistId }
+            }
+            .distinctUntilChanged()
+            .withoutLocked(kind) { it.itemId }
+            .map { list ->
+                list.map {
+                    VodItem(
+                        id = it.itemId,
+                        name = it.name,
+                        poster = it.poster,
+                        rating = null,
+                        extension = it.extension,
+                        tmdbId = it.tmdbId,
+                        year = it.year,
+                    )
+                }
+            }
 
     fun observeIsFavorite(playlistId: Long, kind: VodKind, itemId: Long): Flow<Boolean> =
         favoriteDao.observeIsFavorite(playlistId, kind.favoriteKind, itemId)
 
-    /** Dodaje film ili seriju u omiljene, odnosno uklanja ako je već tamo. */
+    /** Za koje omiljene druge liste je aktivna lista već usklađena, po listi i vrsti. */
+    private val favoriteSyncs = ConcurrentHashMap<String, String>()
+
+    /**
+     * Dodaje u omiljene aktivne liste [playlistId] filmove, odnosno serije, koji su omiljeni u drugim
+     * listama ([rows] su omiljeni svih lista), a postoje i u ovoj. Usput dopuni TMDB ID i godinu omiljenih
+     * ove liste, da bi ih druge liste prepoznale. Radi samo za aktivnu listu (treba spisak sa servera);
+     * ako spisak ne može da se učita, omiljeni ostaju kakvi jesu.
+     */
+    private suspend fun syncFavorites(playlistId: Long, kind: VodKind, rows: List<VodFavoriteEntity>) {
+        val own = rows.filter { it.playlistId == playlistId }
+        val foreign = rows.filter { it.playlistId != playlistId }
+        val missingIdentity = own.any { it.tmdbId == null && it.year == 0 }
+        if (foreign.isEmpty() && !missingIdentity) return
+        val signature = rows.joinToString(",") { "${it.playlistId}/${it.itemId}" }
+        val syncKey = "$playlistId/$kind"
+        if (favoriteSyncs[syncKey] == signature) return
+        try {
+            withContext(Dispatchers.IO) {
+                if (session().playlistId != playlistId) return@withContext
+                val catalog = loadItems(kind, ALL_CATEGORIES)
+                // Prazan spisak znači da server trenutno ne odgovara kako treba: pokušava se ponovo kasnije.
+                if (catalog.isEmpty()) return@withContext
+                val byId = catalog.associateBy { it.id }
+                val known = own.map { favorite ->
+                    val item = byId[favorite.itemId]
+                    if (favorite.tmdbId == null && favorite.year == 0 && item != null &&
+                        (item.tmdbId != null || item.year > 0)
+                    ) {
+                        favoriteDao.setIdentity(playlistId, kind.favoriteKind, favorite.itemId, item.tmdbId, item.year)
+                        favorite.copy(tmdbId = item.tmdbId, year = item.year)
+                    } else {
+                        favorite
+                    }
+                }
+                val adds = favoritesToAdd(known, foreign.sortedByDescending { it.addedAt }, catalog)
+                if (adds.isNotEmpty()) {
+                    favoriteDao.insertMissing(
+                        adds.map { (favorite, item) ->
+                            VodFavoriteEntity(
+                                playlistId = playlistId,
+                                kind = kind.favoriteKind,
+                                itemId = item.id,
+                                name = item.name,
+                                poster = item.poster,
+                                extension = item.extension,
+                                addedAt = favorite.addedAt,
+                                tmdbId = item.tmdbId,
+                                year = item.year,
+                            )
+                        },
+                    )
+                }
+                favoriteSyncs[syncKey] = signature
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // bez spiska sa servera nema usklađivanja; pokušava se pri sledećoj promeni ili otvaranju
+        }
+    }
+
+    /**
+     * Dodaje film ili seriju u omiljene, odnosno uklanja ako je već tamo. Uklanja se iz omiljenih svih
+     * lista, jer omiljeni važe u svim listama.
+     */
     suspend fun toggleFavorite(kind: VodKind, item: VodItem, favorite: Boolean) = withContext(Dispatchers.IO) {
         val playlistId = settings.activePlaylistId.first() ?: return@withContext
         if (favorite) {
-            favoriteDao.delete(playlistId, kind.favoriteKind, item.id)
+            val saved = favoriteDao.get(playlistId, kind.favoriteKind, item.id)
+            val removed = VodFavoriteEntity(
+                playlistId = playlistId,
+                kind = kind.favoriteKind,
+                itemId = item.id,
+                name = saved?.name ?: item.name,
+                poster = null,
+                extension = null,
+                addedAt = 0,
+                tmdbId = item.tmdbId ?: saved?.tmdbId,
+                year = item.year.takeIf { it > 0 } ?: saved?.year ?: 0,
+            )
+            db.withTransaction {
+                favoriteDao.delete(playlistId, kind.favoriteKind, item.id)
+                for (other in favoriteDao.getKind(kind.favoriteKind)) {
+                    if (other.playlistId != playlistId && other.sameAs(removed)) {
+                        favoriteDao.delete(other.playlistId, other.kind, other.itemId)
+                    }
+                }
+            }
         } else {
+            val tmdbId = item.tmdbId ?: try {
+                cachedListTmdbId(kind, item.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             favoriteDao.insert(
                 VodFavoriteEntity(
                     playlistId = playlistId,
@@ -1057,6 +1169,8 @@ class VodRepository @Inject constructor(
                     poster = item.poster,
                     extension = item.extension,
                     addedAt = System.currentTimeMillis(),
+                    tmdbId = tmdbId,
+                    year = item.year,
                 ),
             )
         }
@@ -1084,6 +1198,8 @@ class VodRepository @Inject constructor(
                     poster = item.poster,
                     extension = null,
                     addedAt = now + (item.tmdbId?.let { wanted[it] } ?: 0),
+                    tmdbId = item.tmdbId,
+                    year = item.year,
                 )
             },
         )
@@ -1130,6 +1246,8 @@ class VodRepository @Inject constructor(
                             poster = chosen.poster,
                             extension = null,
                             addedAt = saved.maxOf { it.addedAt },
+                            tmdbId = chosen.tmdbId,
+                            year = chosen.year,
                         ),
                     ),
                 )
