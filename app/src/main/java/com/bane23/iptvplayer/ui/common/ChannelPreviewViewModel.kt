@@ -71,6 +71,28 @@ class ChannelPreviewViewModel @Inject constructor(
     private var focusJob: Job? = null
     private var stateJob: Job? = null
     private var shownId: Long? = null
+    /** Kanal u fokusu koji pregled ne pušta jer je zaključan; pušta se čim se otključa. */
+    private var lockedId: Long? = null
+
+    init {
+        // Kategorija ili kanal se zaključa (ili otključa) dok je kanal u pregledu: slika staje (ili kreće) odmah,
+        // ne tek kad fokus pređe na drugi kanal.
+        viewModelScope.launch {
+            locks.activeKeys.collect {
+                val id = shownId ?: return@collect
+                val locked = locks.isChannelLocked(id)
+                if (locked && lockedId != id) {
+                    focusJob?.cancel()
+                    lockedId = id
+                    releaseEngine()
+                } else if (!locked && lockedId == id) {
+                    lockedId = null
+                    shownId = null
+                    focus(id)
+                }
+            }
+        }
+    }
 
     /**
      * Fokus je prešao na kanal [channelId]. Vodič se učitava posle vrlo kratke pauze, a slika tek posle kratke pauze,
@@ -97,9 +119,11 @@ class ChannelPreviewViewModel @Inject constructor(
             }
             // Kanal iz zaključane kategorije se ne prikazuje ni u malom pregledu.
             if (locks.isChannelLocked(channelId)) {
-                stop()
+                lockedId = channelId
+                releaseEngine()
                 return@launch
             }
+            lockedId = null
             delay(PREVIEW_DELAY_MS)
             val source = repository.streamSource(channelId) ?: return@launch
             val current = engine ?: createEngine()
@@ -111,6 +135,11 @@ class ChannelPreviewViewModel @Inject constructor(
     fun stop() {
         focusJob?.cancel()
         shownId = null
+        lockedId = null
+        releaseEngine()
+    }
+
+    private fun releaseEngine() {
         stateJob?.cancel()
         engine?.release()
         engine = null
