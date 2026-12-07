@@ -59,10 +59,24 @@ jobs:
             echo "Secret PLAY_SERVICE_ACCOUNT_JSON ne postoji (Settings → Secrets and variables → Actions). Ništa nije poslato na Play."
             exit 1
           fi
-          if ! printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | jq -e '.type == "service_account" and .client_email' > /dev/null 2>&1; then
-            echo "PLAY_SERVICE_ACCOUNT_JSON nije JSON ključ servisnog naloga. Nalepi ceo sadržaj preuzetog .json fajla."
+          # Ključ se prima i kao čist JSON i kao base64 tog JSON-a; beline oko njega se uklanjaju.
+          KEY="$RUNNER_TEMP/play-key.json"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$KEY"
+          if ! jq -e . "$KEY" > /dev/null 2>&1; then
+            printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | tr -d '[:space:]' | base64 -d > "$KEY" 2>/dev/null || true
+          fi
+          if ! jq -e . "$KEY" > /dev/null 2>&1; then
+            echo "PLAY_SERVICE_ACCOUNT_JSON nije JSON (ni base64 JSON-a): dužina ${#PLAY_SERVICE_ACCOUNT_JSON} znakova, počinje znakom '$(printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | tr -d '[:space:]' | head -c 1)'."
+            echo "Nalepi ceo sadržaj preuzetog .json fajla, od { do }."
             exit 1
           fi
+          TYPE=$(jq -r '.type // "nema"' "$KEY")
+          if [ "$TYPE" != "service_account" ] || ! jq -e '.client_email and .private_key' "$KEY" > /dev/null; then
+            echo "PLAY_SERVICE_ACCOUNT_JSON je JSON, ali nije ključ servisnog naloga (type: $TYPE, ključevi: $(jq -r 'keys | join(", ")' "$KEY"))."
+            echo "Treba ključ iz Google Cloud → IAM → Service accounts → nalog → Keys → Add key → JSON."
+            exit 1
+          fi
+          echo "PLAY_KEY_FILE=$KEY" >> "$GITHUB_ENV"
           VERSION="${TAG#v}"
           gh release download "$TAG" --pattern "glowbox-$VERSION.aab" --dir play
           mkdir -p play/novosti
@@ -74,10 +88,14 @@ jobs:
       - name: Pošalji na Play
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ env.PLAY_KEY_FILE }}
           packageName: com.bane23.iptvplayer
           releaseFiles: play/glowbox-${{ env.VERSION }}.aab
           releaseName: ${{ env.VERSION }}
           tracks: internal
           status: ${{ inputs.status || 'completed' }}
           whatsNewDirectory: play/novosti
+
+      - name: Obriši ključ sa diska
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play-key.json"
