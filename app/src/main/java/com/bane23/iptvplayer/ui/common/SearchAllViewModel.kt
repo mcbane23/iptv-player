@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -50,7 +51,8 @@ data class SearchAllUiState(
 
 /**
  * Jedna pretraga kroz kanale, emisije u vodiču (one koje traju ili tek počinju), filmove i serije
- * aktivne liste. Svaka grupa prikazuje najviše [GROUP_LIMIT] rezultata.
+ * aktivne liste. Svaka grupa prikazuje najviše [GROUP_LIMIT] rezultata; omiljeni kanali, filmovi i
+ * serije idu prvi.
  */
 @HiltViewModel
 class SearchAllViewModel @Inject constructor(
@@ -157,8 +159,16 @@ class SearchAllViewModel @Inject constructor(
         } catch (_: Exception) {
             return emptyList()
         }
+        // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
+        val favorites = try {
+            vodFavoriteIds(vod, kind).first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptySet()
+        }
         return withContext(Dispatchers.Default) {
-            com.bane23.iptvplayer.data.text.SearchText.search(all, needle, GROUP_LIMIT)
+            com.bane23.iptvplayer.data.text.SearchText.search(all, needle, GROUP_LIMIT) { it.id in favorites }
         }
     }
 

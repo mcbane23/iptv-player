@@ -204,15 +204,23 @@ class ChannelRepository @Inject constructor(
 
     /**
      * Kanali čiji naziv ne sadrži [query] slovo po slovo, ali ga sadrži kad se zanemare kvačice ili
-     * jedno promašeno slovo; najviše [limit]. Tačne pogotke daje baza, pa se ovde preskaču.
+     * jedno promašeno slovo; najviše [limit], omiljeni prvi. Tačne pogotke daje baza, pa se ovde
+     * preskaču. Uz [favoritesOnly] traže se samo omiljeni.
      */
-    private suspend fun nearChannels(playlistId: Long, query: String, limit: Int): List<ChannelHit> {
+    private suspend fun nearChannels(
+        playlistId: Long,
+        query: String,
+        limit: Int,
+        favoritesOnly: Boolean = false,
+    ): List<ChannelHit> {
         val text = query.trim()
         val needle = SearchText.normalize(text)
         if (needle.isEmpty() || limit <= 0) return emptyList()
         val names = channelDao.searchNames(playlistId)
         return withContext(Dispatchers.Default) {
-            names.asSequence()
+            val (favorites, others) = names.partition { it.favorite }
+            val candidates = if (favoritesOnly) favorites.asSequence() else favorites.asSequence() + others.asSequence()
+            candidates
                 .filter { !it.name.contains(text, ignoreCase = true) }
                 .filter { hit -> SearchText.normalize(hit.name).let { needle in it || SearchText.near(it, needle) } }
                 .take(limit)
@@ -233,12 +241,16 @@ class ChannelRepository @Inject constructor(
     private fun likePattern(query: String): String =
         "%" + query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
-    /** Prvih [limit] kanala čiji naziv sadrži [query], za zajedničku pretragu. */
+    /**
+     * Prvih [limit] kanala čiji naziv sadrži [query], za zajedničku pretragu. Omiljeni idu prvi, i oni
+     * koji odgovaraju tek uz promašeno slovo, pa se omiljeni ne gubi ni kad pogodaka ima mnogo.
+     */
     suspend fun searchTop(playlistId: Long, query: String, limit: Int): List<ChannelHit> {
         val exact = channelDao.searchTop(playlistId, likePattern(query), limit)
-        if (exact.size >= limit) return exact
         val known = exact.mapTo(HashSet()) { it.id }
-        return exact + nearChannels(playlistId, query, limit).filter { it.id !in known }.take(limit - exact.size)
+        val near = nearChannels(playlistId, query, limit, favoritesOnly = exact.size >= limit)
+            .filter { it.id !in known }
+        return SearchText.favoritesFirst(exact, near) { it.favorite }.take(limit)
     }
 
     /** Emisije iz vodiča (u toku ili buduće) čiji naslov sadrži [query]. */

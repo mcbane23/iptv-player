@@ -49,4 +49,23 @@ class SearchTextTest {
         assertEquals(listOf(2, 3, 1), SearchText.search(items, "planeta", limit = 3))
         assertEquals(listOf(2, 3), SearchText.search(items, "planeta", limit = 2))
     }
+
+    @Test
+    fun `favorites come first, exact before close`() {
+        val items = listOf("planeta" to 1, "plameta" to 2, "planeta dva" to 3, "plameta tri" to 4, "planeta 5" to 5)
+        val favorites = setOf(2, 3)
+        assertEquals(listOf(3, 2, 1, 5, 4), SearchText.search(items, "planeta", limit = 10) { it in favorites })
+    }
+
+    @Test
+    fun `favorites are kept even past the limit`() {
+        val items = listOf("planeta 1" to 1, "planeta 2" to 2, "planeta 3" to 3, "plameta" to 4)
+        assertEquals(listOf(4, 1), SearchText.search(items, "planeta", limit = 2) { it == 4 })
+    }
+
+    @Test
+    fun `favoritesFirst keeps order inside groups`() {
+        val merged = SearchText.favoritesFirst(listOf(1, 2, 3), listOf(4, 5, 6)) { it % 2 == 0 }
+        assertEquals(listOf(2, 4, 6, 1, 3, 5), merged)
+    }
 }
