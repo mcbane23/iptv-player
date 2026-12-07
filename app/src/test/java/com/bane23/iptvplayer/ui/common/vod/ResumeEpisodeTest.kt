@@ -90,6 +90,31 @@ class ResumeEpisodeTest {
     }
 
     @Test
+    fun `episodes already marked after the account episode are skipped`() {
+        val local = listOf(started(23, at = 100), finished(22, at = 50), finished(21, at = 40))
+        assertEquals(23L, resume(local, mapOf((1 to 3) to 900L)))
+    }
+
+    @Test
+    fun `episodes already marked after one finished here are skipped`() {
+        val local = listOf(finished(12, at = 500), started(23, at = 100), finished(21, at = 40), finished(13, at = 30))
+        assertEquals(22L, resume(local))
+    }
+
+    @Test
+    fun `a stale position of a watched episode loses to a later started episode`() {
+        val stale = WatchProgress(21, positionMs = hour / 2, durationMs = hour, watched = true, updatedAt = 900)
+        val local = listOf(stale, started(23, at = 500), finished(22, at = 400))
+        assertEquals(23L, resume(local))
+    }
+
+    @Test
+    fun `a stale position of an episode watched on the account loses to a later started episode`() {
+        val local = listOf(started(21, at = 900), started(23, at = 500))
+        assertEquals(23L, resume(local, mapOf((2 to 1) to 100L, (2 to 2) to 200L)))
+    }
+
+    @Test
     fun `the last episode finished leaves nothing to continue`() {
         assertNull(resume(listOf(finished(23, at = 500))))
     }

@@ -558,7 +558,7 @@ class SeriesViewModel @Inject constructor(
 
 /**
  * Epizoda od koje se nastavlja gledanje serije: ono što je poslednje gledano na bilo kom uređaju,
- * a ako je to odgledano do kraja, sledeća epizoda. Null kad nema šta da se nastavi.
+ * a ako je to odgledano do kraja, prva sledeća epizoda koja nije odgledana. Null kad nema šta da se nastavi.
  *
  * [local] je napredak zapamćen na ovom uređaju, poslednje gledano prvo. [onTrakt] su epizode
  * odgledane na Trakt nalogu, kao (sezona, epizoda), sa vremenom gledanja (0 kad se ne zna).
@@ -567,6 +567,17 @@ class SeriesViewModel @Inject constructor(
  */
 fun resumeEpisode(details: SeriesDetails, local: List<WatchProgress>, onTrakt: Map<Pair<Int, Int>, Long>): Episode? {
     val episodes = details.episodes
+    val byId = local.associateBy { it.itemId }
+    fun finished(episode: Episode) = byId[episode.id]?.watched == true || (episode.season to episode.number) in onTrakt
+
+    // Posle odgledane ide prva sledeća koja nije odgledana (ovde ni na nalogu), da nastavak ne ponudi
+    // epizodu koja je već označena; kad su sve dalje odgledane, prosto sledeća.
+    fun after(episode: Episode): Episode? {
+        val index = episodes.indexOfFirst { it.id == episode.id }
+        if (index < 0) return null
+        return episodes.drop(index + 1).firstOrNull { !finished(it) } ?: episodes.getOrNull(index + 1)
+    }
+
     val last = local.firstOrNull()
     // Poslednje odgledana na nalogu; od istovremeno označenih (cela sezona) ona koja je dalje u seriji.
     val remote = episodes.withIndex()
@@ -574,15 +585,21 @@ fun resumeEpisode(details: SeriesDetails, local: List<WatchProgress>, onTrakt: M
         .maxWithOrNull(compareBy({ onTrakt.getValue(it.value.season to it.value.number) }, { it.index }))
         ?.value
     val remoteAt = remote?.let { onTrakt.getValue(it.season to it.number) } ?: 0L
-    if (remote != null && (last == null || remoteAt > last.updatedAt)) return details.episodeAfter(remote.id)
+    if (remote != null && (last == null || remoteAt > last.updatedAt)) return after(remote)
     if (last == null) return null
-    val episode = episodes.firstOrNull { it.id == last.itemId } ?: return null
+    val index = episodes.indexOfFirst { it.id == last.itemId }
+    if (index < 0) return null
+    val episode = episodes[index]
     val lastOnTrakt = onTrakt[episode.season to episode.number]
     return when {
         // Odgledana do kraja (ovde ili na nalogu), a pozicija ne nudi nastavak.
-        !last.resumable && (last.watched || lastOnTrakt != null) -> details.episodeAfter(episode.id)
+        !last.resumable && (last.watched || lastOnTrakt != null) -> after(episode)
         // Ovde započeta, a na nalogu odgledana ne zna se kada: računa se da je završena drugde.
-        !last.watched && lastOnTrakt == 0L -> details.episodeAfter(episode.id)
+        !last.watched && lastOnTrakt == 0L -> after(episode)
+        // Odgledana, pa ponovo započeta: nastavlja se ona, osim kad je neka kasnija epizoda započeta,
+        // a nije odgledana (tada je ova pozicija zaostala, na primer stara pauza sa drugog uređaja).
+        finished(episode) -> episodes.drop(index + 1)
+            .firstOrNull { byId[it.id]?.resumable == true && !finished(it) } ?: episode
         else -> episode
     }
 }
