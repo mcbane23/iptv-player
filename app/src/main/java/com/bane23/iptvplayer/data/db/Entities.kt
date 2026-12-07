@@ -499,6 +499,13 @@ data class VodFavoriteEntity(
     /** Nastavak fajla filma; za serije null. */
     val extension: String?,
     val addedAt: Long,
+    /**
+     * ID na TMDB-u, ako ga panel šalje; po njemu (a bez njega po nazivu i godini) se isti film ili serija
+     * prepoznaje u drugim listama, pa omiljeni važe u svim listama.
+     */
+    val tmdbId: Long? = null,
+    /** Godina izlaska; 0 kad nije poznata. */
+    @ColumnInfo(defaultValue = "0") val year: Int = 0,
 )
 
 /**

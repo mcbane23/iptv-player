@@ -967,6 +967,19 @@ interface VodFavoriteDao {
         "SELECT EXISTS(SELECT 1 FROM vod_favorites WHERE playlistId = :playlistId AND kind = :kind AND itemId = :itemId)",
     )
     fun observeIsFavorite(playlistId: Long, kind: String, itemId: Long): Flow<Boolean>
+
+    /** Omiljeni filmovi, odnosno serije, svih lista. */
+    @Query("SELECT * FROM vod_favorites WHERE kind = :kind ORDER BY addedAt DESC")
+    fun observeKind(kind: String): Flow<List<VodFavoriteEntity>>
+
+    @Query("SELECT * FROM vod_favorites WHERE kind = :kind")
+    suspend fun getKind(kind: String): List<VodFavoriteEntity>
+
+    @Query("SELECT * FROM vod_favorites WHERE playlistId = :playlistId AND kind = :kind AND itemId = :itemId")
+    suspend fun get(playlistId: Long, kind: String, itemId: Long): VodFavoriteEntity?
+
+    @Query("UPDATE vod_favorites SET tmdbId = :tmdbId, year = :year WHERE playlistId = :playlistId AND kind = :kind AND itemId = :itemId")
+    suspend fun setIdentity(playlistId: Long, kind: String, itemId: Long, tmdbId: Long?, year: Int)
 }
 
 @Dao
