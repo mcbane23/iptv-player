@@ -7,6 +7,7 @@ name: Release
 # ključem, koji je za Play samo ključ za otpremanje: aplikaciju Play potpisuje svojim ključem.
 # Posle izdanja se poziva screenshots.yml: novi snimci ekrana i glowbox-play-assets.zip (ikona,
 # baner, feature graphic, opisi, snimci) idu u isto izdanje, oko pola sata posle AAB-a.
+# Isti AAB zatim ide i na Play, na traku za interno testiranje (play.yml).
 # Test verzija (Glowbox Dev) se ne pravi ovde nego u build.yml.
 #
 # Potrebni GitHub Secrets (nikad u repou):
@@ -164,3 +165,12 @@ jobs:
     uses: ./.github/workflows/screenshots.yml
     with:
       izdanje: v${{ needs.version.outputs.version }}
+
+  play:
+    name: Play interno testiranje
+    needs: [version, release]
+    uses: ./.github/workflows/play.yml
+    with:
+      izdanje: v${{ needs.version.outputs.version }}
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

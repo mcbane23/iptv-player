@@ -1,0 +1,83 @@
+name: Objavi na Play
+
+# Šalje AAB zvaničnog izdanja (glowbox-<verzija>.aab sa GitHub izdanja) na Google Play, na traku za
+# interno testiranje. Release.yml ga poziva posle svakog novog izdanja; ručno: Actions → Objavi na Play
+# → Run workflow, sa tagom postojećeg izdanja (npr. v1.0.33).
+# Play prima samo AAB sa većim versionCode-om od svih već otpremljenih, pa isto izdanje ne može dvaput.
+# „Šta je novo” na Play-u je novosti/<verzija>.en.txt (najviše 500 znakova, opis na Play-u je engleski).
+#
+# Potreban GitHub Secret (nikad u repou):
+#   PLAY_SERVICE_ACCOUNT_JSON  ceo JSON ključ servisnog naloga iz Google Cloud-a. Nalog mora biti
+#                              pozvan u Play Console (Users and permissions) sa dozvolom za aplikaciju
+#                              „Release to testing tracks”, a u Cloud projektu naloga mora biti uključen
+#                              „Google Play Android Developer API”.
+on:
+  workflow_call:
+    inputs:
+      izdanje:
+        type: string
+        required: true
+    secrets:
+      PLAY_SERVICE_ACCOUNT_JSON:
+        required: false
+  workflow_dispatch:
+    inputs:
+      izdanje:
+        description: 'Tag izdanja čiji AAB ide na Play (npr. v1.0.33)'
+        required: true
+      status:
+        description: 'Status izdanja na Play-u (draft dok aplikacija još nije objavljena ni na jednoj traci)'
+        type: choice
+        options: [completed, draft]
+        default: completed
+
+concurrency:
+  group: play
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: Interno testiranje
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.izdanje }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.izdanje }}
+
+      - name: AAB i novosti
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "Secret PLAY_SERVICE_ACCOUNT_JSON ne postoji (Settings → Secrets and variables → Actions). Ništa nije poslato na Play."
+            exit 1
+          fi
+          if ! printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" | jq -e '.type == "service_account" and .client_email' > /dev/null 2>&1; then
+            echo "PLAY_SERVICE_ACCOUNT_JSON nije JSON ključ servisnog naloga. Nalepi ceo sadržaj preuzetog .json fajla."
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          gh release download "$TAG" --pattern "glowbox-$VERSION.aab" --dir play
+          mkdir -p play/novosti
+          if [ -s "novosti/$VERSION.en.txt" ]; then
+            head -c 500 "novosti/$VERSION.en.txt" > play/novosti/whatsnew-en-US
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Pošalji na Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.bane23.iptvplayer
+          releaseFiles: play/glowbox-${{ env.VERSION }}.aab
+          releaseName: ${{ env.VERSION }}
+          tracks: internal
+          status: ${{ inputs.status || 'completed' }}
+          whatsNewDirectory: play/novosti
