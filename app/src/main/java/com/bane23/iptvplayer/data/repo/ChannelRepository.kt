@@ -64,6 +64,7 @@ class ChannelRepository @Inject constructor(
     private val settings: SettingsStore,
     private val cipher: PasswordCipher,
     private val locks: LockRepository,
+    private val favoriteSync: LiveFavoriteSync,
 ) {
     private val playlistDao = db.playlistDao()
     private val categoryDao = db.categoryDao()
@@ -366,26 +367,45 @@ class ChannelRepository @Inject constructor(
      * Stavlja kanal među omiljene, u sekciju [sectionId] (null = bez sekcije). Kanal je u najviše jednoj
      * sekciji, pa izlazi iz one u kojoj je bio; mesto u spisku određuje trenutak premeštanja.
      */
-    suspend fun setFavoriteSection(channelId: Long, sectionId: Long?) = db.withTransaction {
-        val channel = channelDao.getById(channelId) ?: return@withTransaction
-        val now = System.currentTimeMillis()
-        favoriteDao.insert(FavoriteEntity(channel.playlistId, channel.stableKey, now))
-        val current = favoriteListDao.listsOf(channel.playlistId, channel.stableKey)
-        if (current == listOfNotNull(sectionId)) return@withTransaction
-        favoriteListDao.deleteItems(channel.playlistId, channel.stableKey)
-        if (sectionId != null) {
-            favoriteListDao.insertItem(FavoriteListItemEntity(sectionId, channel.playlistId, channel.stableKey, now))
-        }
+    suspend fun setFavoriteSection(channelId: Long, sectionId: Long?) {
+        val channel = db.withTransaction {
+            val channel = channelDao.getById(channelId) ?: return@withTransaction null
+            val now = System.currentTimeMillis()
+            favoriteDao.insert(FavoriteEntity(channel.playlistId, channel.stableKey, now))
+            val current = favoriteListDao.listsOf(channel.playlistId, channel.stableKey)
+            if (current != listOfNotNull(sectionId)) {
+                favoriteListDao.deleteItems(channel.playlistId, channel.stableKey)
+                if (sectionId != null) {
+                    favoriteListDao.insertItem(FavoriteListItemEntity(sectionId, channel.playlistId, channel.stableKey, now))
+                }
+            }
+            channel
+        } ?: return
+        // Isti kanal u ostalim listama ide u istu sekciju.
+        favoriteSync.spread(channel.playlistId, channel.stableKey, sectionId, moveExisting = true)
     }
 
-    /** Dodaje kanal u omiljene (bez sekcije) ili ga uklanja iz njih, zajedno sa sekcijom. */
-    suspend fun toggleFavorite(channelId: Long) = db.withTransaction {
-        val channel = channelDao.getById(channelId) ?: return@withTransaction
-        if (isFavorite(channelId)) {
-            favoriteDao.delete(channel.playlistId, channel.stableKey)
-            favoriteListDao.deleteItems(channel.playlistId, channel.stableKey)
+    /**
+     * Dodaje kanal u omiljene (bez sekcije) ili ga uklanja iz njih, zajedno sa sekcijom; isto važi i za
+     * isti kanal u ostalim listama.
+     */
+    suspend fun toggleFavorite(channelId: Long) {
+        val channel = channelDao.getById(channelId) ?: return
+        val removed = db.withTransaction {
+            if (isFavorite(channelId)) {
+                favoriteDao.delete(channel.playlistId, channel.stableKey)
+                favoriteListDao.deleteItems(channel.playlistId, channel.stableKey)
+                true
+            } else {
+                favoriteDao.insert(FavoriteEntity(channel.playlistId, channel.stableKey, System.currentTimeMillis()))
+                false
+            }
+        }
+        // Omiljeni kanali važe u svim listama koje imaju isti kanal.
+        if (removed) {
+            favoriteSync.removeEverywhere(channel.playlistId, channel.name, channel.variantKey)
         } else {
-            favoriteDao.insert(FavoriteEntity(channel.playlistId, channel.stableKey, System.currentTimeMillis()))
+            favoriteSync.spread(channel.playlistId, channel.stableKey, null, moveExisting = false)
         }
     }
 

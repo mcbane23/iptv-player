@@ -26,12 +26,14 @@ import kotlinx.coroutines.sync.withLock
  * iznova kad se promeni neko pravilo i kad se neka lista učita ili osveži. Filter se primenjuje
  * jednom naredbom nad kolonama `quality` i `country`, koje se popune jednom posle uvoza liste, pa je
  * promena filtera brza i na sporim uređajima. Kanali se ne brišu: isključivanje ih vraća. Uz kvalitet
- * i zemlju upisuje se i `variantKey`, po kome plejer nalazi isti kanal u drugom kvalitetu.
+ * i zemlju upisuje se i `variantKey`, po kome plejer nalazi isti kanal u drugom kvalitetu, a lista
+ * posle toga preuzima omiljene kanale ostalih lista (`LiveFavoriteSync`).
  */
 @Singleton
 class ChannelRulesSync @Inject constructor(
     private val settings: SettingsStore,
     private val db: AppDatabase,
+    private val favorites: LiveFavoriteSync,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var started = false
@@ -52,6 +54,8 @@ class ChannelRulesSync @Inject constructor(
                     classify()
                     db.channelDao().applyFilter(filter.minQuality, ChannelRules.countryCode(filter.country))
                 }
+                // Posle ključeva verzija: nova ili osvežena lista preuzima omiljene kanale ostalih lista.
+                guarded { favorites.syncAll() }
             }
         }
         scope.launch {
