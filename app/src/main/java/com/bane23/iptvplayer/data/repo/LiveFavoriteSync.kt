@@ -34,8 +34,8 @@ class LiveFavoriteSync @Inject constructor(private val db: AppDatabase) {
         for (target in playlists) {
             val foreign = favorites.filter { !sameScope(target, playlists.byId(it.playlistId)) }
             if (foreign.isEmpty()) continue
-            val own = favorites.filter { it.playlistId == target.id }.map { it.variantKey }
-            addTo(target.id, own, foreign)
+            val own = favorites.filter { it.playlistId == target.id }.map { it.key }
+            addTo(target, own, foreign)
         }
     }
 
@@ -53,9 +53,9 @@ class LiveFavoriteSync @Inject constructor(private val db: AppDatabase) {
         for (target in playlists) {
             if (sameScope(target, source)) continue
             val own = favorites.filter { it.playlistId == target.id }
-            val existing = own.filter { sameLiveChannel(it.variantKey, added.variantKey) }
+            val existing = own.filter { sameLiveChannel(it.key, added.key) }
             if (existing.isEmpty()) {
-                addTo(target.id, own.map { it.variantKey }, listOf(added.copy(sectionId = sectionId)))
+                addTo(target, own.map { it.key }, listOf(added.copy(sectionId = sectionId)))
             } else if (moveExisting) {
                 db.withTransaction {
                     for (favorite in existing) {
@@ -71,24 +71,21 @@ class LiveFavoriteSync @Inject constructor(private val db: AppDatabase) {
     }
 
     /** Isti kanal kao kanal [name] liste [playlistId] prestaje da bude omiljen u ostalim listama. */
-    suspend fun removeEverywhere(playlistId: Long, name: String, variantKey: String?) = lock.withLock {
-        val key = variantKeyOf(name, variantKey)
+    suspend fun removeEverywhere(playlistId: Long, name: String, country: String?) = lock.withLock {
+        val key = liveFavoriteKey(name, country)
         db.withTransaction {
             for (favorite in favoriteDao.allWithChannel()) {
                 if (favorite.playlistId == playlistId) continue
-                if (!sameLiveChannel(variantKeyOf(favorite.name, favorite.variantKey), key)) continue
+                if (!sameLiveChannel(liveFavoriteKey(favorite.name, favorite.country), key)) continue
                 favoriteDao.delete(favorite.playlistId, favorite.channelKey)
                 listDao.deleteItems(favorite.playlistId, favorite.channelKey)
             }
         }
     }
 
-    private suspend fun addTo(playlistId: Long, ownKeys: List<String>, foreign: List<LiveFavoriteSource>) {
-        val bases = foreign.map { variantBase(it.variantKey) }.filter { it.isNotEmpty() }.distinct()
-        if (bases.isEmpty()) return
-        val candidates = bases.chunked(QUERY_CHUNK).flatMap { channelDao.favoriteCandidates(playlistId, it) }
-            .map { LiveFavoriteCandidate(it.stableKey, it.name, it.variantKey, it.sortOrder) }
-        val adds = liveFavoritesToAdd(ownKeys, foreign, candidates)
+    private suspend fun addTo(target: PlaylistEntity, ownKeys: List<String>, foreign: List<LiveFavoriteSource>) {
+        val playlistId = target.id
+        val adds = liveFavoritesToAdd(ownKeys, foreign, candidates(target.id, foreign))
         if (adds.isEmpty()) return
         val sections = listDao.all().mapTo(HashSet()) { it.id }
         db.withTransaction {
@@ -98,6 +95,19 @@ class LiveFavoriteSync @Inject constructor(private val db: AppDatabase) {
                 listDao.insertItem(FavoriteListItemEntity(section, playlistId, channel.stableKey, favorite.addedAt))
             }
         }
+    }
+
+    /**
+     * Kanali liste [playlistId] koji po nazivu mogu biti neki od [foreign], grupisani po nazivu. Ne
+     * pamte se: velika lista bi držala desetine hiljada kanala u memoriji (slabiji TV uređaji).
+     */
+    private suspend fun candidates(playlistId: Long, foreign: List<LiveFavoriteSource>): Map<String, List<LiveFavoriteCandidate>> {
+        val wanted = foreign.mapTo(HashSet()) { keyBase(it.key) }
+        return channelDao.favoriteCandidates(playlistId).asSequence()
+            .map { LiveFavoriteCandidate(it.stableKey, it.name, liveFavoriteKey(it.name, it.country), it.sortOrder) }
+            .filter { keyBase(it.key) in wanted }
+            .toList()
+            .byBase()
     }
 
     private fun List<PlaylistEntity>.byId(id: Long): PlaylistEntity? = firstOrNull { it.id == id }
@@ -112,10 +122,6 @@ class LiveFavoriteSync @Inject constructor(private val db: AppDatabase) {
         addedAt = addedAt,
         sectionId = sectionId,
         name = name,
-        variantKey = variantKeyOf(name, variantKey),
+        key = liveFavoriteKey(name, country),
     )
-
-    private companion object {
-        const val QUERY_CHUNK = 500
-    }
 }
