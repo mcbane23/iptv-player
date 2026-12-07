@@ -93,7 +93,9 @@ Izdanje se pravi samo od sebe: u fajlu `version.txt` promeni se verzija (npr. `1
 izmena se spoji u `main` kroz pull request. Workflow **Release** tada pokreće testove, pravi AAB sa
 uključenim R8, postavlja oznaku `v1.0.1` i kači `glowbox-1.0.1.aab` na izdanje u **Releases**. Taj AAB se
 otprema u Google Play Console. Naš ključ je za Play samo ključ za otpremanje; aplikaciju potpisuje Play
-svojim ključem. Ako oznaka za tu verziju već postoji, ne radi ništa. Ime verzije je ono iz
+svojim ključem. Odmah posle izdanja workflow **Objavi na Play** šalje taj AAB na Play, na traku za interno
+testiranje (secret `PLAY_SERVICE_ACCOUNT_JSON`, vidi `.github/workflows/play.yml`); ručno se pokreće sa
+tagom postojećeg izdanja. Ako oznaka za tu verziju već postoji, ne radi ništa. Ime verzije je ono iz
 `version.txt`, a broj verzije (`versionCode`) je 1 000 000 + broj commitova u `main`-u, isti račun kao
 za dev buildove.
 
