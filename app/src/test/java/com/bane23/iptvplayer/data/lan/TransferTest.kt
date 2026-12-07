@@ -77,6 +77,20 @@ class TransferTest {
     }
 
     @Test
+    fun `a list sent without its categories tells the TV to keep its own`() {
+        val older = TransferCodec.decode(
+            """{"playlists":[{"type":"m3u","name":"A","source":"http://example.invalid/a.m3u"}]}""",
+        )!!
+        assertFalse(older.playlists[0].keepCategories)
+        val bundle = TransferBundle(
+            playlists = listOf(
+                TransferPlaylist(type = TransferPlaylist.TYPE_M3U, name = "A", source = "http://example.invalid/a.m3u", keepCategories = true),
+            ),
+        )
+        assertTrue(TransferCodec.decode(TransferCodec.encode(bundle))!!.playlists[0].keepCategories)
+    }
+
+    @Test
     fun `named favorite lists and merged playlists travel with the bundle`() {
         val full = bundle.copy(
             playlists = listOf(

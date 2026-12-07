@@ -11,6 +11,7 @@ import com.bane23.iptvplayer.data.cast.CastServer
 import com.bane23.iptvplayer.data.lan.TransferAccounts
 import com.bane23.iptvplayer.data.lan.TransferBundle
 import com.bane23.iptvplayer.data.lan.TransferCodec
+import com.bane23.iptvplayer.data.lan.TransferLocks
 import com.bane23.iptvplayer.data.lan.TransferResult
 import com.bane23.iptvplayer.data.lan.TransferTarget
 import com.bane23.iptvplayer.data.lan.TransferTraktLogin
@@ -52,12 +53,42 @@ enum class SendError {
     REFUSED,
 }
 
+/** Delovi paketa koje korisnik može da isključi pre slanja; uz liste idu samo delovi označeni ovde. */
+enum class SendPart {
+    /** Omiljeni kanali i sekcije omiljenih. */
+    CHANNEL_FAVORITES,
+
+    /** Omiljeni filmovi i serije. */
+    VOD_FAVORITES,
+
+    /** Sakrivene kategorije, njihov redosled i sakriveni kanali. */
+    CATEGORIES,
+
+    /** PIN i zaključane kategorije. */
+    PARENTAL,
+
+    /** Podešavanja plejera, titla i izgleda, i spajanje lista. */
+    SETTINGS,
+
+    /** OpenSubtitles nalog. */
+    OPENSUBTITLES,
+}
+
+/** Lista na telefonu koja može da se pošalje. */
+data class SendPlaylist(val index: Int, val name: String)
+
 data class SendToTvUiState(
     val loading: Boolean = true,
     /** Adresa TV-a za prikaz (`adresa:port`). */
     val address: String = "",
-    /** Broj lista koje će biti poslate. */
-    val playlistCount: Int = 0,
+    /** Liste koje mogu da se pošalju, redom kao na telefonu. */
+    val playlists: List<SendPlaylist> = emptyList(),
+    /** Liste koje je korisnik označio za slanje ([SendPlaylist.index]). */
+    val chosenPlaylists: Set<Int> = emptySet(),
+    /** Delovi koji na telefonu postoje, pa može da se bira da li idu. */
+    val parts: List<SendPart> = emptyList(),
+    /** Delovi koje je korisnik označio za slanje. */
+    val chosenParts: Set<SendPart> = emptySet(),
     /** Liste koje ne mogu da se pošalju (učitane iz fajla na telefonu). */
     val skipped: Int = 0,
     val sending: Boolean = false,
@@ -82,8 +113,22 @@ data class SendToTvUiState(
     val pairing: Boolean = false,
     val codeWrong: Boolean = false,
 ) {
-    /** Ima li šta da se pošalje. */
-    val canSend: Boolean get() = playlistCount > 0 || openSubtitlesUser != null || trakt == TvTraktLogin.Ready
+    /** Broj lista koje će biti poslate. */
+    val playlistCount: Int get() = chosenPlaylists.size
+
+    /** Ima li ičega na telefonu što može da se pošalje. */
+    val hasContent: Boolean get() = playlists.isNotEmpty() || parts.isNotEmpty()
+
+    /** Ima li šta da se pošalje od onoga što je označeno. */
+    val canSend: Boolean
+        get() = chosenPlaylists.isNotEmpty() ||
+            (chosenParts - LIST_PARTS).isNotEmpty() ||
+            trakt == TvTraktLogin.Ready
+
+    companion object {
+        /** Delovi koji pripadaju listama, pa bez nijedne označene liste nemaju šta da nose. */
+        val LIST_PARTS = setOf(SendPart.CHANNEL_FAVORITES, SendPart.VOD_FAVORITES, SendPart.CATEGORIES)
+    }
 }
 
 /** Posebna Trakt prijava za TV: telefon je traži, korisnik je odobrava na Trakt stranici. */
@@ -171,17 +216,49 @@ class SendToTvViewModel @Inject constructor(
     private suspend fun export(address: String) {
         val export = transfers.exportBundle()
         bundle = export.bundle
+        val lists = export.bundle.playlists
+        val parts = buildList {
+            if (lists.any { it.favorites.isNotEmpty() || it.favoriteLists.isNotEmpty() }) add(SendPart.CHANNEL_FAVORITES)
+            if (lists.any { it.vodFavorites.isNotEmpty() }) add(SendPart.VOD_FAVORITES)
+            if (lists.isNotEmpty()) add(SendPart.CATEGORIES)
+            if (export.bundle.pinRecord != null || lists.any { it.locked.hasAny() }) add(SendPart.PARENTAL)
+            if (export.bundle.settings != null) add(SendPart.SETTINGS)
+            if (export.bundle.accounts?.openSubtitles != null) add(SendPart.OPENSUBTITLES)
+        }
         _state.update { state ->
             state.copy(
                 loading = false,
                 address = address,
-                playlistCount = export.bundle.playlists.size,
+                playlists = lists.mapIndexed { index, item -> SendPlaylist(index, item.name) },
+                // Podrazumevano ide sve, kao i pre nego što je moglo da se bira.
+                chosenPlaylists = lists.indices.toSet(),
+                parts = parts,
+                chosenParts = parts.toSet(),
                 skipped = export.skipped,
                 openSubtitlesUser = export.bundle.accounts?.openSubtitles?.username,
                 traktAvailable = trakt.isAvailable,
-                favoriteChannels = export.bundle.playlists.sumOf { it.favorites.size },
-                favoriteVod = export.bundle.playlists.sumOf { it.vodFavorites.size },
+                favoriteChannels = lists.sumOf { it.favorites.size },
+                favoriteVod = lists.sumOf { it.vodFavorites.size },
             )
+        }
+    }
+
+    private fun TransferLocks?.hasAny(): Boolean =
+        this != null && (live.isNotEmpty() || movies.isNotEmpty() || series.isNotEmpty())
+
+    fun togglePlaylist(index: Int) {
+        if (_state.value.sending) return
+        _state.update { state ->
+            val chosen = if (index in state.chosenPlaylists) state.chosenPlaylists - index else state.chosenPlaylists + index
+            state.copy(chosenPlaylists = chosen)
+        }
+    }
+
+    fun togglePart(part: SendPart) {
+        if (_state.value.sending) return
+        _state.update { state ->
+            val chosen = if (part in state.chosenParts) state.chosenParts - part else state.chosenParts + part
+            state.copy(chosenParts = chosen)
         }
     }
 
@@ -255,12 +332,40 @@ class SendToTvViewModel @Inject constructor(
         }
     }
 
-    /** Paket sa prijavom za Trakt, ako je dobijena. */
+    /** Paket sa onim što je korisnik označio, i sa prijavom za Trakt ako je dobijena. */
     private fun payload(): TransferBundle? {
-        val base = bundle ?: return null
+        val base = bundle?.let { chosen(it, _state.value) } ?: return null
         val token = traktToken ?: return base
         val login = TransferTraktLogin(token.accessToken, token.refreshToken, token.expiresIn, token.createdAt)
         return base.copy(accounts = (base.accounts ?: TransferAccounts()).copy(trakt = login))
+    }
+
+    /** Iz celog paketa ostavlja samo označene liste i delove. */
+    private fun chosen(full: TransferBundle, state: SendToTvUiState): TransferBundle {
+        val parts = state.chosenParts
+        val playlists = full.playlists.filterIndexed { index, _ -> index in state.chosenPlaylists }.map { item ->
+            var result = item
+            if (SendPart.CHANNEL_FAVORITES !in parts) result = result.copy(favorites = emptyList(), favoriteLists = emptyList())
+            if (SendPart.VOD_FAVORITES !in parts) result = result.copy(vodFavorites = emptyList())
+            if (SendPart.CATEGORIES !in parts) {
+                result = result.copy(
+                    categories = emptyList(),
+                    vodCategories = null,
+                    hiddenChannels = emptyList(),
+                    keepCategories = true,
+                )
+            }
+            if (SendPart.PARENTAL !in parts) result = result.copy(locked = null)
+            if (SendPart.SETTINGS !in parts) result = result.copy(merged = null)
+            result
+        }
+        val openSubtitles = full.accounts?.openSubtitles?.takeIf { SendPart.OPENSUBTITLES in parts }
+        return full.copy(
+            playlists = playlists,
+            settings = full.settings?.takeIf { SendPart.SETTINGS in parts },
+            pinRecord = full.pinRecord?.takeIf { SendPart.PARENTAL in parts },
+            accounts = full.accounts?.copy(openSubtitles = openSubtitles)?.takeIf { openSubtitles != null },
+        )
     }
 
     private suspend fun sendToDevice(device: LanDevice, key: String, payload: TransferBundle) {

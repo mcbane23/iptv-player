@@ -258,11 +258,28 @@
     <string name="pairing_page_app_button">Otvori aplikaciju</string>
     <string name="transfer_title">Slanje lista na TV</string>
     <string name="transfer_target">Adresa TV-a: %1$s</string>
-    <plurals name="transfer_count">
-        <item quantity="one">Biće poslata %1$d lista, sa omiljenim kanalima, redosledom kategorija i podešavanjima aplikacije.</item>
-        <item quantity="few">Biće poslate %1$d liste, sa omiljenim kanalima, redosledom kategorija i podešavanjima aplikacije.</item>
-        <item quantity="other">Biće poslato %1$d lista, sa omiljenim kanalima, redosledom kategorija i podešavanjima aplikacije.</item>
+    <string name="transfer_choose_title">Šta se šalje</string>
+    <string name="transfer_choose_lists">Liste</string>
+    <string name="transfer_choose_parts">Ostalo</string>
+    <string name="transfer_part_channels">Omiljeni kanali</string>
+    <plurals name="transfer_part_channels_count">
+        <item quantity="one">%1$d kanal, sa sekcijama omiljenih</item>
+        <item quantity="few">%1$d kanala, sa sekcijama omiljenih</item>
+        <item quantity="other">%1$d kanala, sa sekcijama omiljenih</item>
     </plurals>
+    <string name="transfer_part_vod">Omiljeni filmovi i serije</string>
+    <plurals name="transfer_part_vod_count">
+        <item quantity="one">%1$d naslov</item>
+        <item quantity="few">%1$d naslova</item>
+        <item quantity="other">%1$d naslova</item>
+    </plurals>
+    <string name="transfer_part_categories">Kategorije</string>
+    <string name="transfer_part_categories_desc">Sakrivene kategorije, njihov redosled i sakriveni kanali</string>
+    <string name="transfer_part_parental">Roditeljska zaštita</string>
+    <string name="transfer_part_parental_desc">Zaključane kategorije, i PIN ako ga TV nema</string>
+    <string name="transfer_part_settings">Podešavanja</string>
+    <string name="transfer_part_settings_desc">Jezici, titl, plejer, boja i spajanje lista</string>
+    <string name="transfer_part_opensubtitles">OpenSubtitles nalog</string>
     <string name="transfer_skipped_files">Liste koje ne mogu da se pošalju (učitane iz fajla na ovom telefonu ili sa nečitljivom lozinkom): %1$d</string>
     <string name="transfer_warning">Šalju se i lozinke naloga, pravo na TV kroz kućnu mrežu. Pošaljite samo ako je ovo vaš TV i na njegovom ekranu je QR kod.</string>
     <string name="transfer_send">Pošalji na TV</string>
@@ -279,7 +296,6 @@
     <string name="transfer_error_detail">Tehnički detalj: %1$s</string>
     <string name="transfer_refused">TV nije prihvatio liste. Ponovo skenirajte kod sa TV-a; ako ne pomogne, ažurirajte aplikaciju na TV-u.</string>
     <string name="transfer_tv_working">Liste su stigle sa telefona, učitava se %1$d od %2$d…</string>
-    <string name="transfer_opensubtitles">Šalje se i OpenSubtitles nalog (%1$s).</string>
     <string name="transfer_trakt_add">Dodaj i Trakt nalog</string>
     <string name="transfer_trakt_waiting">Na Trakt stranici potvrdite kod %1$s, pa se vratite ovde. TV tako dobija svoju prijavu.</string>
     <string name="transfer_trakt_ready">Trakt prijava za TV je spremna i šalje se uz ostalo.</string>
@@ -288,7 +304,6 @@
     <string name="transfer_trakt_ok">Trakt nalog je povezan na TV-u.</string>
     <string name="transfer_all_title">Prenos na TV</string>
     <string name="settings_transfer_summary">Slanje lista, naloga, omiljenih, kategorija i podešavanja na aplikaciju na TV-u</string>
-    <string name="transfer_favorites">Omiljeni kanali: %1$d · omiljeni filmovi i serije: %2$d. Šalju se i sakrivene i zaključane kategorije, njihov redosled i podešavanja plejera. PIN se prenosi samo ako ga TV nema.</string>
     <string name="transfer_pick_tv">Izaberi TV</string>
     <string name="transfer_pick_tv_hint">Otvori ovu aplikaciju na TV-u. Telefon i TV moraju biti na istoj Wi-Fi mreži.</string>
     <string name="transfer_all_warning">Šalju se i lozinke naloga, pravo na TV kroz kućnu mrežu. Pošalji samo na svoj TV.</string>

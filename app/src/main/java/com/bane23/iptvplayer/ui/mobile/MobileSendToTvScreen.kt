@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.ui.common.cast.rememberLocalNetworkPermission
 import com.bane23.iptvplayer.ui.common.pairing.SendError
+import com.bane23.iptvplayer.ui.common.pairing.SendPart
+import com.bane23.iptvplayer.ui.common.pairing.SendToTvUiState
 import com.bane23.iptvplayer.ui.common.pairing.SendToTvViewModel
 import com.bane23.iptvplayer.ui.common.pairing.TvTraktLogin
 import com.bane23.iptvplayer.data.trakt.TraktLoginResult
@@ -114,21 +119,19 @@ fun MobileSendToTvScreen(
                     Body(stringResource(R.string.transfer_done_hint))
                 }
 
-                !state.canSend && !state.traktAvailable -> {
+                !state.hasContent && !state.traktAvailable -> {
                     Body(stringResource(R.string.transfer_nothing))
                     if (state.skipped > 0) Body(stringResource(R.string.transfer_skipped_files, state.skipped))
                 }
 
                 else -> {
                     if (!discovery) Body(stringResource(R.string.transfer_target, state.address))
-                    if (state.playlistCount > 0) {
-                        Body(
-                            pluralStringResource(R.plurals.transfer_count, state.playlistCount, state.playlistCount),
-                        )
-                        Body(stringResource(R.string.transfer_favorites, state.favoriteChannels, state.favoriteVod))
-                    }
+                    SendChoices(
+                        state = state,
+                        onPlaylist = viewModel::togglePlaylist,
+                        onPart = viewModel::togglePart,
+                    )
                     if (state.skipped > 0) Body(stringResource(R.string.transfer_skipped_files, state.skipped))
-                    state.openSubtitlesUser?.let { Body(stringResource(R.string.transfer_opensubtitles, it)) }
                     if (state.traktAvailable && !state.sending) {
                         TraktForTv(
                             login = state.trakt,
@@ -215,6 +218,99 @@ fun MobileSendToTvScreen(
                 OutlinedButton(onClick = onClose) {
                     Text(stringResource(if (canSend) R.string.action_cancel else R.string.action_close))
                 }
+            }
+        }
+    }
+}
+
+/** Kvačice za liste i delove paketa; podrazumevano je označeno sve. */
+@Composable
+private fun SendChoices(state: SendToTvUiState, onPlaylist: (Int) -> Unit, onPart: (SendPart) -> Unit) {
+    val enabled = !state.sending
+    Column {
+        Text(text = stringResource(R.string.transfer_choose_title), style = MaterialTheme.typography.titleMedium)
+        if (state.playlists.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.transfer_choose_lists),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            for (playlist in state.playlists) {
+                ChoiceRow(
+                    title = playlist.name,
+                    description = null,
+                    checked = playlist.index in state.chosenPlaylists,
+                    enabled = enabled,
+                    onToggle = { onPlaylist(playlist.index) },
+                )
+            }
+        }
+        if (state.parts.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.transfer_choose_parts),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        val noLists = state.chosenPlaylists.isEmpty()
+        for (part in state.parts) {
+            // Omiljeni i kategorije pripadaju listama, pa bez označene liste nemaju šta da nose.
+            val needsList = part in SendToTvUiState.LIST_PARTS
+            ChoiceRow(
+                title = stringResource(part.title()),
+                description = when (part) {
+                    SendPart.CHANNEL_FAVORITES ->
+                        pluralStringResource(R.plurals.transfer_part_channels_count, state.favoriteChannels, state.favoriteChannels)
+                    SendPart.VOD_FAVORITES ->
+                        pluralStringResource(R.plurals.transfer_part_vod_count, state.favoriteVod, state.favoriteVod)
+                    SendPart.CATEGORIES -> stringResource(R.string.transfer_part_categories_desc)
+                    SendPart.PARENTAL -> stringResource(R.string.transfer_part_parental_desc)
+                    SendPart.SETTINGS -> stringResource(R.string.transfer_part_settings_desc)
+                    SendPart.OPENSUBTITLES -> state.openSubtitlesUser
+                },
+                checked = part in state.chosenParts && !(needsList && noLists),
+                enabled = enabled && !(needsList && noLists),
+                onToggle = { onPart(part) },
+            )
+        }
+    }
+}
+
+private fun SendPart.title(): Int = when (this) {
+    SendPart.CHANNEL_FAVORITES -> R.string.transfer_part_channels
+    SendPart.VOD_FAVORITES -> R.string.transfer_part_vod
+    SendPart.CATEGORIES -> R.string.transfer_part_categories
+    SendPart.PARENTAL -> R.string.transfer_part_parental
+    SendPart.SETTINGS -> R.string.transfer_part_settings
+    SendPart.OPENSUBTITLES -> R.string.transfer_part_opensubtitles
+}
+
+@Composable
+private fun ChoiceRow(title: String, description: String?, checked: Boolean, enabled: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = { onToggle() })
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (description != null) {
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
