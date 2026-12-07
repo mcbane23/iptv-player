@@ -289,39 +289,47 @@ class TraktRepository @Inject constructor(
         }
     }
 
+    /**
+     * Šalje promene u delovima od [PUSH_CHUNK] i posle svakog dela briše poslato iz reda. Prvo slanje
+     * posle prijave nosi sve što je ikad odgledano i za svaki film pita panel; kad bi se poslato pamtilo
+     * tek na kraju, prekid (Android gasi posao u pozadini posle 10 minuta) bi svaki pokušaj vraćao na početak.
+     */
     private suspend fun push(auth: String) {
         val pending = dao.pending()
         if (pending.isEmpty()) return
         val activePlaylistId = settings.activePlaylistId.first()
-        val adds = ArrayList<TraktKey>()
-        val removes = ArrayList<TraktKey>()
-        val done = HashSet<List<Long>>()
-        for (change in TraktPayloads.latestChanges(pending)) {
-            val item = change.itemKey()
-            // ID-jevi važe samo za svoju listu; promene druge liste čekaju da ona bude aktivna.
-            if (change.playlistId != activePlaylistId) continue
-            val key = try {
-                panel { resolve(change) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: PanelUnreadable) {
-                null // Kao da TMDB ID-ja nema: promena se odbacuje.
-            } catch (_: IOException) {
-                continue // Panel trenutno ne odgovara; pokušava se pri sledećoj sinhronizaciji.
+        // ID-jevi važe samo za svoju listu; promene druge liste čekaju da ona bude aktivna.
+        val changes = TraktPayloads.latestChanges(pending).filter { it.playlistId == activePlaylistId }
+        // Za mnogo filmova jedan spisak svih filmova je mnogo brži od detalja svakog filma posebno.
+        val movieList = changes.count { it.kind == TraktKey.MOVIE } >= MOVIE_LIST_THRESHOLD
+        for (chunk in changes.chunked(PUSH_CHUNK)) {
+            val adds = ArrayList<TraktKey>()
+            val removes = ArrayList<TraktKey>()
+            val done = HashSet<List<Long>>()
+            for (change in chunk) {
+                val key = try {
+                    panel { resolve(change, movieList) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: PanelUnreadable) {
+                    null // Kao da TMDB ID-ja nema: promena se odbacuje.
+                } catch (_: IOException) {
+                    continue // Panel trenutno ne odgovara; pokušava se pri sledećoj sinhronizaciji.
+                }
+                if (key != null) (if (change.watched) adds else removes).add(key)
+                // Bez TMDB ID-ja Trakt ne može da prepozna stavku, pa se promena odbacuje.
+                done.add(change.itemKey())
             }
-            if (key != null) (if (change.watched) adds else removes).add(key)
-            // Bez TMDB ID-ja Trakt ne može da prepozna stavku, pa se promena odbacuje.
-            done.add(item)
+            if (adds.isNotEmpty()) {
+                api.addHistory(auth, TraktPayloads.history(adds, TraktPayloads.isoTime(System.currentTimeMillis()))).orThrow()
+            }
+            if (removes.isNotEmpty()) {
+                api.removeHistory(auth, TraktPayloads.history(removes, watchedAt = null)).orThrow()
+                for (key in removes) dao.deleteWatched(key.kind, key.tmdbId, key.season, key.episode)
+            }
+            val sent = pending.filter { it.itemKey() in done }.map { it.id }
+            if (sent.isNotEmpty()) dao.deletePending(sent)
         }
-        if (adds.isNotEmpty()) {
-            api.addHistory(auth, TraktPayloads.history(adds, TraktPayloads.isoTime(System.currentTimeMillis()))).orThrow()
-        }
-        if (removes.isNotEmpty()) {
-            api.removeHistory(auth, TraktPayloads.history(removes, watchedAt = null)).orThrow()
-            for (key in removes) dao.deleteWatched(key.kind, key.tmdbId, key.season, key.episode)
-        }
-        val sent = pending.filter { it.itemKey() in done }.map { it.id }
-        if (sent.isNotEmpty()) dao.deletePending(sent)
     }
 
     private suspend fun pull(auth: String) {
@@ -498,7 +506,12 @@ class TraktRepository @Inject constructor(
     private class PanelUnreadable(detail: String) : IOException("Provider answer can not be read: $detail")
 
     /** TMDB ključ promene, ili null kad ga panel ne šalje. */
-    private suspend fun resolve(change: TraktPendingEntity): TraktKey? = resolve(change.kind, change.itemId, change.seriesId)
+    private suspend fun resolve(change: TraktPendingEntity, movieList: Boolean): TraktKey? =
+        if (movieList && change.kind == TraktKey.MOVIE) {
+            (vod.movieListTmdbId(change.itemId) ?: vod.movieTmdbId(change.itemId))?.let { TraktKey.movie(it) }
+        } else {
+            resolve(change.kind, change.itemId, change.seriesId)
+        }
 
     private suspend fun resolve(kind: String, itemId: Long, seriesId: Long): TraktKey? =
         if (kind == TraktKey.MOVIE) {
@@ -562,6 +575,12 @@ class TraktRepository @Inject constructor(
 
         /** Pozicije sa Trakt-a mlađe od ovoga se pri svakoj razmeni ponovo proveravaju (3 dana). */
         const val PLAYBACK_RECHECK_MS = 3 * 24 * 60 * 60 * 1000L
+
+        /** Koliko promena se šalje odjednom; posle svakog dela poslato se briše iz reda. */
+        const val PUSH_CHUNK = 50
+
+        /** Od ovoliko filmova u redu TMDB ID-jevi se traže u spisku svih filmova, a ne u detaljima svakog. */
+        const val MOVIE_LIST_THRESHOLD = 10
 
         val CLIENT_ID: String = BuildConfig.TRAKT_CLIENT_ID
         /** Samo starije Trakt aplikacije imaju Client Secret; inače se ne šalje. */
