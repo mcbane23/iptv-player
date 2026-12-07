@@ -1024,6 +1024,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       trake, položeno gore-dole samo preko bočne trake; bez kruga na krajevima, nova sekcija kratko uklizi
 - [ ] ~~Sport~~ (predlog 1): napravljen iz vodiča liste (#356), pa uklonjen (Bane, 1. 12. 2026: nepouzdano jer
       zavisi od vodiča; utakmica se nalazi pretragom). DB v29 kolona `epg_programs.category` ostaje prazna.
+- [x] Omiljeni kanali zajednički svim listama (Bane, 7. 12. 2026): kanal označen u jednoj listi postaje omiljen
+      i u ostalim listama koje imaju isti kanal, u istoj sekciji. Isti kanal = isti naziv bez oznake kvaliteta i
+      zemlje (`ChannelRules.variantKey`); kad obe strane imaju zemlju, mora da bude ista. Od više verzija dodaje se
+      jedna (isti naziv, pa isti kvalitet, pa prva). Nova ili osvežena lista preuzima omiljene ostalih; uklanjanje
+      važi u svim listama; spojene liste se preskaču. Bez promene šeme (`LiveFavoriteSync`)
 
 ## 7. Testiranje
 

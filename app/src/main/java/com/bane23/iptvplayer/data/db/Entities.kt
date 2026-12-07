@@ -646,3 +646,21 @@ data class DownloadEntity(
         const val ERROR_SOURCE = "source"
     }
 }
+
+/** Omiljeni kanal neke liste sa nazivom kanala i sekcijom, za omiljene zajedničke svim listama. */
+data class LiveFavoriteRow(
+    val playlistId: Long,
+    val channelKey: String,
+    val addedAt: Long,
+    val sectionId: Long?,
+    val name: String,
+    val variantKey: String?,
+)
+
+/** Kanal liste koji je možda isti kao omiljeni kanal iz druge liste. */
+data class LiveFavoriteCandidateRow(
+    val stableKey: String,
+    val name: String,
+    val variantKey: String,
+    val sortOrder: Int,
+)
