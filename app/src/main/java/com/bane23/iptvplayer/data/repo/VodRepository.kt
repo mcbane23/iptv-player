@@ -32,6 +32,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,7 +77,21 @@ data class VodItem(
     val year: Int = 0,
     /** Kategorija kojoj pripada, ako je panel šalje u spisku. */
     val categoryId: String? = null,
-)
+    /**
+     * Kad je ovo jedna kartica za više verzija istog naslova (jezik, kvalitet): ID-jevi svih verzija,
+     * uključujući [id]. Prazno za običnu stavku spiska. Vidi [mergeVersions].
+     */
+    val versions: List<Long> = emptyList(),
+) {
+    /** ID-jevi svih verzija ove kartice; za običnu stavku samo [id]. */
+    val versionIds: List<Long> get() = versions.ifEmpty { listOf(id) }
+}
+
+/**
+ * Jedna verzija naslova za izbor na ekranu detalja: [language] je oznaka jezika ([versionLanguage], null kad
+ * se ne zna), [ultraHd] da li je 4K, a [category] naziv kategorije (da se razlikuju verzije iste oznake).
+ */
+data class VodVersion(val item: VodItem, val language: String?, val ultraHd: Boolean, val category: String?)
 
 /**
  * Zapamćena pozicija gledanja filma ili epizode. [watched] je oznaka „odgledano”: postavi se sama
@@ -716,7 +732,9 @@ class VodRepository @Inject constructor(
         val hidden = observeCategoryPrefs(playlistId, kind).first().hidden
         val signature = addedSignature(hidden, locks.activeKeysNow(), limit)
         val all = allItems(kind)
-        val result = withContext(Dispatchers.Default) { recentlyAdded(all, hidden, limit) }
+        val added = withContext(Dispatchers.Default) { recentlyAdded(all, hidden, limit) }
+        // Jedna kartica po naslovu; verzija iz sakrivene kategorije se ne bira kad postoji druga.
+        val result = oneCardPerTitle(kind, added, versionIndex(kind)) { it.categoryId == null || it.categoryId !in hidden }
         if (settings.vodLocalCache.first()) {
             withContext(Dispatchers.IO) { disk.writeAdded(playlistId, kind, signature, result) }
         }
@@ -740,7 +758,129 @@ class VodRepository @Inject constructor(
      * Svi filmovi, odnosno sve serije liste, za pretragu kroz sve kategorije.
      * Učitava se jednim zahtevom (bez kategorije) i čuva u memoriji kao i spiskovi kategorija.
      */
-    suspend fun allItems(kind: VodKind): List<VodItem> = items(kind, ALL_CATEGORIES).also { rememberCount(kind) }
+    suspend fun allItems(kind: VodKind): List<VodItem> = items(kind, ALL_CATEGORIES).also {
+        rememberCount(kind)
+        _catalogs.update { loaded -> loaded + kind }
+    }
+
+    private val _catalogs = MutableStateFlow<Set<VodKind>>(emptySet())
+
+    private class CachedIndex(val catalog: List<VodItem>, val index: VersionIndex)
+
+    private val versionIndexes = ConcurrentHashMap<VodKind, CachedIndex>()
+
+    /** Verzije naslova u celom spisku liste; pravi se jednom po spisku. */
+    private suspend fun versionIndex(kind: VodKind): VersionIndex {
+        val catalog = allItems(kind)
+        versionIndexes[kind]?.takeIf { it.catalog === catalog }?.let { return it.index }
+        val index = withContext(Dispatchers.Default) { VersionIndex(catalog) }
+        versionIndexes[kind] = CachedIndex(catalog, index)
+        return index
+    }
+
+    /** Kao [versionIndex], ali samo kad je ceo spisak već u memoriji (inače null, bez čekanja na server). */
+    private suspend fun loadedVersionIndex(kind: VodKind): VersionIndex? =
+        if (catalogInMemory(kind)) versionIndex(kind) else null
+
+    /** Jezik i kvalitet iz Podešavanja i poslednje izabrane verzije, za listu [playlistId]. */
+    private fun versionPrefs(playlistId: Long, kind: VodKind): Flow<VersionPrefs> =
+        combine(settings.vodVersionLanguage, settings.vodVersion4k, settings.vodVersionPicks) { language, prefer4k, picks ->
+            val prefix = "$playlistId|$kind|"
+            val chosen = HashMap<String, Long>()
+            for (line in picks) {
+                if (!line.startsWith(prefix)) continue
+                val key = line.substring(prefix.length).substringBeforeLast('=')
+                val id = line.substringAfterLast('=').toLongOrNull() ?: continue
+                chosen.putIfAbsent(key, id)
+            }
+            VersionPrefs(language, prefer4k, chosen)
+        }.distinctUntilChanged()
+
+    /**
+     * Jedna kartica po naslovu ([oneCardPerTitle]): verzija koja se otvara bira se po [chooseVersion].
+     * Bez [index] spajaju se samo verzije koje su i same u [items]. Greška ostavlja spisak kakav jeste.
+     */
+    private suspend fun oneCardPerTitle(
+        kind: VodKind,
+        items: List<VodItem>,
+        index: VersionIndex?,
+        prefs: VersionPrefs? = null,
+        allowed: (VodItem) -> Boolean = { true },
+    ): List<VodItem> {
+        if (items.size < 2 && index == null) return items
+        return try {
+            val playlistId = settings.activePlaylistId.first() ?: return items
+            val chosenPrefs = prefs ?: versionPrefs(playlistId, kind).first()
+            val playedHere = withContext(Dispatchers.IO) {
+                if (kind == VodKind.MOVIES) progressDao.moviesPlayedHere(playlistId) else progressDao.seriesPlayedHere(playlistId)
+            }.toSet()
+            val categories = categoryNames(kind)
+            withContext(Dispatchers.Default) {
+                mergeVersions(items, index) { key, versions ->
+                    chooseVersion(key, versions.filter(allowed).ifEmpty { versions }, chosenPrefs, playedHere, categories)
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            items
+        }
+    }
+
+    /** Pretraga: jedna kartica po naslovu, vidi [oneCardPerTitle]. */
+    suspend fun oneCardPerTitle(kind: VodKind, items: List<VodItem>): List<VodItem> =
+        oneCardPerTitle(kind, items, try {
+            versionIndex(kind)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        })
+
+    /**
+     * Sve verzije filma, odnosno serije [item] (jezik, kvalitet) iz spiska liste, sa oznakom svake; samo
+     * [item] kad drugih nema ili spisak ne može da se učita.
+     */
+    suspend fun versionsOf(kind: VodKind, item: VodItem): List<VodVersion> {
+        val versions = try {
+            versionIndex(kind).versions(item)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            listOf(item)
+        }
+        if (versions.size < 2) return versions.map { VodVersion(it, null, false, null) }
+        val categories = categoryNames(kind)
+        return versions.map { version ->
+            val category = version.categoryId?.let(categories::get)
+            VodVersion(version, versionLanguage(version.name, category), isUltraHd(version.name, category), category)
+        }
+    }
+
+    /**
+     * Pušten film, odnosno serija [itemId]: kad naslov ima više verzija, ova se otvara i sledeći put. Radi samo
+     * kad je ceo spisak liste već u memoriji, da puštanje ne čeka server.
+     */
+    suspend fun rememberPlayedVersion(kind: VodKind, itemId: Long) {
+        try {
+            val index = loadedVersionIndex(kind) ?: return
+            val versions = withContext(Dispatchers.Default) {
+                index.versions(VodItem(id = itemId, name = "", poster = null, rating = null, extension = null))
+            }
+            if (versions.any { it.id == itemId }) rememberVersion(kind, versions, itemId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Pamćenje verzije je samo pogodnost.
+        }
+    }
+
+    /** Pamti [itemId] kao izabranu verziju naslova čije su verzije [versions] (otvara se sledeći put). */
+    suspend fun rememberVersion(kind: VodKind, versions: List<VodItem>, itemId: Long) {
+        if (versions.size < 2) return
+        val playlistId = settings.activePlaylistId.first() ?: return
+        settings.setVodVersionPick("$playlistId|$kind|${titleKey(versions)}", itemId)
+    }
 
     /** Upisuje broj filmova, odnosno serija, aktivne liste, za karticu liste; greška ne smeta spisku. */
     private suspend fun rememberCount(kind: VodKind) {
@@ -1059,6 +1199,10 @@ class VodRepository @Inject constructor(
                     )
                 }
             }
+            // Jedna kartica po naslovu; kad je ceo spisak liste u memoriji, sa svim verzijama iz njega.
+            .let { favorites -> combine(favorites, _catalogs, versionPrefs(playlistId, kind)) { list, _, prefs -> list to prefs } }
+            .map { (list, prefs) -> oneCardPerTitle(kind, list, loadedVersionIndex(kind), prefs) }
+            .distinctUntilChanged()
 
     fun observeIsFavorite(playlistId: Long, kind: VodKind, itemId: Long): Flow<Boolean> =
         favoriteDao.observeIsFavorite(playlistId, kind.favoriteKind, itemId)
@@ -1144,12 +1288,15 @@ class VodRepository @Inject constructor(
                 tmdbId = item.tmdbId ?: saved?.tmdbId,
                 year = item.year.takeIf { it > 0 } ?: saved?.year ?: 0,
             )
+            // Kartica može da stoji za više verzija istog naslova: uklanjaju se sve (Bane, 7. 12. 2026).
+            val versionIds = item.versionIds.toSet()
             db.withTransaction {
-                favoriteDao.delete(playlistId, kind.favoriteKind, item.id)
-                for (other in favoriteDao.getKind(kind.favoriteKind)) {
-                    if (other.playlistId != playlistId && other.sameAs(removed)) {
-                        favoriteDao.delete(other.playlistId, other.kind, other.itemId)
-                    }
+                val all = favoriteDao.getKind(kind.favoriteKind)
+                val removedRows = all.filter { it.playlistId == playlistId && it.itemId in versionIds } + removed
+                for (other in all) {
+                    val drop = (other.playlistId == playlistId && other.itemId in versionIds) ||
+                        (other.playlistId != playlistId && removedRows.any { other.sameAs(it) })
+                    if (drop) favoriteDao.delete(other.playlistId, other.kind, other.itemId)
                 }
             }
         } else {

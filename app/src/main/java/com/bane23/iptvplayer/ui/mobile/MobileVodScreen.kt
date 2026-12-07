@@ -287,6 +287,7 @@ fun MobileVodScreen(
                                 PosterTile(
                                     name = item.name,
                                     poster = item.poster,
+                                    versions = item.versions.size,
                                     onClick = { onOpen(item) },
                                     favorite = true,
                                     watched = watched.of(item),
@@ -318,6 +319,7 @@ fun MobileVodScreen(
                                 PosterTile(
                                     name = item.name,
                                     poster = item.poster,
+                                    versions = item.versions.size,
                                     onClick = { onOpen(item) },
                                     favorite = item.id in favoriteIds,
                                     watched = watched.of(item),
@@ -463,6 +465,8 @@ fun PosterTile(
     compact: Boolean = false,
     // „Pusti na TV-u” kao prva stavka menija (samo filmovi; serija nema jednu stvar za puštanje).
     onPlayOnTv: (() -> Unit)? = null,
+    // Broj verzija naslova (jezik, kvalitet) kad je kartica za više njih.
+    versions: Int = 0,
 ) {
     var lockMenuOpen by remember { mutableStateOf(false) }
     val favoriteInMenu = compact && favorite != null
@@ -507,7 +511,7 @@ fun PosterTile(
             }
         }
         Box {
-            Poster(url = poster, name = name, progress = progress, watched = watched, modifier = Modifier.fillMaxWidth())
+            Poster(url = poster, name = name, progress = progress, watched = watched, versions = versions, modifier = Modifier.fillMaxWidth())
             if (favorite != null && (favorite || !compact)) {
                 Box(
                     modifier = Modifier

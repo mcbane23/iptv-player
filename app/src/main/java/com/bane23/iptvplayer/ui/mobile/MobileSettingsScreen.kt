@@ -78,6 +78,7 @@ import com.bane23.iptvplayer.ui.common.handOverCrashReport
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.player.SubtitlePreview
 import com.bane23.iptvplayer.ui.common.playerSettingChoices
+import com.bane23.iptvplayer.ui.common.vodVersionChoices
 import com.bane23.iptvplayer.ui.common.ScreenPosition
 import com.bane23.iptvplayer.ui.common.screenPositionChoice
 import com.bane23.iptvplayer.ui.common.themeChoice
@@ -131,8 +132,11 @@ fun MobileSettingsScreen(
     val classicLook by viewModel.classicLook.collectAsStateWithLifecycle()
     val uiScale = UiScale.fromName(viewModel.uiScale.collectAsStateWithLifecycle().value, isTv = false)
     val screenPosition by viewModel.screenPosition.collectAsStateWithLifecycle()
+    val vodVersionLanguage by viewModel.vodVersionLanguage.collectAsStateWithLifecycle()
+    val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
-        screenPositionChoice(ScreenPosition.fromName(screenPosition), viewModel::setScreenPosition)
+        screenPositionChoice(ScreenPosition.fromName(screenPosition), viewModel::setScreenPosition) +
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel)
     // Podešavanje čiji se spisak vrednosti trenutno bira, ili null.
     var openChoice by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
@@ -264,6 +268,7 @@ fun MobileSettingsScreen(
                                     checked = vodLocalCache,
                                     onChange = viewModel::setVodLocalCache,
                                 )
+                                choiceRows()
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_rule_hide_sd),
                                     summary = stringResource(R.string.settings_rule_hide_sd_summary),
@@ -509,7 +514,8 @@ fun MobileSettingsScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
-                    if (choices.any { it.group == current }) {
+                    // Napomena važi za podešavanja plejera; jezik i kvalitet verzije (Sadržaj) važe odmah.
+                    if (current != SettingsGroup.CONTENT && choices.any { it.group == current }) {
                         Text(
                             text = stringResource(R.string.settings_player_note),
                             style = MaterialTheme.typography.bodySmall,

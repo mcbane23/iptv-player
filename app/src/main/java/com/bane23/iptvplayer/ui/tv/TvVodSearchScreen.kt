@@ -99,6 +99,7 @@ fun TvVodSearchScreen(
                     PosterCard(
                         name = item.name,
                         poster = item.poster,
+                        versions = item.versions.size,
                         onClick = {
                             back.opened()
                             onOpen(item)

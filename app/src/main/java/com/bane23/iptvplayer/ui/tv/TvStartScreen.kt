@@ -353,6 +353,7 @@ fun TvStartScreen(
                             PosterCard(
                                 name = item.name,
                                 poster = item.poster,
+                                versions = item.versions.size,
                                 onClick = {
                                     returning = true
                                     onOpenVod(item, false)
@@ -378,6 +379,7 @@ fun TvStartScreen(
                             PosterCard(
                                 name = item.name,
                                 poster = item.poster,
+                                versions = item.versions.size,
                                 onClick = {
                                     returning = true
                                     onOpenVod(item, true)

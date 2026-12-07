@@ -64,6 +64,9 @@ import com.bane23.iptvplayer.ui.common.vod.SeriesViewModel
 import com.bane23.iptvplayer.ui.common.vod.isSeasonWatched
 import com.bane23.iptvplayer.ui.common.vod.label
 import com.bane23.iptvplayer.ui.common.vod.GenreChips
+import com.bane23.iptvplayer.ui.common.vod.versionLabels
+import com.bane23.iptvplayer.data.repo.VodItem
+import com.bane23.iptvplayer.data.repo.VodVersion
 import com.bane23.iptvplayer.ui.common.vod.genresOf
 import com.bane23.iptvplayer.ui.common.vod.metaLine
 import com.bane23.iptvplayer.ui.common.vod.rememberOpenTrailer
@@ -79,9 +82,16 @@ fun TvMovieScreen(
     poster: String?,
     extension: String?,
     onPlay: (extension: String, startOver: Boolean) -> Unit,
+    // Izabrana je druga verzija (jezik, kvalitet): otvaraju se njeni detalji umesto ovih.
+    onVersion: (VodItem) -> Unit = {},
+    // Ekran je otvoren izborom verzije: fokus ide na dugme „Verzija”, da se lako izabere druga.
+    fromVersion: Boolean = false,
     viewModel: MovieViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(movieId) { viewModel.open(movieId, name, poster, extension) }
+    val versionFocus = remember { FocusRequester() }
+    var versionFocusPending by rememberSaveable { mutableStateOf(fromVersion) }
+    var versionsOpen by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val details = state.details
     val playExtension = state.extension ?: XtreamVodParser.DEFAULT_EXTENSION
@@ -143,6 +153,13 @@ fun TvMovieScreen(
                         ButtonIcon(if (state.favorite) AppIcons.Star else AppIcons.StarOutline)
                         Text(stringResource(if (state.favorite) R.string.favorite_remove else R.string.favorite_add))
                     }
+                    if (state.versions.size > 1) {
+                        val current = state.versions.indexOfFirst { it.item.id == movieId }
+                        val label = versionLabels(state.versions, long = false).getOrNull(current)
+                        TvOutlinedButton(onClick = { versionsOpen = true }, modifier = Modifier.focusRequester(versionFocus)) {
+                            Text(listOfNotNull(stringResource(R.string.vod_version), label).joinToString(": "))
+                        }
+                    }
                     val watched = state.progress?.watched == true
                     TvOutlinedButton(onClick = viewModel::toggleWatched) {
                         ButtonIcon(AppIcons.Check)
@@ -189,10 +206,32 @@ fun TvMovieScreen(
     }
     // Dugme „Pusti” se menja kad stigne zapamćena pozicija, pa se fokus postavlja ponovo. Ako je korisnik
     // u međuvremenu prešao na drugo dugme (ono ostaje isto), fokus se ne dira.
-    LaunchedEffect(state.progress?.resumable) {
+    LaunchedEffect(state.progress?.resumable, state.versions.size) {
         withFrameNanos { }
+        if (versionFocusPending && state.versions.size > 1 && versionFocus.tryRequestFocus()) {
+            versionFocusPending = false
+            return@LaunchedEffect
+        }
         if (!buttonsFocused[0]) firstFocus.tryRequestFocus()
     }
+    if (versionsOpen) {
+        TvVersionDialog(state.versions, movieId, onClose = { versionsOpen = false }) { version ->
+            viewModel.rememberVersion(version)
+            onVersion(version.item)
+        }
+    }
+}
+
+/** Spisak verzija naslova (jezik, kvalitet) u bočnom prozoru; ✓ je trenutna ([currentId]). */
+@Composable
+private fun TvVersionDialog(versions: List<VodVersion>, currentId: Long, onClose: () -> Unit, onSelect: (VodVersion) -> Unit) {
+    val labels = versionLabels(versions, long = true)
+    TvActionDialog(
+        title = stringResource(R.string.vod_version),
+        options = labels.mapIndexed { index, label -> if (versions[index].item.id == currentId) "✓ $label" else label },
+        onSelect = { index -> versions.getOrNull(index)?.takeIf { it.item.id != currentId }?.let(onSelect) },
+        onClose = onClose,
+    )
 }
 
 /** Detalji serije na TV-u: levo opis, u sredini sezone, desno epizode izabrane sezone. */
@@ -202,9 +241,16 @@ fun TvSeriesScreen(
     name: String,
     poster: String?,
     onPlay: (episodeId: Long, startOver: Boolean) -> Unit,
+    // Izabrana je druga verzija (jezik, kvalitet): otvaraju se njeni detalji umesto ovih.
+    onVersion: (VodItem) -> Unit = {},
+    // Ekran je otvoren izborom verzije: fokus ide na red „Verzija”, da se lako izabere druga.
+    fromVersion: Boolean = false,
     viewModel: SeriesViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(seriesId) { viewModel.open(seriesId, name, poster) }
+    val versionFocus = remember { FocusRequester() }
+    var versionFocusPending by rememberSaveable { mutableStateOf(fromVersion) }
+    var versionsOpen by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val details = state.details
     val firstFocus = remember { FocusRequester() }
@@ -304,6 +350,19 @@ fun TvSeriesScreen(
                                     onClick = { onPlay(resume.id, !resumable) },
                                     modifier = Modifier
                                         .focusRequester(firstFocus)
+                                        .padding(bottom = 8.dp),
+                                )
+                            }
+                        }
+                        if (state.versions.size > 1) {
+                            item(key = "version") {
+                                val current = state.versions.indexOfFirst { it.item.id == seriesId }
+                                TvTextRow(
+                                    text = stringResource(R.string.vod_version),
+                                    trailing = versionLabels(state.versions, long = false).getOrNull(current),
+                                    onClick = { versionsOpen = true },
+                                    modifier = Modifier
+                                        .focusRequester(versionFocus)
                                         .padding(bottom = 8.dp),
                                 )
                             }
@@ -423,7 +482,23 @@ fun TvSeriesScreen(
             }
         }
         playedEpisodeId = null
+        if (versionFocusPending && state.versions.size > 1 && versionFocus.tryRequestFocus()) {
+            versionFocusPending = false
+            return@LaunchedEffect
+        }
         firstFocus.tryRequestFocus()
+    }
+    // Verzije stižu posle detalja kad spisak liste još nije bio u memoriji.
+    LaunchedEffect(state.versions.size) {
+        if (!versionFocusPending || state.versions.size < 2 || state.loading) return@LaunchedEffect
+        withFrameNanos { }
+        if (versionFocus.tryRequestFocus()) versionFocusPending = false
+    }
+    if (versionsOpen) {
+        TvVersionDialog(state.versions, seriesId, onClose = { versionsOpen = false }) { version ->
+            viewModel.rememberVersion(version)
+            onVersion(version.item)
+        }
     }
 }
 

@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.bane23.iptvplayer.R
+import com.bane23.iptvplayer.data.repo.VERSION_LANGUAGES
 import com.bane23.iptvplayer.player.BufferSize
 import com.bane23.iptvplayer.player.DecoderMode
 import com.bane23.iptvplayer.player.LoudnessLevel
@@ -286,3 +287,46 @@ fun screenPositionChoice(current: ScreenPosition, onSelect: (ScreenPosition) -> 
     group = SettingsGroup.LOOK,
     onSelect = { onSelect(ScreenPosition.entries[it]) },
 )
+
+/** ISO 639-1 jezik za naziv oznake verzije; Ex-YU nema jedan jezik i ima svoj naziv. */
+private val VERSION_LANGUAGE_ISO = mapOf(
+    "EN" to "en", "DE" to "de", "FR" to "fr", "IT" to "it", "ES" to "es", "PT" to "pt", "NL" to "nl", "PL" to "pl",
+    "SE" to "sv", "NO" to "no", "DK" to "da", "FI" to "fi", "TR" to "tr", "RU" to "ru", "GR" to "el", "HU" to "hu",
+    "RO" to "ro", "BG" to "bg", "AL" to "sq", "AR" to "ar",
+)
+
+/** Naziv jezika verzije filma ili serije (oznaka iz [VERSION_LANGUAGES]); nepoznata oznaka ostaje kakva jeste. */
+@Composable
+fun versionLanguageName(code: String): String = when (code) {
+    "EXYU" -> stringResource(R.string.vod_version_language_exyu)
+    else -> VERSION_LANGUAGE_ISO[code]?.let(::languageName) ?: code
+}
+
+/**
+ * Jezik i kvalitet verzije koja se otvara kad film ili serija postoji u više verzija (grupa Sadržaj),
+ * isto na telefonu i TV-u.
+ */
+@Composable
+fun vodVersionChoices(language: String, prefer4k: Boolean, viewModel: SettingsViewModel): List<SettingChoice> {
+    val codes = VERSION_LANGUAGES.map { it.first }
+    return listOf(
+        SettingChoice(
+            title = stringResource(R.string.settings_vod_version_language),
+            summary = stringResource(R.string.settings_vod_version_language_summary),
+            options = codes.map { versionLanguageName(it) },
+            selected = codes.indexOf(language).coerceAtLeast(0),
+            group = SettingsGroup.CONTENT,
+            list = true,
+            onSelect = { viewModel.setVodVersionLanguage(codes[it]) },
+        ),
+        SettingChoice(
+            title = stringResource(R.string.settings_vod_version_4k),
+            summary = stringResource(R.string.settings_vod_version_4k_summary),
+            options = listOf(stringResource(R.string.setting_on), stringResource(R.string.setting_off)),
+            selected = if (prefer4k) 0 else 1,
+            group = SettingsGroup.CONTENT,
+            toggle = true,
+            onSelect = { viewModel.setVodVersion4k(it == 0) },
+        ),
+    )
+}

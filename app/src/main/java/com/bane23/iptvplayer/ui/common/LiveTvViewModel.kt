@@ -645,6 +645,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    val vodVersionLanguage: StateFlow<String> = settings.vodVersionLanguage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bane23.iptvplayer.data.repo.ENGLISH)
+
+    fun setVodVersionLanguage(code: String) {
+        viewModelScope.launch { settings.setVodVersionLanguage(code) }
+    }
+
+    val vodVersion4k: StateFlow<Boolean> = settings.vodVersion4k
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setVodVersion4k(enabled: Boolean) {
+        viewModelScope.launch { settings.setVodVersion4k(enabled) }
+    }
+
     val tvVodPreview: StateFlow<Boolean> = settings.tvVodPreview
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 

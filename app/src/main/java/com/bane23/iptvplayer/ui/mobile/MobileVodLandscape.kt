@@ -236,6 +236,7 @@ fun MobileVodLandscape(
                             PosterTile(
                                 name = item.name,
                                 poster = item.poster,
+                                versions = item.versions.size,
                                 onClick = { onOpen(item) },
                                 favorite = true,
                                 watched = watched.of(item),
@@ -272,6 +273,7 @@ fun MobileVodLandscape(
                             PosterTile(
                                 name = item.name,
                                 poster = item.poster,
+                                versions = item.versions.size,
                                 onClick = { onOpen(item) },
                                 favorite = item.id in favoriteIds,
                                 watched = watched.of(item),

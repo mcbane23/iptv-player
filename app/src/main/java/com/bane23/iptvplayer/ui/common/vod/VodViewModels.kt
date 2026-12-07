@@ -9,6 +9,7 @@ import com.bane23.iptvplayer.data.repo.VodKind
 import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.data.repo.VodFilter
 import com.bane23.iptvplayer.data.repo.VodSort
+import com.bane23.iptvplayer.data.repo.VodVersion
 import com.bane23.iptvplayer.data.repo.filterVodItems
 import com.bane23.iptvplayer.data.repo.sortVodItems
 import com.bane23.iptvplayer.data.repo.WatchProgress
@@ -101,7 +102,7 @@ class VodBrowseViewModel @Inject constructor(
 
     /** Dodaje film ili seriju u omiljene, odnosno uklanja (zvezdica na posteru). */
     fun toggleFavorite(item: VodItem) {
-        val isFavorite = favorites.value.any { it.id == item.id }
+        val isFavorite = favorites.value.any { favorite -> favorite.versionIds.any { it in item.versionIds } }
         viewModelScope.launch { repository.toggleFavorite(kind, item, isFavorite) }
     }
 
@@ -353,6 +354,8 @@ data class MovieUiState(
     val details: MovieDetails? = null,
     val progress: WatchProgress? = null,
     val favorite: Boolean = false,
+    /** Sve verzije filma (jezik, kvalitet), za izbor na ekranu; prazno ili jedna kad izbora nema. */
+    val versions: List<VodVersion> = emptyList(),
 )
 
 /** Detalji jednog filma. Ako detalji ne mogu da se učitaju, film i dalje može da se pusti. */
@@ -406,16 +409,35 @@ class MovieViewModel @Inject constructor(
             }.collect { progress -> _state.update { it.copy(progress = progress) } }
         }
         viewModelScope.launch {
+            // Omiljena je i kad je u omiljenima druga verzija istog filma.
             repository.activePlaylistId.filterNotNull()
-                .flatMapLatest { repository.observeIsFavorite(it, VodKind.MOVIES, movieId) }
-                .collect { favorite -> _state.update { it.copy(favorite = favorite) } }
+                .flatMapLatest { repository.observeFavorites(it, VodKind.MOVIES) }
+                .map { list -> list.firstOrNull { movieId in it.versionIds } }
+                .collect { card ->
+                    favoriteCard = card
+                    _state.update { it.copy(favorite = card != null) }
+                }
+        }
+        viewModelScope.launch {
+            val versions = repository.versionsOf(VodKind.MOVIES, VodItem(movieId, name, poster, rating = null, extension = extension))
+            _state.update { it.copy(versions = versions) }
         }
     }
 
+    /** Kartica iz omiljenih kojoj ovaj film pripada (možda kroz drugu verziju). */
+    private var favoriteCard: VodItem? = null
+
     fun toggleFavorite() {
         val current = _state.value
-        val item = VodItem(current.movieId, current.name, current.poster, rating = null, extension = current.extension)
+        val ids = (favoriteCard?.versionIds.orEmpty() + current.versions.map { it.item.id } + current.movieId).distinct()
+        val item = VodItem(current.movieId, current.name, current.poster, rating = null, extension = current.extension, versions = ids)
         viewModelScope.launch { repository.toggleFavorite(VodKind.MOVIES, item, current.favorite) }
+    }
+
+    /** Korisnik je izabrao verziju: pamti se za ovaj film (ekran zatim otvara njene detalje). */
+    fun rememberVersion(version: VodVersion) {
+        val versions = _state.value.versions.map { it.item }
+        viewModelScope.launch { repository.rememberVersion(VodKind.MOVIES, versions, version.item.id) }
     }
 
     /** Označava film kao odgledan, odnosno poništava oznaku. */
@@ -442,6 +464,8 @@ data class SeriesUiState(
     /** Epizoda od koje se nastavlja gledanje, vidi [resumeEpisode]. */
     val resumeEpisode: Episode? = null,
     val favorite: Boolean = false,
+    /** Sve verzije serije (jezik, kvalitet), za izbor na ekranu; prazno ili jedna kad izbora nema. */
+    val versions: List<VodVersion> = emptyList(),
 ) {
     val episodes: List<Episode>
         get() = details?.seasons?.firstOrNull { it.number == selectedSeason }?.episodes.orEmpty()
@@ -471,11 +495,19 @@ class SeriesViewModel @Inject constructor(
         if (tmdb == null) flowOf(emptyMap<Pair<Int, Int>, Long>()) else trakt.watchedEpisodes(tmdb)
     }
 
+    /** Kartica iz omiljenih kojoj serija pripada (možda kroz drugu verziju iste serije); null kad nije omiljena. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val favorite = combine(repository.activePlaylistId, seriesId) { playlistId, id -> playlistId to id }
+    private val favoriteCard = combine(repository.activePlaylistId, seriesId) { playlistId, id -> playlistId to id }
         .flatMapLatest { (playlistId, id) ->
-            if (playlistId == null || id == null) flowOf(false) else repository.observeIsFavorite(playlistId, VodKind.SERIES, id)
+            if (playlistId == null || id == null) {
+                flowOf(null)
+            } else {
+                repository.observeFavorites(playlistId, VodKind.SERIES).map { list -> list.firstOrNull { id in it.versionIds } }
+            }
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val favorite = favoriteCard.map { it != null }
 
     val state: StateFlow<SeriesUiState> = combine(base, progress, favorite, traktEpisodes) { current, watched, isFavorite, onTrakt ->
         val details = current.details
@@ -506,6 +538,16 @@ class SeriesViewModel @Inject constructor(
         seriesId.value = id
         base.update { it.copy(seriesId = id, name = name, poster = poster) }
         load()
+        viewModelScope.launch {
+            val versions = repository.versionsOf(VodKind.SERIES, VodItem(id, name, poster, rating = null, extension = null))
+            base.update { it.copy(versions = versions) }
+        }
+    }
+
+    /** Korisnik je izabrao verziju: pamti se za ovu seriju (ekran zatim otvara njene detalje). */
+    fun rememberVersion(version: VodVersion) {
+        val versions = state.value.versions.map { it.item }
+        viewModelScope.launch { repository.rememberVersion(VodKind.SERIES, versions, version.item.id) }
     }
 
     fun load() {
@@ -530,7 +572,8 @@ class SeriesViewModel @Inject constructor(
 
     fun toggleFavorite() {
         val current = state.value
-        val item = VodItem(current.seriesId, current.name, current.poster, rating = null, extension = null)
+        val ids = (favoriteCard.value?.versionIds.orEmpty() + current.versions.map { it.item.id } + current.seriesId).distinct()
+        val item = VodItem(current.seriesId, current.name, current.poster, rating = null, extension = null, versions = ids)
         viewModelScope.launch { repository.toggleFavorite(VodKind.SERIES, item, current.favorite) }
     }
 
@@ -648,7 +691,7 @@ class VodSearchViewModel @Inject constructor(
         .flatMapLatest { (playlistId, kind) ->
             if (playlistId == null || kind == null) flowOf(emptyList()) else repository.observeFavorites(playlistId, kind)
         }
-        .map { list -> list.mapTo(HashSet()) { it.id } }
+        .map { list -> list.flatMapTo(HashSet()) { it.versionIds } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     fun open(series: Boolean) {
@@ -661,7 +704,7 @@ class VodSearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, WatchedMarks())
 
     fun toggleFavorite(item: VodItem) {
-        val isFavorite = item.id in favoriteIds.value
+        val isFavorite = item.versionIds.any { it in favoriteIds.value }
         viewModelScope.launch { repository.toggleFavorite(kind, item, isFavorite) }
     }
 
@@ -689,16 +732,18 @@ class VodSearchViewModel @Inject constructor(
             // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
             val favorites = try {
                 repository.activePlaylistId.first()
-                    ?.let { id -> repository.observeFavorites(id, kind).first().mapTo(HashSet()) { it.id } }
+                    ?.let { id -> repository.observeFavorites(id, kind).first().flatMapTo(HashSet()) { it.versionIds } }
                     .orEmpty()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 emptySet()
             }
-            val results = withContext(Dispatchers.Default) {
+            val hits = withContext(Dispatchers.Default) {
                 com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS) { it.id in favorites }
             }
+            // Jedna kartica po naslovu; verzija se bira na ekranu detalja.
+            val results = repository.oneCardPerTitle(kind, hits)
             _state.update { it.copy(loading = false, results = results) }
         }
     }

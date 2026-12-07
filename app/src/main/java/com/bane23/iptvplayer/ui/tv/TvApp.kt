@@ -283,6 +283,10 @@ fun TvApp(
                         onPlay = { extension, startOver ->
                             backStack.push(PlayMovie(key.movieId, key.name, extension, startOver, key.poster))
                         },
+                        onVersion = { item ->
+                            backStack[backStack.lastIndex] = MovieDetails(item.id, item.name, item.poster, item.extension, fromVersion = true)
+                        },
+                        fromVersion = key.fromVersion,
                     )
                 }
             }
@@ -295,6 +299,10 @@ fun TvApp(
                         onPlay = { episodeId, startOver ->
                             backStack.push(PlayEpisode(key.seriesId, episodeId, startOver))
                         },
+                        onVersion = { item ->
+                            backStack[backStack.lastIndex] = SeriesDetails(item.id, item.name, item.poster, fromVersion = true)
+                        },
+                        fromVersion = key.fromVersion,
                     )
                 }
             }

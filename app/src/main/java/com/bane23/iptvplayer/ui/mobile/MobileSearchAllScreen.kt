@@ -225,6 +225,7 @@ private fun PosterRow(list: List<VodItem>, onOpen: (VodItem) -> Unit) {
             PosterTile(
                 name = item.name,
                 poster = item.poster,
+                versions = item.versions.size,
                 onClick = { onOpen(item) },
                 modifier = Modifier.width(104.dp),
             )

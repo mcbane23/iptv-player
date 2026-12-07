@@ -146,6 +146,36 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[VOD_LOCAL_CACHE] = enabled }
     }
 
+    /** Jezik verzije filma ili serije koji se otvara kad naslov postoji na više jezika (oznaka, npr. „EN”). */
+    val vodVersionLanguage: Flow<String> =
+        dataStore.data.map { it[VOD_VERSION_LANGUAGE] ?: "EN" }.distinctUntilChanged()
+
+    suspend fun setVodVersionLanguage(code: String) {
+        dataStore.edit { it[VOD_VERSION_LANGUAGE] = code }
+    }
+
+    /** Da li se otvara 4K verzija kad postoje i 4K i HD. Isključeno dok korisnik ne uključi. */
+    val vodVersion4k: Flow<Boolean> = dataStore.data.map { it[VOD_VERSION_4K] ?: false }.distinctUntilChanged()
+
+    suspend fun setVodVersion4k(enabled: Boolean) {
+        dataStore.edit { it[VOD_VERSION_4K] = enabled }
+    }
+
+    /**
+     * Poslednja izabrana verzija po naslovu, kao redovi „lista|vrsta|ključ naslova=ID”, poslednje izabrano
+     * prvo. Pamti se najviše [MAX_VERSION_PICKS] naslova.
+     */
+    val vodVersionPicks: Flow<List<String>> = dataStore.data
+        .map { it[VOD_VERSION_PICKS]?.split('\n')?.filter(String::isNotEmpty).orEmpty() }
+        .distinctUntilChanged()
+
+    suspend fun setVodVersionPick(scope: String, itemId: Long) {
+        dataStore.edit { prefs ->
+            val others = prefs[VOD_VERSION_PICKS]?.split('\n').orEmpty().filter { it.isNotEmpty() && it.substringBeforeLast('=') != scope }
+            prefs[VOD_VERSION_PICKS] = (listOf("$scope=$itemId") + others).take(MAX_VERSION_PICKS).joinToString("\n")
+        }
+    }
+
     /** TV: osvežavanje ekrana se usklađuje sa brojem sličica snimka dok je plejer otvoren. */
     val matchFrameRate: Flow<Boolean> = dataStore.data.map { it[MATCH_FRAME_RATE] ?: false }.distinctUntilChanged()
 
@@ -766,6 +796,10 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val WEATHER_CITY = stringPreferencesKey("weather_city")
         val ACTIVE_PLAYLIST_ID = longPreferencesKey("active_playlist_id")
         val VOD_SORT_MOVIES = stringPreferencesKey("vod_sort_movies")
+        val VOD_VERSION_LANGUAGE = stringPreferencesKey("vod_version_language")
+        val VOD_VERSION_4K = booleanPreferencesKey("vod_version_4k")
+        val VOD_VERSION_PICKS = stringPreferencesKey("vod_version_picks")
+        const val MAX_VERSION_PICKS = 300
         val VOD_SORT_SERIES = stringPreferencesKey("vod_sort_series")
 
         val BOOLEAN_KEYS: List<Preferences.Key<*>> = listOf(
@@ -773,7 +807,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
             PLAYER_BRIGHTNESS_SWIPE, PLAYER_VOLUME_SWIPE, BACKGROUND_PLAY, AUTOSTART, REOPEN_AFTER_UPDATE,
             AUTO_REFRESH_PLAYLISTS, VOD_LOCAL_CACHE, MATCH_FRAME_RATE, WATCH_NEXT, BLACK_THEME, TV_RAIL_ICONS_ONLY,
             PAUSE_INFO, DOWNLOAD_ON_MOBILE, TV_FAVORITE_HINT_SHOWN, ROTATE_HINT_SHOWN, AUTO_NEXT_EPISODE,
-            RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER,
+            RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER, VOD_VERSION_4K,
         )
         val INT_KEYS: List<Preferences.Key<*>> = listOf(PLAYER_SEEK_STEP, SCREENSAVER_MINUTES, SCREEN_DIM)
         val SET_KEYS: List<Preferences.Key<*>> = listOf(CAST_PEERS)
@@ -784,7 +818,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
          */
         val GENERAL_KEYS: List<Preferences.Key<*>> = BOOLEAN_KEYS + INT_KEYS + listOf(
             PLAYER_BUFFER, SUBTITLE_SIZE, SUBTITLE_POSITION, PLAYER_LOUDNESS, PLAYER_AUDIO_LANGUAGE, PLAYER_SUBTITLE_LANGUAGE, APP_THEME,
-            RECENT_SEARCHES, ACCENT_COLOR, VOD_SORT_MOVIES, VOD_SORT_SERIES, WEATHER_CITY,
+            RECENT_SEARCHES, ACCENT_COLOR, VOD_SORT_MOVIES, VOD_SORT_SERIES, WEATHER_CITY, VOD_VERSION_LANGUAGE,
         )
 
         /** Podešavanja koja imaju smisla samo na istoj vrsti uređaja (telefon ili TV). */

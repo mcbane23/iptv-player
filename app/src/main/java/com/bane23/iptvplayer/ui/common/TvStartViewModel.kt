@@ -235,7 +235,8 @@ class TvStartViewModel @Inject constructor(
 
     /** Dodaje film ili seriju u omiljene, odnosno uklanja (dugi OK na posteru). */
     fun toggleFavorite(item: VodItem, series: Boolean) {
-        val favorite = item.id in (if (series) favoriteSeries else favoriteMovies).value
+        val ids = (if (series) favoriteSeries else favoriteMovies).value
+        val favorite = item.versionIds.any { it in ids }
         viewModelScope.launch { vod.toggleFavorite(if (series) VodKind.SERIES else VodKind.MOVIES, item, favorite) }
     }
 

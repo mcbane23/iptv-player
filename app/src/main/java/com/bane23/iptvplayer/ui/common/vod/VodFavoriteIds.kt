@@ -18,6 +18,6 @@ fun vodFavoriteIds(vod: VodRepository, kind: VodKind): Flow<Set<Long>> =
         if (playlistId == null) {
             flowOf(emptySet())
         } else {
-            vod.observeFavorites(playlistId, kind).map { list -> list.mapTo(HashSet()) { it.id } }
+            vod.observeFavorites(playlistId, kind).map { list -> list.flatMapTo(HashSet()) { it.versionIds } }
         }
     }

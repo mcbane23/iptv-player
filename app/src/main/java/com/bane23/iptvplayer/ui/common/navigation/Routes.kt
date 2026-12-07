@@ -39,13 +39,22 @@ data class EditPlaylist(val playlistId: Long? = null) : NavKey
 @Serializable
 data class Guide(val playlistId: Long, val categoryId: Long?) : NavKey
 
-/** Detalji filma. Naziv, poster i nastavak fajla dolaze iz spiska, da ekran ima šta da prikaže odmah. */
+/**
+ * Detalji filma. Naziv, poster i nastavak fajla dolaze iz spiska, da ekran ima šta da prikaže odmah.
+ * [fromVersion]: otvoreno izborom druge verzije na istom ekranu (TV tada drži fokus na izboru verzije).
+ */
 @Serializable
-data class MovieDetails(val movieId: Long, val name: String, val poster: String?, val extension: String?) : NavKey
+data class MovieDetails(
+    val movieId: Long,
+    val name: String,
+    val poster: String?,
+    val extension: String?,
+    val fromVersion: Boolean = false,
+) : NavKey
 
-/** Detalji serije sa sezonama i epizodama. */
+/** Detalji serije sa sezonama i epizodama; [fromVersion] kao kod [MovieDetails]. */
 @Serializable
-data class SeriesDetails(val seriesId: Long, val name: String, val poster: String?) : NavKey
+data class SeriesDetails(val seriesId: Long, val name: String, val poster: String?, val fromVersion: Boolean = false) : NavKey
 
 /** Plejer za film. [startOver] zanemaruje zapamćenu poziciju. */
 @Serializable

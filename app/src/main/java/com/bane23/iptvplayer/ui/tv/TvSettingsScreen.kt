@@ -71,6 +71,7 @@ import com.bane23.iptvplayer.ui.common.handOverCrashReport
 import com.bane23.iptvplayer.ui.common.player.SubtitlePreview
 import com.bane23.iptvplayer.ui.common.player.screenDimChoice
 import com.bane23.iptvplayer.ui.common.playerSettingChoices
+import com.bane23.iptvplayer.ui.common.vodVersionChoices
 import com.bane23.iptvplayer.ui.common.themeChoice
 import com.bane23.iptvplayer.work.Autostart
 
@@ -172,8 +173,11 @@ fun TvSettingsScreen(
     if (weatherCityOpen) {
         TvWeatherCityDialog(city = weatherCity, onSave = viewModel::setWeatherCity, onClose = { weatherCityOpen = false })
     }
+    val vodVersionLanguage by viewModel.vodVersionLanguage.collectAsStateWithLifecycle()
+    val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
-        accentChoice + scaleChoice + marginChoice + dimChoice + screensaverChoice
+        accentChoice + scaleChoice + marginChoice + dimChoice + screensaverChoice +
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel)
     // Jezik se bira sa spiska u bočnom prozoru; red jezika je u levoj koloni, van stavki grupa.
     var languageOpen by remember { mutableStateOf(false) }
     if (languageOpen) {
@@ -287,6 +291,7 @@ fun TvSettingsScreen(
             TvItem(VOD_CACHE_ROW, stringResource(R.string.settings_vod_cache), checked = vodLocalCache) {
                 viewModel.setVodLocalCache(!vodLocalCache)
             },
+        ) + choiceItems(SettingsGroup.CONTENT) + listOf(
             TvItem(RULE_SD_ROW, stringResource(R.string.settings_rule_hide_sd), checked = channelRules.hideSd) {
                 viewModel.setRuleHideSd(!channelRules.hideSd)
             },
@@ -684,7 +689,7 @@ private fun FocusedSummary(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // Napomena važi samo za podešavanja plejera; izgled (tema, boja, veličina) se menja odmah.
-        if (focused >= 0 && choices.getOrNull(focused)?.group != SettingsGroup.LOOK) {
+        if (focused >= 0 && choices.getOrNull(focused)?.group.let { it != SettingsGroup.LOOK && it != SettingsGroup.CONTENT }) {
             Text(
                 text = stringResource(R.string.settings_player_note),
                 style = MaterialTheme.typography.bodyMedium,
