@@ -1029,6 +1029,10 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       zemlje (`ChannelRules.variantKey`); kad obe strane imaju zemlju, mora da bude ista. Od više verzija dodaje se
       jedna (isti naziv, pa isti kvalitet, pa prva). Nova ili osvežena lista preuzima omiljene ostalih; uklanjanje
       važi u svim listama; spojene liste se preskaču. Bez promene šeme (`LiveFavoriteSync`)
+- [x] Izbor šta se šalje sa telefona na TV (Bane, 7. 12. 2026): na ekranu za slanje kvačica za svaku listu i za
+      omiljene kanale, omiljene filmove i serije, kategorije, roditeljsku zaštitu, podešavanja i OpenSubtitles
+      nalog; podrazumevano je označeno sve. Bez kategorija TV zadržava svoje uređenje (`keepCategories`).
+      Trakt ostaje posebna prijava za TV. Izvoz u fajl se ne menja.
 
 ## 7. Testiranje
 

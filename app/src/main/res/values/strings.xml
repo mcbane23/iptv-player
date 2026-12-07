@@ -259,10 +259,26 @@
     <string name="pairing_page_app_button">Open the app</string>
     <string name="transfer_title">Send playlists to the TV</string>
     <string name="transfer_target">TV address: %1$s</string>
-    <plurals name="transfer_count">
-        <item quantity="one">%1$d playlist will be sent, with its favorites, category order and the app settings.</item>
-        <item quantity="other">%1$d playlists will be sent, with their favorites, category order and the app settings.</item>
+    <string name="transfer_choose_title">What to send</string>
+    <string name="transfer_choose_lists">Playlists</string>
+    <string name="transfer_choose_parts">Other</string>
+    <string name="transfer_part_channels">Favorite channels</string>
+    <plurals name="transfer_part_channels_count">
+        <item quantity="one">%1$d channel, with favorite sections</item>
+        <item quantity="other">%1$d channels, with favorite sections</item>
     </plurals>
+    <string name="transfer_part_vod">Favorite movies and series</string>
+    <plurals name="transfer_part_vod_count">
+        <item quantity="one">%1$d title</item>
+        <item quantity="other">%1$d titles</item>
+    </plurals>
+    <string name="transfer_part_categories">Categories</string>
+    <string name="transfer_part_categories_desc">Hidden categories, their order and hidden channels</string>
+    <string name="transfer_part_parental">Parental control</string>
+    <string name="transfer_part_parental_desc">Locked categories, and the PIN if the TV has none</string>
+    <string name="transfer_part_settings">Settings</string>
+    <string name="transfer_part_settings_desc">Languages, subtitles, player, color and playlist merging</string>
+    <string name="transfer_part_opensubtitles">OpenSubtitles account</string>
     <string name="transfer_skipped_files">Playlists that cannot be sent (loaded from a file on this phone, or with an unreadable password): %1$d</string>
     <string name="transfer_warning">Account passwords are sent too, straight to the TV over your home network. Send only if this is your TV and its screen is showing the QR code.</string>
     <string name="transfer_send">Send to TV</string>
@@ -279,7 +295,6 @@
     <string name="transfer_error_detail">Technical detail: %1$s</string>
     <string name="transfer_refused">The TV did not accept the playlists. Scan the code on the TV again; if that does not help, update the app on the TV.</string>
     <string name="transfer_tv_working">Playlists received from the phone, loading %1$d of %2$d…</string>
-    <string name="transfer_opensubtitles">Your OpenSubtitles account (%1$s) is sent too.</string>
     <string name="transfer_trakt_add">Add the Trakt account too</string>
     <string name="transfer_trakt_waiting">Confirm the code %1$s on the Trakt page, then come back here. This gives the TV its own sign-in.</string>
     <string name="transfer_trakt_ready">The Trakt sign-in for the TV is ready and is sent with the rest.</string>
@@ -288,7 +303,6 @@
     <string name="transfer_trakt_ok">The Trakt account is connected on the TV.</string>
     <string name="transfer_all_title">Transfer to the TV</string>
     <string name="settings_transfer_summary">Send playlists, accounts, favorites, categories and settings to the app on your TV</string>
-    <string name="transfer_favorites">Favorite channels: %1$d · favorite movies and series: %2$d. Hidden and locked categories, their order and the player settings are sent too. The PIN is sent only if the TV has none.</string>
     <string name="transfer_pick_tv">Choose the TV</string>
     <string name="transfer_pick_tv_hint">Open this app on the TV. The phone and the TV must be on the same Wi-Fi network.</string>
     <string name="transfer_all_warning">Account passwords are sent too, straight to the TV over your home network. Send only to your own TV.</string>

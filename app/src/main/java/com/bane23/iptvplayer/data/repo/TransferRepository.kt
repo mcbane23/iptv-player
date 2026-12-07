@@ -346,7 +346,7 @@ class TransferRepository @Inject constructor(
                     .toList(),
             )
             // Telefon je glavni: i na listi koju TV već ima važi uređenje kategorija sa telefona.
-            if (existed) db.categoryDao().resetUserChanges(playlistId)
+            if (existed && !item.keepCategories) db.categoryDao().resetUserChanges(playlistId)
             applyCategories(playlistId, item.categories)
             item.vodCategories?.let { settings.replaceVodCategoryPrefs(playlistId, it.toPrefs()) }
             applyExtras(playlistId, item)

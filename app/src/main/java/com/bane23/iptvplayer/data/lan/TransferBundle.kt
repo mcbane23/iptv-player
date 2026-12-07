@@ -59,6 +59,11 @@ data class TransferPlaylist(
     val merged: Boolean? = null,
     /** Kanali koje je korisnik sakrio. */
     val hiddenChannels: List<TransferHiddenChannel> = emptyList(),
+    /**
+     * Korisnik je izabrao da kategorije ne šalje: TV zadržava svoje uređenje kategorija i sakrivene
+     * kanale i na listi koju već ima, umesto da ih zameni onim sa telefona.
+     */
+    val keepCategories: Boolean = false,
     // Sve ispod ide samo u izvoz u fajl; prenos sa telefona na TV ih ne šalje.
     /** Pojedinačno zaključani kanali, filmovi i serije. */
     val lockedItems: List<TransferLockedItem> = emptyList(),
