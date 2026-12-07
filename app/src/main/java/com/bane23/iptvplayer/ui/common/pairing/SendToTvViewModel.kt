@@ -96,6 +96,8 @@ data class SendToTvUiState(
     val error: SendError? = null,
     /** Tehnički razlog kada se TV ne javlja (vrsta greške veze), da kvar može da se prijavi. */
     val errorDetail: String? = null,
+    /** TV se ne javlja, a na telefonu je uključen VPN: poruka kaže da VPN treba da propusti kućnu mrežu. */
+    val vpnHint: Boolean = false,
     /** Korisničko ime OpenSubtitles naloga koji se šalje uz liste, ili null. */
     val openSubtitlesUser: String? = null,
     /** Da li aplikacija ima Trakt (tada može da se zatraži posebna prijava za TV). */
@@ -158,7 +160,7 @@ class SendToTvViewModel @Inject constructor(
     private val lan: LanCastSender,
     private val settings: SettingsStore,
     httpClient: OkHttpClient,
-    lanSockets: LanSocketFactory,
+    private val lanSockets: LanSocketFactory,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SendToTvUiState())
     val state: StateFlow<SendToTvUiState> = _state.asStateFlow()
@@ -394,9 +396,10 @@ class SendToTvViewModel @Inject constructor(
     }
 
     private fun finish(outcome: Outcome) {
+        val vpn = outcome is Unreachable && lanSockets.vpnActive()
         _state.update {
             when (outcome) {
-                is Unreachable -> it.copy(sending = false, error = SendError.UNREACHABLE, errorDetail = outcome.detail)
+                is Unreachable -> it.copy(sending = false, error = SendError.UNREACHABLE, errorDetail = outcome.detail, vpnHint = vpn)
 
                 is Response -> {
                     val result = if (outcome.code == HTTP_OK) TransferCodec.decodeResult(outcome.body) else null

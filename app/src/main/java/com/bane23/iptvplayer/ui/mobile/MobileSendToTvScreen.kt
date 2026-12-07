@@ -193,6 +193,13 @@ fun MobileSendToTvScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error,
                         )
+                        if (state.vpnHint) {
+                            Text(
+                                text = stringResource(R.string.transfer_vpn_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
                         val detail = state.errorDetail
                         if (state.error == SendError.UNREACHABLE && detail != null) {
                             Text(

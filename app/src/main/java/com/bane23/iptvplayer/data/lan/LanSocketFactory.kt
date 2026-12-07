@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.InetAddress
 import java.net.Socket
+import java.net.SocketException
 import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.SocketFactory
@@ -13,7 +14,8 @@ import javax.net.SocketFactory
 /**
  * Veze ka aplikaciji na TV-u u kućnoj mreži. Kad je na telefonu uključen VPN, obična veza ide kroz
  * VPN i do TV-a nikad ne stigne (istekne čekanje), iako TV vidi oglašavanje. Zato se veza vezuje
- * direktno za Wi-Fi ili kabl. Ako takve mreže nema, ide uobičajenim putem kao ranije.
+ * direktno za Wi-Fi ili kabl. Ako takve mreže nema, ili VPN ne dozvoljava zaobilaženje (većina, npr.
+ * WireGuard), ide uobičajenim putem; to radi kad VPN propušta kućnu mrežu (npr. „Exclude private IPs”).
  */
 @Singleton
 class LanSocketFactory @Inject constructor(@ApplicationContext context: Context) : SocketFactory() {
@@ -42,7 +44,23 @@ class LanSocketFactory @Inject constructor(@ApplicationContext context: Context)
         else -> OTHER
     }
 
-    override fun createSocket(): Socket = factory().createSocket()
+    /** Da li je na telefonu uključen VPN, da poruka o grešci može da kaže šta da se proveri. */
+    fun vpnActive(): Boolean {
+        val manager = connectivity ?: return false
+        return try {
+            @Suppress("DEPRECATION")
+            manager.allNetworks.any { manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true }
+        } catch (_: RuntimeException) {
+            false
+        }
+    }
+
+    // VPN koji ne dozvoljava zaobilaženje odbija vezivanje za Wi-Fi (EPERM); tada ide uobičajeni put.
+    override fun createSocket(): Socket = try {
+        factory().createSocket()
+    } catch (_: SocketException) {
+        getDefault().createSocket()
+    }
 
     override fun createSocket(host: String?, port: Int): Socket = factory().createSocket(host, port)
 

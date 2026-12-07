@@ -307,6 +307,7 @@
     <string name="transfer_pick_tv_hint">Open this app on the TV. The phone and the TV must be on the same Wi-Fi network.</string>
     <string name="transfer_all_warning">Account passwords are sent too, straight to the TV over your home network. Send only to your own TV.</string>
     <string name="transfer_all_unreachable">The TV is not responding. Check that the app is open on the TV and that the phone is on the same Wi-Fi.</string>
+    <string name="transfer_vpn_hint">A VPN is on on the phone and it blocks the home network. In the VPN app, exclude Glowbox (WireGuard: edit the tunnel, Applications, Exclude) or allow the local network (WireGuard: Exclude private IPs).</string>
     <string name="transfer_all_refused">The TV did not accept the transfer. Update the app on the TV and try again.</string>
     <string name="transfer_tv_title">Transfer from the phone</string>
     <string name="transfer_tv_applying">Applying what the phone sent…</string>

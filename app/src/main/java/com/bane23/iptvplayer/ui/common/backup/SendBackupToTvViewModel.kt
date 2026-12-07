@@ -65,6 +65,8 @@ data class SendBackupUiState(
     val error: SendBackupError? = null,
     /** Tehnički razlog kad se TV ne javlja, da kvar može da se prijavi. */
     val errorDetail: String? = null,
+    /** TV se ne javlja, a na telefonu je uključen VPN: poruka kaže da VPN treba da propusti kućnu mrežu. */
+    val vpnHint: Boolean = false,
 ) {
     /** Fajl je pročitan i ispravan, pa može da se pošalje. */
     val canSend: Boolean get() = !loading && !sent && error != SendBackupError.UNREADABLE && error != SendBackupError.INVALID
@@ -82,7 +84,7 @@ class SendBackupToTvViewModel @Inject constructor(
     private val lan: LanCastSender,
     private val settings: SettingsStore,
     httpClient: OkHttpClient,
-    lanSockets: LanSocketFactory,
+    private val lanSockets: LanSocketFactory,
 ) : ViewModel() {
     private val _state = MutableStateFlow(SendBackupUiState())
     val state: StateFlow<SendBackupUiState> = _state.asStateFlow()
@@ -198,9 +200,10 @@ class SendBackupToTvViewModel @Inject constructor(
     }
 
     private fun finish(outcome: Outcome) {
+        val vpn = outcome is Unreachable && lanSockets.vpnActive()
         _state.update {
             when (outcome) {
-                is Unreachable -> it.copy(sending = false, error = SendBackupError.UNREACHABLE, errorDetail = outcome.detail)
+                is Unreachable -> it.copy(sending = false, error = SendBackupError.UNREACHABLE, errorDetail = outcome.detail, vpnHint = vpn)
                 is Response -> when (outcome.code) {
                     HTTP_OK -> it.copy(sending = false, sent = true)
                     HTTP_NOT_FOUND -> it.copy(sending = false, error = SendBackupError.OLD_TV)
