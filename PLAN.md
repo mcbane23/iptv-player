@@ -1033,6 +1033,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       omiljene kanale, omiljene filmove i serije, kategorije, roditeljsku zaštitu, podešavanja i OpenSubtitles
       nalog; podrazumevano je označeno sve. Bez kategorija TV zadržava svoje uređenje (`keepCategories`).
       Trakt ostaje posebna prijava za TV. Izvoz u fajl se ne menja.
+- [x] Omiljeni na vrhu pretrage (Bane, 7. 12. 2026): u glavnoj pretrazi, pretrazi kanala i pretrazi filmova i
+      serija (telefon i TV) omiljeni idu prvi u istoj listi (tačni pa približni pogoci), ostali zadržavaju redosled.
+      Omiljeni se uzimaju pre ograničenja broja rezultata. Filter unutar kategorije ostaje kakav je.
 
 ## 7. Testiranje
 

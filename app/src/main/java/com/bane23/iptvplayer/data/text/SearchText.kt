@@ -41,19 +41,45 @@ object SearchText {
 
     /**
      * Rezultati pretrage: prvo stavke čiji naziv sadrži [needle], a iza njih one koje ga sadrže uz
-     * jednu grešku; najviše [limit]. [items] su parovi (normalizovan naziv, stavka).
+     * jednu grešku; najviše [limit]. [items] su parovi (normalizovan naziv, stavka). Stavke za koje
+     * [favorite] kaže da su omiljene idu ispred svih ostalih (prvo tačni, pa približni pogoci), i
+     * uzimaju se pre ograničenja broja rezultata.
      */
-    fun <T> search(items: List<Pair<String, T>>, needle: String, limit: Int): List<T> {
+    fun <T> search(
+        items: List<Pair<String, T>>,
+        needle: String,
+        limit: Int,
+        favorite: (T) -> Boolean = { false },
+    ): List<T> {
+        val favoriteExact = ArrayList<T>()
+        val favoriteClose = ArrayList<T>()
         val exact = ArrayList<T>()
         val close = ArrayList<T>()
         for ((name, item) in items) {
+            if (favorite(item)) {
+                if (needle in name) {
+                    favoriteExact += item
+                    if (favoriteExact.size >= limit) return favoriteExact
+                } else if (favoriteClose.size < limit && near(name, needle)) {
+                    favoriteClose += item
+                }
+                continue
+            }
+            // Ostali dolaze tek iza omiljenih, pa se ne traže kad je mesta već popunjeno.
+            val taken = favoriteExact.size + favoriteClose.size
             if (needle in name) {
-                exact += item
-                if (exact.size >= limit) return exact
-            } else if (close.size < limit && near(name, needle)) {
+                if (taken + exact.size < limit) exact += item
+            } else if (taken + exact.size + close.size < limit && near(name, needle)) {
                 close += item
             }
         }
-        return exact + close.take(limit - exact.size)
+        return (favoriteExact + favoriteClose + exact + close).take(limit)
     }
+
+    /**
+     * Spaja tačne ([exact]) i približne ([close]) pogotke tako da omiljeni idu prvi: omiljeni tačni,
+     * omiljeni približni, pa ostali tačni i ostali približni. Redosled unutar grupe ostaje isti.
+     */
+    fun <T> favoritesFirst(exact: List<T>, close: List<T>, favorite: (T) -> Boolean): List<T> =
+        exact.filter(favorite) + close.filter(favorite) + exact.filterNot(favorite) + close.filterNot(favorite)
 }

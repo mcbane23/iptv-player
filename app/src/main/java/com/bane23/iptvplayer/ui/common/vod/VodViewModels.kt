@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOf
@@ -668,8 +669,18 @@ class VodSearchViewModel @Inject constructor(
                 _state.update { it.copy(loading = false, failed = true) }
                 return@launch
             }
+            // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
+            val favorites = try {
+                repository.activePlaylistId.first()
+                    ?.let { id -> repository.observeFavorites(id, kind).first().mapTo(HashSet()) { it.id } }
+                    .orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptySet()
+            }
             val results = withContext(Dispatchers.Default) {
-                com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS)
+                com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS) { it.id in favorites }
             }
             _state.update { it.copy(loading = false, results = results) }
         }

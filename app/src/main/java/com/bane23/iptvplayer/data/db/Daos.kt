@@ -130,7 +130,13 @@ private const val CATEGORY_COUNT =
 data class FavoriteListNamedItem(val listName: String, val channelKey: String)
 
 /** Kanal u rezultatima zajedničke pretrage. */
-data class ChannelHit(val id: Long, val name: String, val logo: String?)
+data class ChannelHit(
+    val id: Long,
+    val name: String,
+    val logo: String?,
+    /** Kanal je među omiljenima; u rezultatima pretrage omiljeni idu prvi. */
+    val favorite: Boolean = false,
+)
 
 /** Emisija u rezultatima zajedničke pretrage, sa kanalom na kom je. */
 data class ProgramHit(
@@ -425,12 +431,13 @@ interface ChannelDao {
 
     /**
      * Pretraga po nazivu kroz sve kategorije. U [pattern] su `%`, `_` i `\` već zaštićeni. [nearIds]
-     * su kanali čiji naziv odgovara uz promašeno slovo ili kvačicu; idu iza tačnih pogodaka.
+     * su kanali čiji naziv odgovara uz promašeno slovo ili kvačicu; idu iza tačnih pogodaka. Omiljeni
+     * kanali idu pre svih ostalih.
      */
     @Query(
         "SELECT ch.*, $FAVORITE_COLUMN, $NOW_COLUMN FROM channels ch WHERE $IN_SCOPE " +
             "AND (ch.name LIKE :pattern ESCAPE '\\' OR ch.id IN (:nearIds)) $NOT_HIDDEN AND NOT $DUPLICATE " +
-            "ORDER BY (ch.name LIKE :pattern ESCAPE '\\') DESC, ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder",
+            "ORDER BY favorite DESC, (ch.name LIKE :pattern ESCAPE '\\') DESC, ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder",
     )
     fun searchPagingSource(
         playlistId: Long,
@@ -441,16 +448,16 @@ interface ChannelDao {
 
     /** Svi kanali koji smeju da se vide u pretrazi, za traženje uz promašeno slovo. */
     @Query(
-        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo FROM channels ch WHERE $IN_SCOPE " +
+        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo, $FAVORITE_COLUMN FROM channels ch WHERE $IN_SCOPE " +
             "$NOT_HIDDEN AND NOT $DUPLICATE ORDER BY ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder",
     )
     suspend fun searchNames(playlistId: Long): List<ChannelHit>
 
-    /** Prvih [limit] kanala čiji naziv odgovara, za zajedničku pretragu. Isti strim se računa jednom. */
+    /** Prvih [limit] kanala čiji naziv odgovara, omiljeni prvi, za zajedničku pretragu. Isti strim se računa jednom. */
     @Query(
-        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo FROM channels ch WHERE $IN_SCOPE " +
+        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo, $FAVORITE_COLUMN FROM channels ch WHERE $IN_SCOPE " +
             "AND ch.name LIKE :pattern ESCAPE '\\' $NOT_HIDDEN GROUP BY ch.playlistId, ch.stableKey " +
-            "ORDER BY ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder LIMIT :limit",
+            "ORDER BY favorite DESC, ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder LIMIT :limit",
     )
     suspend fun searchTop(playlistId: Long, pattern: String, limit: Int): List<ChannelHit>
 
