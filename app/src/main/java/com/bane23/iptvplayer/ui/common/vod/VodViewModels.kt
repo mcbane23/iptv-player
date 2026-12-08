@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -694,6 +695,17 @@ class VodSearchViewModel @Inject constructor(
         .map { list -> list.flatMapTo(HashSet()) { it.versionIds } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    init {
+        // Zaključavanje ili otključavanje menja šta sme da se nađe: spisak se čita iznova, a
+        // prikazani rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        viewModelScope.launch {
+            repository.lockChanges.distinctUntilChanged().drop(1).collect {
+                all = null
+                if (_state.value.query.isNotBlank()) setQuery(_state.value.query)
+            }
+        }
+    }
+
     fun open(series: Boolean) {
         kind = if (series) VodKind.SERIES else VodKind.MOVIES
         openedKind.value = kind
@@ -742,8 +754,9 @@ class VodSearchViewModel @Inject constructor(
             val hits = withContext(Dispatchers.Default) {
                 com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS) { it.id in favorites }
             }
-            // Jedna kartica po naslovu; verzija se bira na ekranu detalja.
-            val results = repository.oneCardPerTitle(kind, hits)
+            // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
+            // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
+            val results = repository.hideLocked(kind, repository.oneCardPerTitle(kind, hits))
             _state.update { it.copy(loading = false, results = results) }
         }
     }

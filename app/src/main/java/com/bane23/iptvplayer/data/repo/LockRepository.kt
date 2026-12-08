@@ -219,6 +219,12 @@ class LockRepository @Inject constructor(
             return Triple(parts[0], playlistId, parts[2])
         }
 
+        /** ID-jevi (sa servera) zaključanih kategorija filmova ([series] = false) ili serija liste, iz skupa ključeva. */
+        fun vodCategoryIds(keys: Set<String>, playlistId: Long, series: Boolean): Set<String> {
+            val prefix = vodKey(playlistId, series, "")
+            return keys.asSequence().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }.toSet()
+        }
+
         /** ID-jevi pojedinačno zaključanih filmova ([series] = false) ili serija liste, iz skupa ključeva. */
         fun vodItemIds(keys: Set<String>, playlistId: Long, series: Boolean): Set<Long> {
             val prefix = itemKey(if (series) KIND_SERIES else KIND_MOVIE, playlistId, "")

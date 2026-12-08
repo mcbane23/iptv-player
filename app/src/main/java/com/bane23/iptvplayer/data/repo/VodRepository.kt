@@ -87,6 +87,27 @@ data class VodItem(
     val versionIds: List<Long> get() = versions.ifEmpty { listOf(id) }
 }
 
+/** Sadržaj koji je sada zaključan: pojedinačni ID-jevi i ID-jevi zaključanih kategorija (sa servera). */
+internal class LockedVod(val ids: Set<Long>, val categoryIds: Set<String>) {
+    val isEmpty: Boolean get() = ids.isEmpty() && categoryIds.isEmpty()
+
+    companion object {
+        val NONE = LockedVod(emptySet(), emptySet())
+    }
+}
+
+/**
+ * [items] bez zaključanog sadržaja: stavke čiji je ID zaključan (pojedinačno ili jer je u zaključanoj
+ * kategoriji) i stavke koje spisak vodi pod zaključanom kategorijom. Kartica koja spaja više verzija
+ * nestaje ako je bilo koja njena verzija zaključana, jer je to isti naslov.
+ */
+internal fun withoutLockedItems(items: List<VodItem>, locked: LockedVod): List<VodItem> {
+    if (locked.isEmpty || items.isEmpty()) return items
+    return items.filter { item ->
+        item.versionIds.none { it in locked.ids } && (item.categoryId == null || item.categoryId !in locked.categoryIds)
+    }
+}
+
 /**
  * Jedna verzija naslova za izbor na ekranu detalja: [language] je oznaka jezika ([versionLanguage], null kad
  * se ne zna), [ultraHd] da li je 4K, a [category] naziv kategorije (da se razlikuju verzije iste oznake).
@@ -486,25 +507,35 @@ class VodRepository @Inject constructor(
      * kategorija je prazna, a iz spiska „sve” nestaju filmovi i serije koji joj pripadaju.
      */
     suspend fun items(kind: VodKind, categoryId: String): List<VodItem> {
-        val hidden = lockedIds(kind)
+        val locked = lockedContent(kind)
         val all = loadItems(kind, categoryId)
-        return if (hidden.isEmpty()) all else all.filter { it.id !in hidden }
+        return withoutLockedItems(all, locked)
     }
 
     /** Da li je film, odnosno serija, sada zaključan: pojedinačno ili kroz svoju kategoriju. */
-    suspend fun isLocked(kind: VodKind, itemId: Long): Boolean = itemId in lockedIds(kind)
+    suspend fun isLocked(kind: VodKind, itemId: Long): Boolean = itemId in lockedContent(kind).ids
+
+    /**
+     * Sklanja iz [items] ono što je sada zaključano (roditeljska zaštita). Poziva se i neposredno pre
+     * prikaza spiskova koji su složeni ranije (sačuvan red, keš pretrage), da zaključan sadržaj ne
+     * promakne kad se zaključavanje promeni dok se spisak sklapa.
+     */
+    suspend fun hideLocked(kind: VodKind, items: List<VodItem>): List<VodItem> =
+        if (items.isEmpty()) items else withoutLockedItems(items, lockedContent(kind))
 
     /** ID-jevi filmova, odnosno serija, koji su sada zaključani pojedinačno ili kroz kategoriju. */
-    private suspend fun lockedIds(kind: VodKind): Set<Long> {
+    private suspend fun lockedIds(kind: VodKind): Set<Long> = lockedContent(kind).ids
+
+    /** Šta je sada zaključano među filmovima, odnosno serijama, aktivne liste. */
+    private suspend fun lockedContent(kind: VodKind): LockedVod {
         val keys = locks.activeKeysNow()
-        if (keys.isEmpty()) return emptySet()
-        val playlistId = settings.activePlaylistId.first() ?: return emptySet()
+        if (keys.isEmpty()) return LockedVod.NONE
+        val playlistId = settings.activePlaylistId.first() ?: return LockedVod.NONE
         val series = kind == VodKind.SERIES
-        val prefix = LockRepository.vodKey(playlistId, series, "")
-        val categoryIds = keys.filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
+        val categoryIds = LockRepository.vodCategoryIds(keys, playlistId, series)
         val ids = HashSet<Long>(LockRepository.vodItemIds(keys, playlistId, series))
         for (categoryId in categoryIds) loadItems(kind, categoryId).mapTo(ids) { it.id }
-        return ids
+        return LockedVod(ids, categoryIds)
     }
 
     /** Isti spisak, ali bez stavki iz kategorija koje su sada zaključane. */
@@ -730,12 +761,16 @@ class VodRepository @Inject constructor(
     suspend fun recentlyAdded(kind: VodKind, limit: Int): List<VodItem> {
         val playlistId = settings.activePlaylistId.first() ?: return emptyList()
         val hidden = observeCategoryPrefs(playlistId, kind).first().hidden
-        val signature = addedSignature(hidden, locks.activeKeysNow(), limit)
+        val keys = locks.activeKeysNow()
+        val signature = addedSignature(hidden, keys, limit)
         val all = allItems(kind)
         val added = withContext(Dispatchers.Default) { recentlyAdded(all, hidden, limit) }
         // Jedna kartica po naslovu; verzija iz sakrivene kategorije se ne bira kad postoji druga.
-        val result = oneCardPerTitle(kind, added, versionIndex(kind)) { it.categoryId == null || it.categoryId !in hidden }
-        if (settings.vodLocalCache.first()) {
+        val merged = oneCardPerTitle(kind, added, versionIndex(kind)) { it.categoryId == null || it.categoryId !in hidden }
+        // Zaključavanje se moglo promeniti dok se spisak čitao (npr. PIN unet ili aplikacija
+        // napuštena): red se tada ne čuva pod starim potpisom, a zaključano se sklanja još jednom.
+        val result = hideLocked(kind, merged)
+        if (settings.vodLocalCache.first() && locks.activeKeysNow() == keys) {
             withContext(Dispatchers.IO) { disk.writeAdded(playlistId, kind, signature, result) }
         }
         return result
@@ -751,7 +786,10 @@ class VodRepository @Inject constructor(
         val playlistId = settings.activePlaylistId.first() ?: return@withContext null
         val stored = disk.readAdded(playlistId, kind) ?: return@withContext null
         val hidden = observeCategoryPrefs(playlistId, kind).first().hidden
-        stored.value.takeIf { stored.stamp == addedSignature(hidden, locks.activeKeysNow(), limit) }
+        val fresh = stored.value.takeIf { stored.stamp == addedSignature(hidden, locks.activeKeysNow(), limit) }
+            ?: return@withContext null
+        // Red sačuvan dok je zaključavanje bilo drugačije ne sme da pokaže zaključano ni na tren.
+        hideLocked(kind, fresh)
     }
 
     /**

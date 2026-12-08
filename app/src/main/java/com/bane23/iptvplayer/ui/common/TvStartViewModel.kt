@@ -169,6 +169,9 @@ class TvStartViewModel @Inject constructor(
             if (playlistId == null) flowOf(false) else channels.observeIsXtream(playlistId)
         }
         .distinctUntilChanged()
+        // Kad se nešto zaključa ili otključa, redovi se slažu iznova: red složen dok je PIN bio unet
+        // ne sme da ostane na ekranu posle ponovnog zaključavanja.
+        .flatMapLatest { xtream -> vod.lockChanges.distinctUntilChanged().map { xtream } }
         .flatMapLatest { xtream ->
             if (!xtream) {
                 flowOf(StartAdded(loaded = true))
