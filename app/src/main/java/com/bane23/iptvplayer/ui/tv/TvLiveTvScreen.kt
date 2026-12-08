@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import androidx.activity.compose.BackHandler
 import android.util.Log
 import com.bane23.iptvplayer.BuildConfig
 
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -210,6 +212,7 @@ fun TvLiveTvScreen(
     // Lista koja čeka brisanje dok fokus ne pređe sa njenog reda na „Omiljene”.
     var pendingListDelete by remember { mutableStateOf<Long?>(null) }
     val favoritesFocus = remember { FocusRequester() }
+    val allChannelsFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     val inFavorites = selectedCategory == ChannelGroups.FAVORITES
     // OK na kategoriji je bira; drugi OK na već izabranoj ide na kanale, kao Desno (Bane).
@@ -677,6 +680,7 @@ fun TvLiveTvScreen(
                         onClick = { pickCategory(ALL_CHANNELS) },
                         modifier = focusTarget(selectedCategory == ALL_CHANNELS, firstFocus)
                             .then(focusTarget(focusTargetId == ALL_CHANNELS, moveFocus))
+                            .focusRequester(allChannelsFocus)
                             .then(leftRow.mark(ALL_CHANNELS)),
                     )
                     }
@@ -689,10 +693,20 @@ fun TvLiveTvScreen(
                         val text = categoryFilter.trim()
                         if (text.isEmpty()) state.categories else state.categories.filter { it.name.contains(text, ignoreCase = true) }
                     }
+                    // Nazad iz kategorija koje se skroluju vraća spisak na vrh i fokus na „Svi kanali”, odakle su
+                    // pretraga i Omiljeni na par koraka; sledeći Nazad radi kao i pre (Bane, 8. 12.).
+                    var categoriesFocused by remember { mutableStateOf(false) }
+                    BackHandler(enabled = categoriesFocused) {
+                        if (allChannelsFocus.tryRequestFocus()) {
+                            categoriesFocused = false
+                            scope.launch { runCatching { categoryListState.scrollToItem(0) } }
+                        }
+                    }
                     LazyColumn(
                         state = categoryListState,
                         modifier = Modifier
                             .weight(1f)
+                            .onFocusChanged { categoriesFocused = it.hasFocus }
                             .then(toChannels),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -752,6 +766,25 @@ fun TvLiveTvScreen(
                         runCatching { channelListState.scrollToItem(0) }
                     }
                 }
+                // Nazad sa kanala vraća fokus na izabranu kategoriju (Bane, 8. 12.); odatle sledeći Nazad ide na
+                // „Svi kanali”. Red kategorije daleko niz spisak se prvo dovede na ekran.
+                var channelsFocused by remember { mutableStateOf(false) }
+                BackHandler(enabled = channelsFocused) {
+                    if (!firstFocus.tryRequestFocus()) {
+                        scope.launch {
+                            val categoryRow = state.categories.indexOfFirst { it.id == selectedCategory }
+                            if (categoryFilter.isBlank() && categoryRow >= 0) {
+                                runCatching { categoryListState.scrollToItem((categoryRow - 3).coerceAtLeast(0)) }
+                            }
+                            repeat(FOCUS_RESTORE_ATTEMPTS) {
+                                if (firstFocus.tryRequestFocus()) return@launch
+                                delay(FOCUS_RESTORE_STEP_MS)
+                            }
+                            // Izabrana kategorija nije na spisku (sakrivena tekstom za traženje).
+                            allChannelsFocus.tryRequestFocus()
+                        }
+                    }
+                }
                 rowFocus.peek = { index -> if (index in 0 until channels.itemCount) channels.peek(index) else null }
                 rowFocus.count = { channels.itemCount }
                 if (switching && !selectedLocked) {
@@ -770,6 +803,7 @@ fun TvLiveTvScreen(
                     state = channelListState,
                     modifier = Modifier
                         .fillMaxSize()
+                        .onFocusChanged { channelsFocused = it.hasFocus }
                         // Levo sa kanala vraća na izabranu kategoriju, a ne na red koji je u istoj visini.
                         .onPreviewKeyEvent { event ->
                             // CH+/CH− (i Page Up/Down) u „Omiljenima” skaču na sledeću ili prethodnu sekciju.
