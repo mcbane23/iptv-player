@@ -1,2 +1,72 @@
-id: 700
-shot start
+id: 702
+key BACK BACK BACK
+shell am force-stop com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 10
+tapt Settings
+wait 3
+nodes main
+tapt Playlists_and_content
+wait 2
+nodes Playlists_and_content
+swipe 540 1900 540 500 300
+wait 1
+nodes Playlists_and_content-2
+key BACK
+wait 1
+tapt Watching
+wait 2
+nodes Watching
+swipe 540 1900 540 500 300
+wait 1
+nodes Watching-2
+key BACK
+wait 1
+tapt Subtitles_and_audio
+wait 2
+nodes Subtitles_and_audio
+swipe 540 1900 540 500 300
+wait 1
+nodes Subtitles_and_audio-2
+key BACK
+wait 1
+tapt Appearance
+wait 2
+nodes Appearance
+swipe 540 1900 540 500 300
+wait 1
+nodes Appearance-2
+key BACK
+wait 1
+tapt Recordings_and_downloads
+wait 2
+nodes Recordings_and_downloads
+swipe 540 1900 540 500 300
+wait 1
+nodes Recordings_and_downloads-2
+key BACK
+wait 1
+tapt Accounts_and_devices
+wait 2
+nodes Accounts_and_devices
+swipe 540 1900 540 500 300
+wait 1
+nodes Accounts_and_devices-2
+key BACK
+wait 1
+tapt Picture_and_connection
+wait 2
+nodes Picture_and_connection
+swipe 540 1900 540 500 300
+wait 1
+nodes Picture_and_connection-2
+key BACK
+wait 1
+tapt About
+wait 2
+nodes About
+swipe 540 1900 540 500 300
+wait 1
+nodes About-2
+key BACK
+wait 1
