@@ -1,37 +1,39 @@
-id: 105
-key BACK
-wait 2
+id: 106
 key BACK
 wait 3
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*8 DPAD_CENTER
-wait 6
-focus series
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*7
+focus rail-series
+key DPAD_CENTER
+wait 5
 key DPAD_RIGHT
-focus s-right
+focus poster
 key DPAD_CENTER
 wait 4
 focus det
-shot j00-det
 key DPAD_RIGHT DPAD_DOWN
 focus ep2
 key DPAD_CENTER
 wait 8
-shot j01-play
+shot k01-play
 key BACK
 wait 2
 focus back1
 key BACK
 wait 3
 focus back2
-shot j02-back
-wait 3
-focus back2-3s
+shot k02-back
+wait 4
+focus back2-4s
 key BACK
 wait 3
 focus back3
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*7 DPAD_CENTER
-wait 6
-key DPAD_RIGHT DPAD_CENTER
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*6
+focus rail-movies
+key DPAD_CENTER
+wait 5
+key DPAD_RIGHT
+focus mposter
+key DPAD_CENTER
 wait 4
 focus mdet
 key DPAD_CENTER
@@ -43,4 +45,7 @@ wait 2
 focus mback
 wait 4
 focus mback-4s
-shot j03-mback
+shot k03-mback
+key BACK
+wait 2
+focus mback2
