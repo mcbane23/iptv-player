@@ -537,9 +537,27 @@ fun TvVodScreen(
                         if (text.isEmpty()) state.categories else state.categories.filter { it.name.contains(text, ignoreCase = true) }
                     }
                     LaunchedEffect(shownCategories) { shownCategoryIds = shownCategories.map { it.id } }
+                    // Nazad iz kategorija koje se skroluju vraća spisak na vrh i fokus na prvu kategoriju, odakle
+                    // su pretraga i Omiljeni na par koraka; sa prve kategorije Nazad radi kao i pre (Bane, 8. 12.).
+                    var categoriesFocused by remember { mutableStateOf(false) }
+                    var focusedCategoryId by remember { mutableStateOf<String?>(null) }
+                    val firstCategoryId = shownCategories.firstOrNull()?.id
+                    val firstCategoryFocus = remember { FocusRequester() }
+                    BackHandler(enabled = categoriesFocused && firstCategoryId != null && focusedCategoryId != firstCategoryId) {
+                        keyScope.launch {
+                            runCatching { categoryListState.scrollToItem(0) }
+                            repeat(RIGHT_RETRY_FRAMES) {
+                                if (firstCategoryFocus.tryRequestFocus()) return@launch
+                                withFrameNanos { }
+                            }
+                        }
+                    }
                     LazyColumn(
                         state = categoryListState,
-                        modifier = Modifier.weight(1f).then(toGrid),
+                        modifier = Modifier
+                            .weight(1f)
+                            .onFocusChanged { categoriesFocused = it.hasFocus }
+                            .then(toGrid),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         items(shownCategories, key = { it.id }) { category ->
@@ -558,8 +576,12 @@ fun TvVodScreen(
                                     }
                                 },
                                 onLongClick = { menuCategory = category },
-                                onFocused = { leftRow.focused(category.id) },
+                                onFocused = {
+                                    focusedCategoryId = category.id
+                                    leftRow.focused(category.id)
+                                },
                                 modifier = (if (selected) Modifier.focusRequester(firstFocus) else Modifier)
+                                    .then(if (category.id == firstCategoryId) Modifier.focusRequester(firstCategoryFocus) else Modifier)
                                     .then(if (focusTargetId == category.id) Modifier.focusRequester(moveFocus) else Modifier)
                                     .then(leftRow.mark(category.id)),
                             )
