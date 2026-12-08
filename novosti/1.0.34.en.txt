@@ -1,0 +1,9 @@
+A movie or series in several versions is one card, and you pick the version (language, 4K)
+Favorite channels apply to all playlists
+You choose what the phone sends to the TV
+Favorites are at the top of search
+Continuing a series skips watched episodes
+Clear message when a VPN blocks sending to TV
+Phone guide shows all channels, and TV series details have a Play button
+Long press on a channel also offers its schedule
+More consistent navigation and settings on TV and phone
