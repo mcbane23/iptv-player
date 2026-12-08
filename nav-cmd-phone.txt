@@ -1,1 +1,5 @@
-id: 0
+id: 201
+wait 3
+shot a00-start
+shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | head -3
+shell wm size
