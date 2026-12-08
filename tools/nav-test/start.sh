@@ -15,6 +15,21 @@ for i in $(seq 1 120); do
   sleep 1
 done
 adb logcat -d -s GlowboxDemo:*
+# Druga, prava lista iz GitHub Secret-a TEST_LISTA (get.php link), ako postoji. Ne ispisuje se.
+if [ -n "${TEST_LISTA:-}" ]; then
+  read -r SRV USR PASS < <(python3 -c '
+import os, urllib.parse as u
+p = u.urlparse(os.environ["TEST_LISTA"].strip()); q = u.parse_qs(p.query)
+print(f"{p.scheme}://{p.netloc}", q.get("username", [""])[0], q.get("password", [""])[0])')
+  adb logcat -c
+  adb shell am broadcast -n "$PKG/com.bane23.iptvplayer.demo.DemoSeedReceiver" \
+    --es server "$SRV" --es username "$USR" --es password "$PASS" --es name Prava > /dev/null
+  for i in $(seq 1 180); do
+    if adb logcat -d -s GlowboxDemo:* | grep -q "SEED"; then break; fi
+    sleep 1
+  done
+  adb logcat -d -s GlowboxDemo:* | grep -o "SEED [A-Z]*" || true
+fi
 sleep 15
 adb shell am start -W -n "$PKG/com.bane23.iptvplayer.MainActivity"
 sleep 8

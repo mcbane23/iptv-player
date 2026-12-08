@@ -67,6 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NAV_REF: ${{ github.ref_name }}
+          TEST_LISTA: ${{ secrets.TEST_LISTA }}
         with:
           api-level: 34
           target: ${{ matrix.target }}
