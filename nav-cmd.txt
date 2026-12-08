@@ -1,23 +1,12 @@
-id: 612
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
-wait 5
+id: 613
+key DPAD_RIGHT DPAD_RIGHT DPAD_DOWN*4
 auto on
+key DPAD_CENTER
+wait 3
 key DPAD_DOWN
 wait 3
 key DPAD_RIGHT
 wait 2
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN
+key DPAD_DOWN DPAD_DOWN
 auto off
-focus ch
-key DPAD_CENTER
-wait 9
-key DPAD_UP
-wait 1
-key DPAD_UP
-wait 1
-key DPAD_UP
-wait 9
-key BACK
-wait 2
-auto on
-key DPAD_LEFT DPAD_UP DPAD_UP
+nodes live
