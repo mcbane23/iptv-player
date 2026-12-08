@@ -137,6 +137,7 @@ def body():
 
 
 def main():
+    print(f"agent {KIND} {CMD}", flush=True)
     done = None
     last = time.time()
     while time.time() - last < IDLE_LIMIT:
@@ -162,8 +163,8 @@ def main():
                 for f in sorted(os.listdir(OUT)):
                     if f != "tmp.png":
                         zf.write(os.path.join(OUT, f), f)
-            sh(["gh", "release", "upload", TAG, z, "--clobber"], 120)
-            print(f"batch {bid} gotov", flush=True)
+            up = subprocess.run(["gh", "release", "upload", TAG, z, "--clobber"], capture_output=True, timeout=120)
+            print(f"batch {bid} gotov ({KIND}, {z}): {up.returncode} {up.stderr.decode(errors='replace')[-300:]}", flush=True)
             done = bid
             last = time.time()
             if not go:

@@ -1,2 +1,2 @@
-id: 300
-probe start
+id: 400
+shot start

@@ -5,7 +5,7 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 PKG=com.bane23.iptvplayer.dev
 export NAV_KIND=$1
 # Stanje pokretanja ide u skriveno izdanje (st-<uređaj>.txt), da se vidi gde je zapelo.
-status() { echo "$(date +%T) $*" >> "/tmp/st-$NAV_KIND.txt"; gh release upload nav-test "/tmp/st-$NAV_KIND.txt" --clobber > /dev/null 2>&1 || true; }
+status() { echo "$(date +%T) $*" >> "/tmp/st-$NAV_KIND.txt"; gh release upload nav-test "/tmp/st-$NAV_KIND.txt" --clobber 2>&1 | tail -3 || true; echo "STATUS $*"; }
 status start
 timeout 300 adb wait-for-device
 status device
