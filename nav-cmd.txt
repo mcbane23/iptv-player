@@ -1,18 +1,13 @@
-id: 602
-key BACK BACK BACK
+id: 603
+key BACK BACK BACK BACK
 shell am force-stop com.bane23.iptvplayer.dev
 shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 1
-key DPAD_LEFT DPAD_DOWN DPAD_DOWN
-focus 1-rail-while-loading
-wait 6
-focus 1-rail-after-load
-key DPAD_UP*12
-focus rail-top
-key DPAD_DOWN
+wait 8
+focus start
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*2
 focus rail-home
 key DPAD_CENTER
-wait 6
+wait 4
 key DPAD_DOWN DPAD_RIGHT*2
 focus home-item
 key DPAD_LEFT*4
@@ -35,10 +30,16 @@ key DPAD_LEFT DPAD_LEFT
 focus 3-settings-rail
 key DPAD_RIGHT
 focus 3-settings-return
-key DPAD_LEFT DPAD_LEFT DPAD_UP*12
-focus top
+key BACK
+focus 3-settings-group
+key DPAD_LEFT
+key DPAD_RIGHT
+focus 3-settings-group-return
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN
+focus rail-search
 key DPAD_CENTER
 wait 3
+probe search-open
 key BACK
 key DPAD_DOWN*2
 focus 3-search-row
@@ -51,3 +52,7 @@ focus 3-search-field
 key DPAD_LEFT
 key DPAD_RIGHT
 focus 3-search-field-return
+key DPAD_LEFT DPAD_DOWN*3
+focus rail-live
+key DPAD_DOWN
+focus rail-next
