@@ -1,0 +1,76 @@
+name: Test navigacije
+
+# Interaktivni test navigacije (TV/telefon) na emulatoru, sa izmišljenim sadržajem sa lažnog servera
+# (tools/play-screenshots/demo_server.py). Komande se zadaju preko tela skrivenog izdanja „nav-test”
+# (vidi tools/nav-test/agent.py). Pokreće se samo na claude/** granama kad se menja tools/nav-test.
+on:
+  push:
+    branches: ['claude/**']
+    paths:
+      - 'tools/nav-test/**'
+      - '.github/workflows/nav-test.yml'
+
+concurrency:
+  group: nav-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Emulator (${{ matrix.uredjaj }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      matrix:
+        include:
+          - uredjaj: tv
+            target: android-tv
+            arch: x86
+            profile: tv_1080p
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build
+        run: |
+          export APP_BUILD_NUMBER=900000
+          export RELEASE_VERSION=$(tr -d '[:space:]' < version.txt)
+          ./gradlew assembleDebug
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Lažni server i kontrolno izdanje
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+          python3 -m pip install --quiet pillow
+          nohup python3 tools/play-screenshots/demo_server.py --port 8080 --data "$RUNNER_TEMP/demo" > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 240); do
+            if curl -sf "http://127.0.0.1:8080/player_api.php?username=demo&password=demo" > /dev/null; then break; fi
+            sleep 1
+          done
+          if ! gh release view nav-test > /dev/null 2>&1; then
+            gh release create nav-test --draft --title "Test navigacije" --notes "id: 0"
+          fi
+      - name: Emulator i komande
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        with:
+          api-level: 34
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/nav-test/start.sh ${{ matrix.uredjaj }} app/build/outputs/apk/debug/app-debug.apk
