@@ -320,7 +320,7 @@ fun TvVodPlayerScreen(
                 )
             }
 
-            (if (ui.fetchingPosition) stringResource(R.string.vod_fetching_position) else statusMessage(ui.sourceMissing, playback))
+            (if (ui.fetchingPosition) stringResource(R.string.vod_fetching_position) else statusMessage(ui.sourceMissing, playback, vod = true))
                 ?.let { message ->
                 Text(
                     text = message,
@@ -360,7 +360,8 @@ fun TvVodPlayerScreen(
                         TitleBackIcon()
                         PlayerTitle(
                             title = if (season != null && episode != null) {
-                                "${episodeLabel(season, episode)}  ·  ${ui.title}"
+                                // Bez ponovljenog naziva serije i oznake liste u nazivu epizode (Bane, test 8. 12. 2026).
+                                "${episodeLabel(season, episode)}  ·  ${ui.pauseTitle ?: ui.title}"
                             } else {
                                 ui.title
                             },

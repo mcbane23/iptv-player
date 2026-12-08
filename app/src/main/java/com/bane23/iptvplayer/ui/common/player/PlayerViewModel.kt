@@ -170,6 +170,7 @@ class PlayerViewModel @Inject constructor(
 
     private var started = false
     private var numberJob: Job? = null
+    private var watchedJob: Job? = null
 
     /** Koliko puta zaredom je plejer morao da pobegne sa izvora iz neke liste, po listi. */
     private val sourceFailures = HashMap<Long, Int>()
@@ -566,7 +567,16 @@ class PlayerViewModel @Inject constructor(
         // Slika prvo: mesto kanala u spisku i beleška „nedavno gledano” ne smeju da je zadržavaju.
         val position = positionOf(channel)
         _ui.update { if (it.channel?.id == channel.id) it.copy(position = position) else it }
-        if (source != null) repository.markWatched(channel.id)
+        // U „nedavno gledane” ide samo kanal koji je stvarno gledan: zapping preko kanala koji se ni ne
+        // učitaju ne puni spisak (Bane, test 8. 12. 2026: posle 20 pritisaka Gore bilo je 22 kanala).
+        watchedJob?.cancel()
+        if (source != null) {
+            watchedJob = viewModelScope.launch {
+                delay(WATCHED_AFTER_MS)
+                engine.state.first { it.status == PlaybackStatus.PLAYING || it.status == PlaybackStatus.PAUSED }
+                if (_ui.value.channel?.id == channel.id) repository.markWatched(channel.id)
+            }
+        }
     }
 
     /** TV: kanal je otvoren slanjem sa telefona [castId]; telefon njime upravlja dok to slanje traje. */
@@ -579,6 +589,9 @@ class PlayerViewModel @Inject constructor(
 
     private companion object {
         const val MAX_LOCKED_SKIP = 300
+
+        /** Koliko kanal mora da se gleda da bi ušao u „nedavno gledane”. */
+        const val WATCHED_AFTER_MS = 5_000L
 
         /** Posle ovoliko bežanja zaredom sa izvora iste liste, kanali kreću odmah sa sledećeg izvora. */
         const val SKIP_SOURCE_AFTER = 2

@@ -105,6 +105,11 @@
     <string name="playback_error_unsupported">This device cannot play this video\'s format.</string>
     <string name="playback_error_unknown">The channel cannot be played.</string>
     <string name="playback_error_source">The channel address could not be built. Edit the playlist and enter the password again.</string>
+    <string name="vod_error_network">The movie or episode cannot be played. Check your internet connection.</string>
+    <string name="vod_error_not_found">This movie or episode is currently unavailable.</string>
+    <string name="vod_error_forbidden">The server refused access. The account may be in use on another device or expired.</string>
+    <string name="vod_error_unknown">The movie or episode cannot be played.</string>
+    <string name="vod_error_source">The address could not be built. Edit the playlist and enter the password again.</string>
 
     <string name="field_user_agent">User-Agent (optional)</string>
     <string name="field_user_agent_hint">Only needed if your provider requires it</string>

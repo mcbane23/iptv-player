@@ -758,6 +758,15 @@ fun TvLiveTvScreen(
                 val edgeMargin = with(LocalDensity.current) { EDGE_MARGIN.toPx() }
                 // Nova grupa se još čita (velike liste i po par sekundi): obrisi redova umesto kanala prethodne grupe.
                 val switching = channels.itemCount == 0 && channels.loadState.refresh is LoadState.Loading
+                // Prazna grupa (npr. prazni Omiljeni): pregled ne pušta dalje kanal iz prethodne grupe (Bane, test 8. 12. 2026).
+                val emptyGroup = channels.itemCount == 0 && channels.loadState.refresh is LoadState.NotLoading &&
+                    channels.loadState.append.endOfPaginationReached
+                LaunchedEffect(emptyGroup, selectedCategory) {
+                    if (emptyGroup && focusedChannel != null) {
+                        previewViewModel.stop()
+                        focusedChannel = null
+                    }
+                }
                 // Nova grupa kreće od vrha spiska. Povratak iz plejera ne menja grupu, pa mesto ostaje.
                 val shownCategory = remember { LongArray(1) { selectedCategory } }
                 LaunchedEffect(selectedCategory) {

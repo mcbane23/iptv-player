@@ -104,6 +104,11 @@
     <string name="playback_error_unsupported">Ovaj uređaj ne može da pusti format ovog snimka.</string>
     <string name="playback_error_unknown">Kanal ne može da se pusti.</string>
     <string name="playback_error_source">Adresa kanala ne može da se sastavi. Izmenite listu i unesite lozinku ponovo.</string>
+    <string name="vod_error_network">Film ili epizoda ne može da se pusti. Proverite internet vezu.</string>
+    <string name="vod_error_not_found">Ovaj film ili epizoda trenutno nije dostupna.</string>
+    <string name="vod_error_forbidden">Server je odbio pristup. Nalog se možda koristi na drugom uređaju ili je istekao.</string>
+    <string name="vod_error_unknown">Film ili epizoda ne može da se pusti.</string>
+    <string name="vod_error_source">Adresa ne može da se sastavi. Izmenite listu i unesite lozinku ponovo.</string>
 
     <string name="field_user_agent">User-Agent (opciono)</string>
     <string name="field_user_agent_hint">Potrebno samo ako provajder to zahteva</string>

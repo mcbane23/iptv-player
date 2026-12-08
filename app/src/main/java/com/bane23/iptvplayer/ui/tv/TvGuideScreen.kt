@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import com.bane23.iptvplayer.domain.Program
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -165,7 +166,22 @@ fun TvGuideScreen(
     // Početak emisije na kojoj je fokus bio (null na nazivu kanala), da se vrati baš na nju.
     var lastProgramStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var restoreChannelId by remember { mutableStateOf(lastChannelId) }
-    val restoreProgramStart = remember { lastProgramStart }
+    var restoreProgramStart by remember { mutableStateOf(lastProgramStart) }
+    // Desno iz bočnog menija vraća fokus na kanal i emisiju gde je bio, a ne na red u visini stavke menija
+    // (Bane, test 8. 12. 2026: sa RTS 3 se vraćalo na red ispod).
+    val railReturn = LocalTvRailReturn.current
+    DisposableEffect(railReturn) {
+        val restore = {
+            val channelId = lastChannelId
+            if (channelId != null) {
+                restoreProgramStart = lastProgramStart
+                restoreChannelId = channelId
+            }
+            channelId != null
+        }
+        railReturn.restore = restore
+        onDispose { if (railReturn.restore === restore) railReturn.restore = null }
+    }
     // Prvi ulazak u vodič: fokus ide na emisiju koja traje na prvom kanalu, ne na dugmad gore.
     var focusFirstRow by remember { mutableStateOf(lastChannelId == null) }
     // Vreme se osvežava povremeno, ne pri svakom crtanju: inače svaki korak iznova crta sve redove vodiča.

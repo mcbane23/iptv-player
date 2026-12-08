@@ -198,7 +198,7 @@ fun MobileVodPlayerScreen(
             // U slici u slici ostaje samo video, kao kod kanala.
             if (inPip) return@PauseDimLayer
 
-            (if (ui.fetchingPosition) stringResource(R.string.vod_fetching_position) else statusMessage(ui.sourceMissing, playback))
+            (if (ui.fetchingPosition) stringResource(R.string.vod_fetching_position) else statusMessage(ui.sourceMissing, playback, vod = true))
                 ?.let { message ->
                 Text(
                     text = message,
@@ -252,7 +252,7 @@ fun MobileVodPlayerScreen(
                 val episode = ui.episode
                 MobilePlayerControls(
                     title = if (season != null && episode != null) {
-                        "${episodeLabel(season, episode)}  ·  ${ui.title}"
+                        "${episodeLabel(season, episode)}  ·  ${ui.pauseTitle ?: ui.title}"
                     } else {
                         ui.title
                     },

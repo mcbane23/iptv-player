@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -332,12 +333,18 @@ fun TvHomeScreen(
                 .then(if (liveState.loading) Modifier else Modifier.glass(RailShape, strong = true))
                 .onFocusChanged { railFocused = it.hasFocus }
                 .onKeyEvent { event ->
+                    // Korisnik se sam kreće kroz meni dok se „Početna” još učitava: kad stigne, ne uzima mu fokus.
+                    if ((event.key == Key.DirectionUp || event.key == Key.DirectionDown) && event.type == KeyEventType.KeyDown) {
+                        focusHomeContent = false
+                        railHold = false
+                    }
                     if (event.key != Key.DirectionRight) return@onKeyEvent false
                     if (event.type == KeyEventType.KeyDown) leaveRail()
                     true
                 }
-                // Kad fokus uđe u meni, ide na izabranu sekciju, a ne na najbližu stavku.
-                .focusRestorer(selectedFocus)
+                // Kad fokus uđe u meni, ide na izabranu sekciju, a ne na najbližu stavku ni na stavku na kojoj
+                // je bio poslednji put (Bane, test 8. 12. 2026: sa Početne je Levo stajalo na „Pretraga”).
+                .focusProperties { onEnter = { selectedFocus.tryRequestFocus() } }
                 .focusGroup()
                 .padding(horizontal = 11.dp, vertical = 11.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

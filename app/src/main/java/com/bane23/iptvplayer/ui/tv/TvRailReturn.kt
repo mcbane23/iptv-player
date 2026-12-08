@@ -64,3 +64,17 @@ fun rememberTvLastRow(): TvLastRow {
     }
     return lastRow
 }
+
+/**
+ * Desno iz bočnog menija vraća fokus na stavku ekrana na kojoj je bio poslednji put ([TvReturnFocus]),
+ * a ne na element u visini stavke menija.
+ */
+@Composable
+fun TvReturnFocus.ReturnFromRail() {
+    val railReturn = LocalTvRailReturn.current
+    DisposableEffect(railReturn, this) {
+        val restore = { focusLast() }
+        railReturn.restore = restore
+        onDispose { if (railReturn.restore === restore) railReturn.restore = null }
+    }
+}
