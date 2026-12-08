@@ -694,6 +694,17 @@ class VodSearchViewModel @Inject constructor(
         .map { list -> list.flatMapTo(HashSet()) { it.versionIds } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
+    init {
+        // Promena zaključavanja menja šta sme da se nađe: spisak se čita iznova, a prikazani
+        // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        viewModelScope.launch {
+            repository.strictLockChanges.drop(1).collect {
+                all = null
+                if (_state.value.query.isNotBlank()) setQuery(_state.value.query)
+            }
+        }
+    }
+
     fun open(series: Boolean) {
         kind = if (series) VodKind.SERIES else VodKind.MOVIES
         openedKind.value = kind
@@ -721,7 +732,8 @@ class VodSearchViewModel @Inject constructor(
             val items = all ?: try {
                 _state.update { it.copy(loading = true, failed = false) }
                 // Priprema naziva za ceo spisak traje, pa ne ide na glavnoj niti.
-                val list = repository.allItems(kind)
+                // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
+                val list = repository.hideLocked(kind, repository.allItems(kind))
                 withContext(Dispatchers.Default) { list.map { VodSearch.normalize(it.name) to it } }.also { all = it }
             } catch (e: CancellationException) {
                 throw e
@@ -742,8 +754,9 @@ class VodSearchViewModel @Inject constructor(
             val hits = withContext(Dispatchers.Default) {
                 com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS) { it.id in favorites }
             }
-            // Jedna kartica po naslovu; verzija se bira na ekranu detalja.
-            val results = repository.oneCardPerTitle(kind, hits)
+            // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
+            // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
+            val results = repository.hideLocked(kind, repository.oneCardPerTitle(kind, hits))
             _state.update { it.copy(loading = false, results = results) }
         }
     }
