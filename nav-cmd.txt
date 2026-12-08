@@ -1,7 +1,18 @@
-id: 608
+id: 609
+auto on
+key DPAD_DOWN*4
+focus 6-last-season-down
+auto off
 key DPAD_RIGHT DPAD_DOWN
-focus poster
+focus ep
 key DPAD_CENTER
-wait 5
-probe ser-details
-nodes det
+wait 6
+shot 9-player
+key DPAD_CENTER
+wait 1
+probe 9-player-controls
+key BACK
+wait 2
+key BACK
+wait 2
+focus after
