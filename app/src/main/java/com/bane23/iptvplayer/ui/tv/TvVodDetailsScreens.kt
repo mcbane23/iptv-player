@@ -265,6 +265,28 @@ fun TvSeriesScreen(
     // Epizoda puštena sa spiska: posle Nazad iz plejera fokus se vraća na nju.
     var playedEpisodeId by rememberSaveable { mutableStateOf<Long?>(null) }
     val playedFocus = remember { FocusRequester() }
+    // Epizoda čiji je meni otvoren dugim pritiskom na OK: odgledano i puštanje od početka.
+    var episodeMenu by remember { mutableStateOf<Episode?>(null) }
+    episodeMenu?.let { episode ->
+        val watched = state.progress[episode.id]?.watched == true
+        val resumable = state.progress[episode.id]?.resumable == true
+        TvActionDialog(
+            title = listOf(episode.label(), episode.title).filter(String::isNotBlank).joinToString("  ·  "),
+            options = listOfNotNull(
+                stringResource(if (watched) R.string.vod_mark_unwatched else R.string.vod_mark_watched),
+                stringResource(R.string.vod_start_over).takeIf { resumable },
+            ),
+            onSelect = { option ->
+                if (option == 0) {
+                    viewModel.toggleWatched(episode)
+                } else {
+                    playedEpisodeId = episode.id
+                    onPlay(episode.id, true)
+                }
+            },
+            onClose = { episodeMenu = null },
+        )
+    }
     LaunchedEffect(state.selectedSeason, details != null, state.progress.isEmpty()) {
         val index = firstUnwatchedIndex(state.episodes, state.progress)
         targetEpisodeId = state.episodes.getOrNull(index)?.id
@@ -466,8 +488,8 @@ fun TvSeriesScreen(
                                     playedEpisodeId = episode.id
                                     onPlay(episode.id, progress?.resumable != true)
                                 },
-                                // Dug pritisak na OK označava epizodu kao odgledanu, odnosno poništava.
-                                onLongClick = { viewModel.toggleWatched(episode) },
+                                // Dug pritisak na OK otvara meni epizode, kao kod postera (Bane, 8. 12. 2026).
+                                onLongClick = { episodeMenu = episode },
                                 modifier = (if (episode.id == targetEpisodeId) Modifier.focusRequester(episodeFocus) else Modifier)
                                     .then(if (episode.id == playedEpisodeId) Modifier.focusRequester(playedFocus) else Modifier),
                             )

@@ -27,6 +27,8 @@ data class StepChoice(
     val canDecrease: Boolean,
     val canIncrease: Boolean,
     val onStep: (Int) -> Unit,
+    /** OK na redu: sledeća vrednost ukrug (meni „Podešavanja” u plejeru na TV-u); null = OK ne radi ništa. */
+    val onCycle: (() -> Unit)? = null,
 )
 
 /**

@@ -1,5 +1,10 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.domain.Channel
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import com.bane23.iptvplayer.ui.common.RadioViewModel
 import com.bane23.iptvplayer.ui.common.lock.channel
 import com.bane23.iptvplayer.ui.common.lock.LockAction
@@ -125,6 +130,7 @@ fun MobileLiveTvScreen(
     onMultiView: () -> Unit,
     onUnlock: () -> Unit,
     onCategories: () -> Unit = {},
+    onArchive: (channelId: Long) -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     channelsViewModel: ChannelListViewModel = hiltViewModel(),
     playlistsViewModel: PlaylistsViewModel = hiltViewModel(),
@@ -132,6 +138,25 @@ fun MobileLiveTvScreen(
     radioViewModel: RadioViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Program kanala otvoren iz menija kanala (dug pritisak); dodir van panela ili Nazad ga zatvara.
+    var scheduleChannel by remember { mutableStateOf<Channel?>(null) }
+    scheduleChannel?.let { channel ->
+        Dialog(onDismissRequest = { scheduleChannel = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures { scheduleChannel = null } },
+            ) {
+                MobileChannelSchedulePanel(
+                    channel = channel,
+                    onArchive = {
+                        scheduleChannel = null
+                        onArchive(channel.id)
+                    },
+                )
+            }
+        }
+    }
     // Čip „Radio” postoji samo kad lista ima radio stanice; tada umesto kanala prikazuje stanice.
     val radioCount = radioViewModel.stations.collectAsStateWithLifecycle().value.size
     val hasRadio = radioCount > 0
@@ -412,7 +437,8 @@ fun MobileLiveTvScreen(
                                         castCategoryId = categoryId,
                                         onToggleFavorite = favoriteLists::favoriteAction,
                                         evenHeight = true,
-                                        onGuide = { picked -> onGuide(picked.playlistId, categoryId) },
+                                        // Program tog kanala, isti panel kao u plejeru (Bane, 8. 12. 2026).
+                                        onGuide = { picked -> scheduleChannel = picked },
                                         onHide = { picked ->
                                             if (picked.id == previewId) previewId = null
                                             hiddenChannels.hide(picked.id)

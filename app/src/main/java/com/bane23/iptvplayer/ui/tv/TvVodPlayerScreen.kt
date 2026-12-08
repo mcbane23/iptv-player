@@ -235,6 +235,22 @@ fun TvVodPlayerScreen(
                         return@onKeyEvent true
                     }
 
+                    // Taster MENU otvara „Podešavanja”, kao u plejeru kanala (Bane, 8. 12. 2026).
+                    AndroidKeyEvent.KEYCODE_MENU -> {
+                        if (isUp) {
+                            if (settingsOpen) {
+                                settingsOpen = false
+                            } else {
+                                tracks = null
+                                onlineOpen = false
+                                if (!controls) show(VodFocus.PLAY)
+                                returnFocus[0] = settingsChip
+                                settingsOpen = true
+                            }
+                        }
+                        return@onKeyEvent true
+                    }
+
                     // Nazad se obrađuje ovde, inače bi ga Compose potrošio na pomeranje fokusa sa dugmeta
                     // na plejer, pa bi kontrole ostale na ekranu bez fokusa.
                     AndroidKeyEvent.KEYCODE_BACK -> if (backCloses) {

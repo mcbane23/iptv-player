@@ -111,6 +111,7 @@ fun MobileHomeScreen(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onMultiView: () -> Unit,
+    onArchive: (channelId: Long) -> Unit = {},
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -165,6 +166,7 @@ fun MobileHomeScreen(
                         onSearch = onSearch,
                         onGuide = onGuide,
                         onMultiView = onMultiView,
+                        onArchive = onArchive,
                         onUnlock = onUnlock,
                         onCategories = { onCategories(CategorySection.LIVE) },
                         viewModel = liveTvViewModel,

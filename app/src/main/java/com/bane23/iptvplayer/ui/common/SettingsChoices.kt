@@ -22,14 +22,20 @@ import java.util.Locale
  * Grupe u Podešavanjima, redom kojim se prikazuju: najčešće korišćene su na vrhu. Iste su na
  * telefonu i na TV-u; grupa bez ijedne stavke na uređaju se ne prikazuje.
  */
-enum class SettingsGroup(@StringRes val title: Int, @StringRes val summary: Int, val icon: ImageVector) {
+enum class SettingsGroup(
+    @StringRes val title: Int,
+    @StringRes val summary: Int,
+    val icon: ImageVector,
+    /** Opis na TV-u, gde grupa ima druge stavke nego na telefonu. */
+    @StringRes val tvSummary: Int = summary,
+) {
     CONTENT(R.string.settings_group_content, R.string.settings_group_content_summary, AppIcons.Playlists),
     WATCHING(R.string.settings_group_watching, R.string.settings_group_watching_summary, AppIcons.Play),
     SUBTITLES(R.string.settings_group_subtitles, R.string.settings_group_subtitles_summary, AppIcons.Subtitles),
     LOOK(R.string.settings_group_look, R.string.settings_group_look_summary, AppIcons.Brightness),
-    RECORDINGS(R.string.settings_group_recordings, R.string.settings_group_recordings_summary, AppIcons.Record),
-    ACCOUNTS(R.string.settings_group_accounts, R.string.settings_group_accounts_summary, AppIcons.Cast),
-    PICTURE(R.string.settings_group_picture, R.string.settings_group_picture_summary, AppIcons.LiveTv),
+    RECORDINGS(R.string.settings_group_recordings, R.string.settings_group_recordings_summary, AppIcons.Record, R.string.settings_group_recordings_tv_summary),
+    ACCOUNTS(R.string.settings_group_accounts, R.string.settings_group_accounts_summary, AppIcons.Cast, R.string.settings_group_accounts_tv_summary),
+    PICTURE(R.string.settings_group_picture, R.string.settings_group_picture_summary, AppIcons.LiveTv, R.string.settings_group_picture_tv_summary),
     ABOUT(R.string.settings_about_header, R.string.settings_group_about_summary, AppIcons.Info),
 }
 

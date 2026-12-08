@@ -327,7 +327,7 @@
     <string name="settings_accent_color">App color</string>
     <string name="settings_accent_color_tv_summary">Press OK and pick a color. The change shows right away and the list stays open until you press Back.</string>
     <string name="settings_ui_scale">Display size</string>
-    <string name="settings_ui_scale_summary">Smaller text and items, so more fits on the screen. Tap to switch to the next size.</string>
+    <string name="settings_ui_scale_summary">Smaller text and items, so more fits on the screen. The change shows right away.</string>
     <string name="settings_ui_scale_tv_summary">Smaller text and items, so more fits on the screen. Press OK and pick a size. The change shows right away.</string>
     <string name="settings_screensaver">Screensaver</string>
     <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the temperature appear over a blurred poster from your favorites. Not shown in the player; any key closes it. Press OK and pick a time.</string>
@@ -465,7 +465,7 @@
     <string name="multiview_change">Change channel</string>
     <string name="exit_press_again">Press Back again to exit</string>
     <string name="settings_seek_step">Seek step</string>
-    <string name="settings_seek_step_summary">How far the forward and back buttons skip in a movie or episode. On TV, holding the arrow speeds up seeking.</string>
+    <string name="settings_seek_step_summary">How far the forward and back buttons skip in a movie or episode.</string>
     <string name="seek_step_seconds">%1$d s</string>
     <string name="settings_subtitle_size">Subtitle size</string>
     <string name="settings_subtitle_position">Subtitle position</string>
@@ -942,9 +942,9 @@
     <string name="settings_group_recordings">Recordings and downloads</string>
     <string name="settings_group_recordings_summary">Recorded channels and content downloaded for offline viewing</string>
     <string name="settings_group_accounts">Accounts and devices</string>
-    <string name="settings_group_accounts_summary">Trakt, transfer to the TV and the device home screen</string>
+    <string name="settings_group_accounts_summary">Trakt, transfer to the TV, export and import</string>
     <string name="settings_group_picture">Picture and connection</string>
-    <string name="settings_group_picture_summary">Buffer, decoder, refresh rate and connection speed</string>
+    <string name="settings_group_picture_summary">Buffer, decoder, data saving and connection speed</string>
     <string name="settings_group_about_summary">App version, updates and author</string>
     <string name="crash_report_title">Error report</string>
     <string name="crash_report_summary">When the app closes unexpectedly, a record of the error stays here, without addresses and passwords. Tap to share it; nothing is ever sent on its own.</string>
@@ -1070,4 +1070,7 @@
     <string name="settings_author">Made by</string>
     <string name="settings_author_name" translatable="false">Branislav Panajotović</string>
     <string name="settings_author_summary">Author of the Glowbox app</string>
+    <string name="settings_group_accounts_tv_summary">Trakt, export and import, home screen and start with the device</string>
+    <string name="settings_group_picture_tv_summary">Buffer, decoder, refresh rate and connection speed</string>
+    <string name="settings_group_recordings_tv_summary">Recorded channels and scheduled recordings</string>
 </resources>

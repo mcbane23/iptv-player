@@ -326,7 +326,7 @@
     <string name="settings_accent_color">Boja aplikacije</string>
     <string name="settings_accent_color_tv_summary">Pritisni OK i izaberi boju. Promena se vidi odmah, a spisak ostaje otvoren dok ne pritisneš Nazad.</string>
     <string name="settings_ui_scale">Veličina prikaza</string>
-    <string name="settings_ui_scale_summary">Sitniji tekst i stavke, da više stane na ekran. Dodirni za sledeću veličinu.</string>
+    <string name="settings_ui_scale_summary">Sitniji tekst i stavke, da više stane na ekran. Promena se vidi odmah.</string>
     <string name="settings_ui_scale_tv_summary">Sitniji tekst i stavke, da više stane na ekran. Pritisni OK i izaberi veličinu. Promena se vidi odmah.</string>
     <string name="settings_screensaver">Čuvar ekrana</string>
     <string name="settings_screensaver_summary">Kad izabrano vreme ne pritisneš nijedan taster, vide se sat, datum i temperatura preko zamućenog postera iz omiljenih. Ne pali se u plejeru; bilo koji taster ga gasi. Pritisni OK i izaberi vreme.</string>
@@ -465,7 +465,7 @@
     <string name="multiview_change">Promeni kanal</string>
     <string name="exit_press_again">Pritisnite Nazad još jednom za izlaz</string>
     <string name="settings_seek_step">Korak premotavanja</string>
-    <string name="settings_seek_step_summary">Za koliko dugmad napred i nazad premotaju film ili epizodu. Na TV-u držanje strelice ubrzava premotavanje.</string>
+    <string name="settings_seek_step_summary">Za koliko dugmad napred i nazad premotaju film ili epizodu.</string>
     <string name="seek_step_seconds">%1$d s</string>
     <string name="settings_subtitle_size">Veličina titlova</string>
     <string name="settings_subtitle_position">Položaj titlova</string>
@@ -945,9 +945,9 @@
     <string name="settings_group_recordings">Snimci i preuzimanja</string>
     <string name="settings_group_recordings_summary">Snimljeni kanali i sadržaj preuzet za gledanje bez interneta</string>
     <string name="settings_group_accounts">Nalozi i uređaji</string>
-    <string name="settings_group_accounts_summary">Trakt, prenos na TV i početni ekran uređaja</string>
+    <string name="settings_group_accounts_summary">Trakt, prenos na TV, izvoz i uvoz</string>
     <string name="settings_group_picture">Slika i veza</string>
-    <string name="settings_group_picture_summary">Bafer, dekoder, osvežavanje slike i brzina veze</string>
+    <string name="settings_group_picture_summary">Bafer, dekoder, ušteda podataka i brzina veze</string>
     <string name="settings_group_about_summary">Verzija aplikacije, ažuriranje i autor</string>
     <string name="crash_report_title">Izveštaj o grešci</string>
     <string name="crash_report_summary">Kad se aplikacija neočekivano zatvori, ovde ostaje zapis o grešci, bez adresa i lozinki. Dodir ga deli; ništa se ne šalje samo od sebe.</string>
@@ -1072,4 +1072,7 @@
     <string name="settings_disclaimer">Napomena o sadržaju</string>
     <string name="settings_author">Napravio</string>
     <string name="settings_author_summary">Autor aplikacije Glowbox</string>
+    <string name="settings_group_accounts_tv_summary">Trakt, izvoz i uvoz, početni ekran i pokretanje sa uređajem</string>
+    <string name="settings_group_picture_tv_summary">Bafer, dekoder, osvežavanje slike i brzina veze</string>
+    <string name="settings_group_recordings_tv_summary">Snimljeni kanali i zakazana snimanja</string>
 </resources>
