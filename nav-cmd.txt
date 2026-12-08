@@ -1,5 +1,7 @@
-id: 607
-key DPAD_DOWN DPAD_CENTER
+id: 608
+key DPAD_RIGHT DPAD_DOWN
+focus poster
+key DPAD_CENTER
 wait 5
-probe live-open
-nodes live
+probe ser-details
+nodes det
