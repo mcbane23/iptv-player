@@ -4,14 +4,20 @@ set -uo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 PKG=com.bane23.iptvplayer.dev
 export NAV_KIND=$1
-adb wait-for-device
+# Stanje pokretanja ide u skriveno izdanje (st-<uređaj>.txt), da se vidi gde je zapelo.
+status() { echo "$(date +%T) $*" >> "/tmp/st-$NAV_KIND.txt"; gh release upload nav-test "/tmp/st-$NAV_KIND.txt" --clobber > /dev/null 2>&1 || true; }
+status start
+timeout 300 adb wait-for-device
+status device
 if [ "$1" = phone ]; then
   adb shell wm size 1080x2400 || true
   adb shell wm density 420 || true
   adb shell settings put system accelerometer_rotation 0 || true
 fi
-adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
-adb install -r -g "$2"
+timeout 600 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+status booted
+timeout 300 adb install -r -g "$2"
+status installed
 adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb logcat -c
 adb shell am broadcast -n "$PKG/com.bane23.iptvplayer.demo.DemoSeedReceiver" \
@@ -36,7 +42,9 @@ print(f"{p.scheme}://{p.netloc}", q.get("username", [""])[0], q.get("password", 
   done
   adb logcat -d -s GlowboxDemo:* | grep -o "SEED [A-Z]*" || true
 fi
+status seeded
 sleep 15
 adb shell am start -W -n "$PKG/com.bane23.iptvplayer.MainActivity"
 sleep 8
+status agent
 python3 "$DIR/agent.py" /tmp/navout
