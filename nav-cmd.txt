@@ -1,18 +1,9 @@
-id: 609
-auto on
-key DPAD_DOWN*4
-focus 6-last-season-down
-auto off
-key DPAD_RIGHT DPAD_DOWN
-focus ep
-key DPAD_CENTER
-wait 6
-shot 9-player
-key DPAD_CENTER
-wait 1
-probe 9-player-controls
-key BACK
+id: 610
+key BACK BACK
 wait 2
-key BACK
-wait 2
-focus after
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3
+focus rail
+key DPAD_CENTER
+wait 5
+probe live-open
+nodes live
