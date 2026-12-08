@@ -1,27 +1,22 @@
-id: 4
+id: 5
+key DPAD_RIGHT DPAD_RIGHT
+key BACK
+wait 2
+probe r00-radio-back
 auto on
-key DPAD_LEFT DPAD_DOWN DPAD_CENTER
-wait 6
-probe q00-after-activate
-key DPAD_LEFT
-key DPAD_UP*5
-probe q01-rail-home
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*2
+probe r01-rail-home
 key DPAD_CENTER
 wait 8
-probe q02-home
-key DPAD_DOWN*6
-probe q03-home-down
-key DPAD_UP*8
-probe q04-home-up
-key DPAD_LEFT DPAD_DOWN*4 DPAD_CENTER
-wait 10
-probe q05-movies
-key DPAD_DOWN*3
-probe q06-movies-cats
-key DPAD_RIGHT
+probe r02-home-real
+key DPAD_DOWN*5
+probe r03-home-down
+key DPAD_RIGHT*4
+key DPAD_CENTER
+wait 6
+probe r04-open
+key BACK
 wait 3
-probe q07-movies-grid
-key DPAD_DOWN*3 DPAD_RIGHT*2
-probe q08
-key DPAD_LEFT*4
-probe q09-left-back-to-cats
+probe r05-back
+key DPAD_UP*8
+probe r06-home-top
