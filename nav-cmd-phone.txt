@@ -1,14 +1,7 @@
-id: 508
-tapt Movies
+id: 509
+tapt Series
 wait 3
-swipe 540 1800 540 900 300
-wait 1
-shot h00-scrolled
-tapt Northbound_Lights
+tapt Harbor_Lights
 wait 3
-shot h01-details
-nodes details
-key BACK
-wait 2
-shot h02-back
-nodes back
+shot i00-series
+nodes series
