@@ -1,10 +1,9 @@
-id: 615
-key DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-focus cat
-shot before
-key DPAD_UP
-focus fav?
-wait 3
+id: 616
+key BACK
+wait 2
+auto on
+key DPAD_DOWN DPAD_DOWN
+auto off
 key DPAD_CENTER
-wait 3
+wait 4
 probe 7-fav-empty
