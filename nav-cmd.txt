@@ -1,34 +1,46 @@
-id: 104
-key BACK
-wait 1
+id: 105
 key BACK
 wait 2
 key BACK
 wait 3
-focus home
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*4 DPAD_CENTER
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*8 DPAD_CENTER
 wait 6
-shot i00-guide
-focus guide-start
-key DPAD_DOWN*2 DPAD_RIGHT
-focus g-right
+focus series
 key DPAD_RIGHT
-focus g-right2
-key DPAD_RIGHT
-focus g-right3
-key DPAD_LEFT
-focus g-left
-key DPAD_LEFT
-focus g-left2
-key DPAD_LEFT
-focus g-left3
-key DPAD_RIGHT DPAD_CENTER
-wait 2
-shot i01-guide-ok
-focus guide-ok
+focus s-right
+key DPAD_CENTER
+wait 4
+focus det
+shot j00-det
+key DPAD_RIGHT DPAD_DOWN
+focus ep2
+key DPAD_CENTER
+wait 8
+shot j01-play
 key BACK
 wait 2
-focus guide-back
-key DPAD_UP*4
-focus guide-up
-shot i02-guide-top
+focus back1
+key BACK
+wait 3
+focus back2
+shot j02-back
+wait 3
+focus back2-3s
+key BACK
+wait 3
+focus back3
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*7 DPAD_CENTER
+wait 6
+key DPAD_RIGHT DPAD_CENTER
+wait 4
+focus mdet
+key DPAD_CENTER
+wait 8
+key BACK
+wait 2
+key BACK
+wait 2
+focus mback
+wait 4
+focus mback-4s
+shot j03-mback
