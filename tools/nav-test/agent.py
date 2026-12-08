@@ -14,6 +14,8 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageDraw
 
 TAG = "nav-test"
+KIND = os.environ.get("NAV_KIND", "tv")
+CMD = "nav-cmd.txt" if KIND == "tv" else f"nav-cmd-{KIND}.txt"
 OUT = sys.argv[1]
 IDLE_LIMIT = int(os.environ.get("IDLE_MIN", "45")) * 60
 os.makedirs(OUT, exist_ok=True)
@@ -56,11 +58,11 @@ def focus_info():
     return f"FOKUS {b}: {s}", box
 
 
-def probe(name, log):
-    info, box = focus_info()
+def probe(name, log, with_focus=True):
     png = os.path.join(OUT, "tmp.png")
     with open(png, "wb") as f:
         f.write(adb("exec-out", "screencap", "-p"))
+    info, box = focus_info() if with_focus else ("", None)
     try:
         im = Image.open(png).convert("RGB")
         if box:
@@ -99,6 +101,8 @@ def run_batch(lines, log):
             time.sleep(float(args[0]))
         elif cmd == "probe":
             probe(args[0], log)
+        elif cmd == "shot":
+            probe(args[0], log, with_focus=False)
         elif cmd == "focus":
             log.append(f"  {' '.join(args)}: {focus_info()[0]}")
         elif cmd == "auto":
@@ -127,7 +131,7 @@ def run_batch(lines, log):
 
 def body():
     ref = os.environ.get("NAV_REF", "")
-    out = sh(["gh", "api", f"repos/{os.environ['GH_REPO']}/contents/nav-cmd.txt?ref={ref}",
+    out = sh(["gh", "api", f"repos/{os.environ['GH_REPO']}/contents/{CMD}?ref={ref}",
               "-H", "Accept: application/vnd.github.raw"], 30)
     return out.decode(errors="replace")
 
@@ -153,7 +157,7 @@ def main():
             log.append(f"(trajalo {time.time() - t0:.0f} s)")
             with open(os.path.join(OUT, "log.txt"), "w") as f:
                 f.write("\n".join(log))
-            z = f"/tmp/r-{bid}.zip"
+            z = f"/tmp/r-{bid}.zip" if KIND == "tv" else f"/tmp/r-{KIND}-{bid}.zip"
             with zipfile.ZipFile(z, "w") as zf:
                 for f in sorted(os.listdir(OUT)):
                     if f != "tmp.png":
