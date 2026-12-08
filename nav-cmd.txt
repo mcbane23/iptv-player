@@ -1,15 +1,28 @@
-id: 605
+id: 606
 key BACK BACK
 wait 2
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*4
-focus guide-rail
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+wait 5
+key DPAD_LEFT DPAD_UP*10
+focus live-cat-top
+key DPAD_RIGHT DPAD_DOWN*3
+focus ch
 key DPAD_CENTER
-wait 8
-probe g-open
+wait 9
+key DPAD_UP
+wait 1
+key DPAD_UP
+wait 1
+key DPAD_UP
+wait 9
+shot zap-end
+key BACK
+wait 2
+key BACK
+wait 1
+focus after-back
+key DPAD_LEFT DPAD_UP*10
 auto on
-key DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT
-focus 3-guide-prog
-key DPAD_LEFT*8
-focus 3-guide-rail
-key DPAD_RIGHT
-probe 3-guide-return
+key DPAD_DOWN*6
+auto off
+nodes live
