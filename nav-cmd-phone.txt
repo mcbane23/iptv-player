@@ -1,2 +1,9 @@
-id: 600
-shot start
+id: 602
+key BACK BACK BACK
+shell am force-stop com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 10
+tapt Live
+wait 4
+shot a00-live
+nodes live
