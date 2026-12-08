@@ -1,31 +1,11 @@
-id: 10
+id: 11
 auto on
-key DPAD_UP*3 DPAD_DOWN
-key DPAD_CENTER
-wait 3
-probe v00-search
 key BACK
-wait 1
-probe v01-after-back-ime
-key DPAD_DOWN
-probe v02
-key DPAD_DOWN*3
-probe v03
-key DPAD_CENTER
-wait 8
-probe v04-opened
+wait 2
+probe w00
 key BACK
 wait 3
-probe v05-back
-key DPAD_DOWN*12
-probe v06-down
-key DPAD_RIGHT DPAD_RIGHT
-probe v07-right
-key DPAD_CENTER
-wait 5
-probe v08-opened
+probe w01
 key BACK
-wait 3
-probe v09-back
-key DPAD_UP*20
-probe v10-up
+wait 2
+probe w02
