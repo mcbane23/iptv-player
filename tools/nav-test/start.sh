@@ -14,8 +14,11 @@ if [ "$1" = phone ]; then
   adb shell wm density 420 || true
   adb shell settings put system accelerometer_rotation 0 || true
 fi
+# Spori pokretač na emulatoru telefona pravi „ne odgovara” prozore preko aplikacije.
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher > /dev/null 2>&1 || true
 timeout 600 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
 status booted
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher > /dev/null 2>&1 || true
 timeout 300 adb install -r -g "$2"
 status installed
 adb shell settings put secure immersive_mode_confirmations confirmed || true

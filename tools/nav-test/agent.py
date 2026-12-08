@@ -58,6 +58,39 @@ def focus_info():
     return f"FOKUS {b}: {s}", box
 
 
+def dump_root():
+    adb("shell", "rm", "-f", "/sdcard/u.xml")
+    adb("shell", "uiautomator", "dump", "/sdcard/u.xml", timeout=12)
+    try:
+        return ET.fromstring(adb("shell", "cat", "/sdcard/u.xml", timeout=10))
+    except Exception:
+        return None
+
+
+def node_label(n):
+    texts = []
+    for d in n.iter("node"):
+        t = (d.get("text") or d.get("content-desc") or "").strip()
+        if t and t not in texts:
+            texts.append(t)
+    return " | ".join(texts)[:90]
+
+
+def center(n):
+    m = list(map(int, re.findall(r"\d+", n.get("bounds") or "")))
+    return (m[0] + m[2]) // 2, (m[1] + m[3]) // 2
+
+
+def find(root, text, nth=1):
+    """Najmanji klikabilan/fokusabilan čvor čiji natpis sadrži tekst (bez obzira na velika slova)."""
+    hits = []
+    for n in root.iter("node"):
+        own = ((n.get("text") or "") + " " + (n.get("content-desc") or "")).lower()
+        if text.lower() in own:
+            hits.append(n)
+    return hits[nth - 1] if len(hits) >= nth else None
+
+
 def probe(name, log, with_focus=True):
     png = os.path.join(OUT, "tmp.png")
     with open(png, "wb") as f:
@@ -109,6 +142,33 @@ def run_batch(lines, log):
             auto = args and args[0] == "on"
         elif cmd == "text":
             adb("shell", "input", "text", " ".join(args).replace(" ", "%s"))
+        elif cmd in ("tapt", "longt"):
+            # tapt TEKST [N]: dodir na N-ti element sa tim tekstom (razmak u tekstu = _)
+            text = args[0].replace("_", " ")
+            nth = int(args[1]) if len(args) > 1 else 1
+            root = dump_root()
+            n = find(root, text, nth) if root is not None else None
+            if n is None:
+                log.append(f"  {cmd} {text}: NEMA")
+            else:
+                x, y = center(n)
+                if cmd == "tapt":
+                    adb("shell", "input", "tap", str(x), str(y))
+                else:
+                    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "900")
+                log.append(f"  {cmd} {text}: ({x},{y})")
+        elif cmd == "nodes":
+            root = dump_root()
+            if root is not None:
+                rows = []
+                for n in root.iter("node"):
+                    if n.get("clickable") == "true" or n.get("long-clickable") == "true" or n.get("scrollable") == "true":
+                        rows.append(f"{n.get('bounds')} {'S ' if n.get('scrollable') == 'true' else ''}{node_label(n)}")
+                log.append(f"NODES {' '.join(args)}:\n  " + "\n  ".join(rows[:80]))
+        elif cmd == "rotate":
+            adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+            adb("shell", "settings", "put", "system", "user_rotation", args[0])
+            time.sleep(2)
         elif cmd == "tap":
             adb("shell", "input", "tap", *args)
         elif cmd == "swipe":
