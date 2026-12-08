@@ -1,42 +1,26 @@
-id: 704
-key BACK
-wait 1
-longkey DPAD_CENTER
+id: 705
+key BACK BACK BACK BACK
+shell am force-stop com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 10
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+wait 5
+focus live
+key DPAD_RIGHT
 wait 2
-probe L01-player-longok
-key BACK
-wait 1
-key BACK
-wait 2
-focus after-player
+key DPAD_DOWN
+focus ch
 longkey DPAD_CENTER
 wait 2
 probe L02-channel-long
-nodes ch-menu
+nodes chmenu
 key BACK
 wait 1
 key DPAD_LEFT
-wait 1
+key DPAD_DOWN*3
 focus cat
 longkey DPAD_CENTER
 wait 2
 probe L03-category-long
-nodes cat-menu
-key BACK
-wait 1
-key DPAD_UP*6
-focus top-cat
-key DPAD_DOWN
-focus fav?
-longkey DPAD_CENTER
-wait 2
-probe L04-fav-long
-key BACK
-wait 1
-key DPAD_DOWN
-focus recent?
-longkey DPAD_CENTER
-wait 2
-probe L05-recent-long
-nodes recent-menu
+nodes catmenu
 key BACK
