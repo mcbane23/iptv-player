@@ -1,14 +1,8 @@
-id: 14
+id: 15
 auto on
-key BACK
-wait 2
-key BACK
-wait 3
-probe z00-back-from-player
-key BACK
-wait 3
-probe z01-back-details
-key DPAD_UP DPAD_LEFT
-probe z02-left-from-ontvnow
-key DPAD_RIGHT DPAD_RIGHT DPAD_LEFT DPAD_LEFT
-probe z03
+key DPAD_UP
+probe z10-up
+key DPAD_LEFT
+probe z11-left
+key DPAD_RIGHT
+probe z12-right
