@@ -1,58 +1,50 @@
-id: 603
+id: 604
 key BACK BACK BACK BACK
-shell am force-stop com.bane23.iptvplayer.dev
-shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 8
-focus start
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*2
-focus rail-home
-key DPAD_CENTER
-wait 4
-key DPAD_DOWN DPAD_RIGHT*2
-focus home-item
-key DPAD_LEFT*4
-focus 2-left-into-rail
-key DPAD_DOWN*4
-focus rail-moved
-key DPAD_RIGHT
-focus back-to-home
-key DPAD_LEFT*4
-focus 2-left-again-should-be-home
-key DPAD_DOWN*12
-focus rail-bottom
-key DPAD_CENTER
-wait 3
-key DPAD_DOWN*3 DPAD_CENTER
-wait 2
-key DPAD_DOWN*2
-focus 3-settings-row
-key DPAD_LEFT DPAD_LEFT
-focus 3-settings-rail
-key DPAD_RIGHT
-focus 3-settings-return
-key BACK
-focus 3-settings-group
-key DPAD_LEFT
-key DPAD_RIGHT
-focus 3-settings-group-return
 key DPAD_LEFT DPAD_UP*12 DPAD_DOWN
 focus rail-search
 key DPAD_CENTER
-wait 3
-probe search-open
+wait 2
+text Harbor
+key ENTER
+wait 4
+probe s-after-enter
+auto on
+key DPAD_DOWN DPAD_DOWN
+key DPAD_CENTER
+wait 4
+probe s-opened
 key BACK
-key DPAD_DOWN*2
+wait 3
+probe s-back
+key BACK
+wait 2
+probe s-back2
+auto off
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN
+key DPAD_CENTER
+wait 3
+key BACK
+probe s-reopen
+auto on
+key DPAD_DOWN DPAD_DOWN
 focus 3-search-row
 key DPAD_LEFT
 focus 3-search-rail
 key DPAD_RIGHT
 focus 3-search-return
-key DPAD_UP*3
-focus 3-search-field
-key DPAD_LEFT
+auto off
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3
+auto on
+key DPAD_DOWN DPAD_DOWN
+auto off
+focus guide-rail?
+key DPAD_CENTER
+wait 6
+probe g-open
+auto on
+key DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT
+focus 3-guide-prog
+key DPAD_LEFT*6
+focus 3-guide-rail
 key DPAD_RIGHT
-focus 3-search-field-return
-key DPAD_LEFT DPAD_DOWN*3
-focus rail-live
-key DPAD_DOWN
-focus rail-next
+focus 3-guide-return
