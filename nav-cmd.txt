@@ -1,29 +1,3 @@
-id: 7
-auto on
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 5
-key DPAD_DOWN
-probe t00-season2-focus
-key DPAD_RIGHT DPAD_DOWN*3
-probe t01-ep
-key DPAD_LEFT
-probe t02-left-from-ep
-key DPAD_RIGHT DPAD_DOWN*2 DPAD_CENTER
-wait 12
-probe t03-player
-key DPAD_CENTER
-wait 2
-probe t04-player-ok
-key DPAD_RIGHT DPAD_RIGHT DPAD_DOWN DPAD_UP
-probe t05-player-nav
-key BACK
-wait 1
-probe t06-back1
-key BACK
-wait 4
-probe t07-back2
-key BACK
-wait 3
-probe t08-back3
-logcat
+id: 8
+shell dumpsys media_session | grep -iE "state=|package=|active=" | head -20
+shell dumpsys audio | grep -iE "player piid|state:started" | head -10
