@@ -1,32 +1,33 @@
-id: 17
-shell am force-stop com.bane23.iptvplayer.dev
-shell am start -W -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 10
-probe b00-fresh
+id: 18
 auto on
-key DPAD_LEFT
-key DPAD_DOWN
-probe b01-rail
+key DPAD_LEFT DPAD_DOWN*5
+probe c00-rail-movies
 key DPAD_CENTER
-wait 8
-probe b02-live
-key DPAD_DOWN*6
-probe b03
+wait 10
+probe c01-movies
+key DPAD_UP*4
+probe c02-top
+key DPAD_RIGHT
+probe c03-right-from-top
+key DPAD_LEFT DPAD_DOWN*8
 key DPAD_CENTER
 wait 4
-probe b04-catok
+probe c04-cat-ok
 key DPAD_RIGHT
 wait 2
-probe b05-right
-key DPAD_DOWN*3
-wait 3
-probe b06-ch
-key DPAD_LEFT
-probe b07-left
-key DPAD_LEFT
-probe b08-left2
-key DPAD_RIGHT
-probe b09-right-rail
+key DPAD_DOWN*2 DPAD_RIGHT
+probe c05-grid
+longkey DPAD_CENTER
+wait 2
+probe c06-long
+key DPAD_DOWN DPAD_DOWN DPAD_UP
+probe c07-menu
+key BACK
+wait 1
+probe c08-menu-back
 key BACK
 wait 2
-probe b10-back
+probe c09-back
+key BACK
+wait 2
+probe c10-back2
