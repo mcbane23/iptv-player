@@ -1,11 +1,7 @@
-id: 512
-tap 743 2305
-wait 3
-shot l00-search
-text glass
-wait 3
-shot l01-typed
-key BACK
+id: 513
+swipe 540 1900 540 400 300
 wait 1
-shot l02-imeback
-nodes results
+swipe 540 1900 540 400 300
+wait 1
+shot m00-scrolled
+nodes scrolled
