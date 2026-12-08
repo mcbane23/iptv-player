@@ -1,5 +1,5 @@
-id: 503
-tapt Recent
+id: 504
+tap 690 359
 wait 2
-shot c00-picker
+shot d00-picker
 nodes picker
