@@ -1,19 +1,38 @@
-id: 1
-probe h00-start
+id: 2
 auto on
-key DPAD_DOWN*4 DPAD_UP*4 DPAD_RIGHT*3
-probe h01
-key DPAD_LEFT*5
-probe h02-rail
-key BACK
-probe h03-back-in-rail
-wait 3
-key DPAD_RIGHT
-probe h04
+key DPAD_LEFT DPAD_DOWN
+probe l00-rail-live
 key DPAD_CENTER
-wait 4
-probe h05-details
+wait 3
+probe l01-live-open
+key DPAD_DOWN*3 DPAD_LEFT DPAD_LEFT DPAD_UP DPAD_DOWN*2 DPAD_RIGHT
+probe l02
+key DPAD_RIGHT DPAD_RIGHT DPAD_UP*4
+probe l03-top
+key DPAD_DOWN*2
+key DPAD_CENTER
+wait 6
+probe l04-afterok
+key DPAD_CENTER
+wait 5
+probe l05-player
+key DPAD_UP
+wait 2
+probe l06-zap-up
+key DPAD_DOWN
+wait 2
+key DPAD_CENTER
+wait 2
+probe l07-player-ok
+key BACK
+wait 1
+probe l08-back1
+key BACK
+wait 3
+probe l09-back2
 key BACK
 wait 2
-probe h06-return
-logcat
+probe l10-back3
+key BACK
+wait 2
+probe l11-back4
