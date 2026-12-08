@@ -1,23 +1,27 @@
-id: 12
+id: 13
 auto on
-key DPAD_LEFT DPAD_DOWN*3
-probe x00-rail-guide
+key DPAD_LEFT DPAD_DOWN
+probe y00-rail-live
 key DPAD_CENTER
-wait 10
-probe x01-guide
-key DPAD_DOWN*3 DPAD_RIGHT*3
-probe x02
-key DPAD_LEFT*6
-probe x03-left
-key DPAD_RIGHT DPAD_CENTER
+wait 8
+probe y01-live
+key DPAD_DOWN*5
+probe y02-cat
+key DPAD_CENTER
 wait 3
-probe x04-ok
-key BACK
+probe y03-cat-ok
+key DPAD_RIGHT DPAD_DOWN*4
+probe y04-ch
+key DPAD_LEFT
+probe y05-left
+key DPAD_LEFT
+probe y06-left2
+key DPAD_RIGHT
+probe y07-right-from-rail
+key DPAD_RIGHT
+longkey DPAD_CENTER
 wait 2
-probe x05-back
+probe y08-long
 key BACK
-wait 2
-probe x06-back2
-key BACK
-wait 2
-probe x07-back3
+wait 1
+probe y09-back
