@@ -1,27 +1,14 @@
-id: 13
+id: 14
 auto on
-key DPAD_LEFT DPAD_DOWN
-probe y00-rail-live
-key DPAD_CENTER
-wait 8
-probe y01-live
-key DPAD_DOWN*5
-probe y02-cat
-key DPAD_CENTER
-wait 3
-probe y03-cat-ok
-key DPAD_RIGHT DPAD_DOWN*4
-probe y04-ch
-key DPAD_LEFT
-probe y05-left
-key DPAD_LEFT
-probe y06-left2
-key DPAD_RIGHT
-probe y07-right-from-rail
-key DPAD_RIGHT
-longkey DPAD_CENTER
-wait 2
-probe y08-long
 key BACK
-wait 1
-probe y09-back
+wait 2
+key BACK
+wait 3
+probe z00-back-from-player
+key BACK
+wait 3
+probe z01-back-details
+key DPAD_UP DPAD_LEFT
+probe z02-left-from-ontvnow
+key DPAD_RIGHT DPAD_RIGHT DPAD_LEFT DPAD_LEFT
+probe z03
