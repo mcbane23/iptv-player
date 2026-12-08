@@ -1,44 +1,21 @@
-id: 801
-wait 20
-key BACK BACK BACK
-shell am force-stop com.bane23.iptvplayer.dev
-shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 10
-key DPAD_LEFT DPAD_DOWN*12 DPAD_CENTER
-wait 2
-key DPAD_DOWN*4 DPAD_CENTER
-wait 2
-key DPAD_DOWN
-focus B1-recordings-down
-key DPAD_UP
-focus B1-recordings-up
-key DPAD_LEFT DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+id: 802
+key BACK BACK
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
 wait 5
 focus live
-key DPAD_DOWN
-key DPAD_CENTER
-wait 2
 key DPAD_RIGHT
 wait 1
-key DPAD_DOWN*25
+focus ch1
+key DPAD_DOWN*22
 focus B2-last-ch-down
 longkey DPAD_CENTER
 wait 2
 probe P3-ch-menu
-nodes chmenu
 key DPAD_DOWN
+focus menu2
 key DPAD_CENTER
 wait 3
 probe P3-schedule
 key BACK
 wait 1
 focus after-schedule
-key DPAD_CENTER
-wait 8
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_CENTER
-wait 2
-key DPAD_CENTER
-wait 1
-probe P1-ok-cycle
