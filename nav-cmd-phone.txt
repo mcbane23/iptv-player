@@ -1,2 +1,3 @@
-id: 500
-shot start
+id: 501
+shot a00
+nodes live
