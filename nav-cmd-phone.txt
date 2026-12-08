@@ -1,12 +1,10 @@
-id: 605
-key BACK
-wait 1
-key BACK
-wait 1
-key BACK
+id: 606
+tap 690 359
 wait 2
-tapt Live
+tapt News
 wait 3
-tapt All_channels
-wait 2
-nodes cats
+nodes after-news
+tap 503 213
+wait 4
+shot 14-guide
+nodes guide
