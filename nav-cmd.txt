@@ -1,31 +1,27 @@
-id: 19
+id: 20
 auto on
-key DPAD_LEFT DPAD_DOWN*9
-probe d00-rail-settings
+key DPAD_DOWN DPAD_RIGHT*3
+focus home-start
+key DPAD_LEFT*4
+focus home-rail
+key DPAD_RIGHT
+probe e00-home-return
+key DPAD_LEFT*5 DPAD_DOWN*4 DPAD_CENTER
+wait 8
+key DPAD_DOWN*6
+focus movies-cat
+key DPAD_LEFT DPAD_RIGHT
+probe e01-movies-cat-return
 key DPAD_CENTER
 wait 3
-probe d01-settings
-key DPAD_DOWN*3
-probe d02
-key DPAD_CENTER
-wait 2
-probe d03-group
-key DPAD_DOWN*2
-probe d04
-key DPAD_CENTER
-wait 2
-probe d05-row-ok
-key BACK
-wait 1
-probe d06-back
-key DPAD_DOWN*2
-key BACK
-wait 2
-probe d07-back-group
-key DPAD_LEFT
-probe d08-left
+key DPAD_RIGHT DPAD_DOWN*2
+focus movies-grid
+key DPAD_LEFT*2
 key DPAD_RIGHT
-probe d09-right
-key BACK
-wait 2
-probe d10-back
+probe e02-movies-grid-return
+key DPAD_LEFT*2 DPAD_DOWN*2 DPAD_CENTER
+wait 3
+key DPAD_DOWN*2
+focus playlists
+key DPAD_LEFT DPAD_RIGHT
+probe e03-playlists-return
