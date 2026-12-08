@@ -1,4 +1,47 @@
-id: 101
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*9 DPAD_CENTER
+id: 102
+key DPAD_LEFT DPAD_UP DPAD_CENTER
 wait 3
-probe g00-playlists
+key DPAD_UP DPAD_CENTER
+wait 10
+focus active
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+wait 6
+key DPAD_DOWN DPAD_RIGHT DPAD_DOWN*3
+focus ch
+key DPAD_CENTER
+wait 4
+shot g01-open
+key DPAD_CENTER
+wait 1
+shot g02-ok
+wait 3
+shot g03-ok-4s
+key DPAD_CENTER
+wait 1
+shot g04-ok2
+focus after-ok2
+key DPAD_DOWN
+wait 1
+shot g05-down
+focus after-down
+key DPAD_RIGHT
+wait 1
+shot g06-right
+key DPAD_CENTER
+wait 2
+shot g07-menu
+focus menu
+key BACK
+wait 1
+shot g08-menu-back
+focus after-menu-back
+key BACK
+wait 1
+shot g09-back
+focus after-back
+key DPAD_LEFT
+wait 1
+shot g10-left
+key DPAD_RIGHT
+wait 1
+shot g11-right
