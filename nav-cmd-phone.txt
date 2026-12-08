@@ -1,20 +1,5 @@
-id: 505
-tapt Sports
-wait 2
-shot e00-sports
-tapt Arcade_Sports_2
-wait 4
-key BACK
-wait 2
-shot e01-back
-nodes after
-rotate 1
-wait 3
-shot e02-land
-tapt Bluefield
-wait 4
-shot e03-land-player
-key BACK
-wait 2
-shot e04-land-back
-nodes land
+id: 506
+swipe 520 300 520 900 300
+wait 1
+shot f00-land-top
+nodes landtop
