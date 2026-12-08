@@ -1,21 +1,28 @@
-id: 603
+id: 604
+key BACK BACK BACK
+shell am force-stop com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 10
+tapt Live
+wait 4
 tapt Bluefield_Sports
 wait 9
 key BACK
 wait 3
-shot b00-after-first
-nodes after
-rotate 1
+nodes 11-after-first
+tapt News
 wait 3
-shot b01-land
-tapt Summit_Motor
-wait 8
+tapt TV_guide
+wait 4
+shot 14-guide
+nodes guide
 key BACK
+wait 2
+tapt Settings
 wait 3
-shot b02-land-after-player
-nodes land
-rotate 0
-wait 3
-rotate 1
-wait 3
-shot b03-land-again
+tapt Appearance
+wait 2
+tapt Display_size
+wait 2
+shot 16-dialog
+nodes dialog
