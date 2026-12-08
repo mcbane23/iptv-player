@@ -173,6 +173,7 @@ fun MobileApp(
                     onRecordings = { backStack.push(Recordings) },
                     onDownloads = { backStack.push(Downloads) },
                     onMultiView = { backStack.push(MultiView) },
+                    onArchive = { channelId -> backStack.push(ChannelArchive(channelId)) },
                 )
             }
             entry<Search> {

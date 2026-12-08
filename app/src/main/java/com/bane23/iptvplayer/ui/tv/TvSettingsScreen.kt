@@ -512,7 +512,15 @@ fun TvSettingsScreen(
                                 modifier = Modifier
                                     .then(if (item.id == returnItem) Modifier.focusRequester(returnFocus) else Modifier)
                                     .then(if (index == 0) Modifier.focusRequester(firstItemFocus) else Modifier)
-                                    .then(if (item.id >= 0) Modifier.focusRequester(rowFocus[item.id]) else Modifier),
+                                    .then(if (item.id >= 0) Modifier.focusRequester(rowFocus[item.id]) else Modifier)
+                                    // Gore sa prve i dole sa poslednje stavke ostaje u grupi; ranije je fokus
+                                    // odlazio u bočni meni (Bane, test 8. 12. 2026: grupa Snimanja).
+                                    .onPreviewKeyEvent {
+                                        it.type == KeyEventType.KeyDown && (
+                                            (it.key == Key.DirectionDown && index == items.lastIndex) ||
+                                                (it.key == Key.DirectionUp && index == 0)
+                                            )
+                                    },
                             )
                         }
                     }
@@ -663,7 +671,7 @@ private fun FocusedSummary(
     val focused = focusedChoice() ?: return
     val summary = when (focused) {
         in GROUP_ROW - SettingsGroup.entries.size + 1..GROUP_ROW ->
-            stringResource(SettingsGroup.entries[GROUP_ROW - focused].summary)
+            stringResource(SettingsGroup.entries[GROUP_ROW - focused].tvSummary)
         CATEGORIES_ROW -> stringResource(R.string.settings_categories_summary)
         PARENTAL_ROW -> stringResource(R.string.settings_parental_summary)
         TRAKT_ROW -> stringResource(R.string.settings_trakt_summary)

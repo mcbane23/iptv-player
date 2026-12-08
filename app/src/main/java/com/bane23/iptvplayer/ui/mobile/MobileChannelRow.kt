@@ -310,7 +310,7 @@ fun MobileChannelCard(
                 )
                 if (onGuide != null) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.guide_title)) },
+                        text = { Text(stringResource(R.string.player_schedule)) },
                         leadingIcon = { Icon(AppIcons.Guide, contentDescription = null) },
                         onClick = {
                             menuOpen = false

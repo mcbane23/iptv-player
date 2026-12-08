@@ -40,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.bane23.iptvplayer.ui.common.userActivity
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -131,6 +134,7 @@ fun TvLiveTvScreen(
     onSearch: () -> Unit,
     onUnlock: () -> Unit,
     onCategories: () -> Unit = {},
+    onArchive: (channelId: Long) -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     channelsViewModel: ChannelListViewModel = hiltViewModel(),
     previewViewModel: ChannelPreviewViewModel = hiltViewModel(),
@@ -331,53 +335,71 @@ fun TvLiveTvScreen(
         if (target == RECENT_CLEAR_ALL) hiddenChannels.clearRecent() else hiddenChannels.removeFromRecent(target)
         pendingRecent = null
     }
+    var scheduleChannel by remember { mutableStateOf<Channel?>(null) }
     menuChannel?.let { channel ->
         val inRecent = selectedCategory == ChannelGroups.RECENT
         val channelLock = lockMenu.channel(channel)
-        val lockBase = if (inRecent) 3 else 2
-        TvActionDialog(
-            title = channel.name,
-            options = listOfNotNull(
-                stringResource(R.string.category_favorites),
-                stringResource(R.string.channel_hide),
-                stringResource(R.string.recent_remove).takeIf { inRecent },
-            ) + channelLock?.actions.orEmpty().map { stringResource(it.label) },
-            onSelect = { option ->
-                if (option >= lockBase) {
-                    channelLock?.actions?.getOrNull(option - lockBase)?.let { action ->
-                        channelLock.run(action)
-                        // Kanal zaključan dok PIN nije unet odmah nestaje iz spiska, kao sakriven.
-                        if (action == LockAction.LOCK && lockMenu.state.hasPin && !lockMenu.state.unlocked) hiddenCount++
-                    }
-                } else if (option == 2) {
-                    if (state.recentCount <= 1) {
-                        pendingRecent = channel.id
-                    } else {
-                        // Fokus se vraća na kanal na vrhu vidljivog dela spiska, kao posle sakrivanja.
-                        hiddenChannels.removeFromRecent(channel.id)
-                        hiddenCount++
-                    }
-                } else if (option == 0) {
-                    if (inFavorites) {
-                        // Bez sekcija kanal odmah izlazi iz „Omiljenih”: fokus se prvo pomeri, pa se kanal
-                        // tek onda ukloni. Sa sekcijama se otvara izbor i čeka se šta će biti.
-                        val direct = state.favoriteLists.isEmpty()
-                        pendingRemoval = ChannelRemoval(channel.id, menuNeighbor, direct)
-                        if (!direct) favoriteLists.favoriteAction(channel.id)
-                    } else {
-                        favoriteLists.favoriteAction(channel.id)
-                    }
+        // Isti redosled kao na telefonu: omiljeni, program kanala, uklanjanje iz nedavnih, sakrivanje,
+        // pa zaključavanje (Bane, 8. 12. 2026).
+        val entries = listOfNotNull(
+            stringResource(R.string.category_favorites) to {
+                if (inFavorites) {
+                    // Bez sekcija kanal odmah izlazi iz „Omiljenih”: fokus se prvo pomeri, pa se kanal
+                    // tek onda ukloni. Sa sekcijama se otvara izbor i čeka se šta će biti.
+                    val direct = state.favoriteLists.isEmpty()
+                    pendingRemoval = ChannelRemoval(channel.id, menuNeighbor, direct)
+                    if (!direct) favoriteLists.favoriteAction(channel.id)
                 } else {
-                    // Fokus prvo prelazi na suseda (kanal koji dolazi na mesto sakrivenog), spisak ostaje gde
-                    // je, pa se kanal tek onda sakriva (Bane, 26. 11.).
-                    pendingRemoval = ChannelRemoval(channel.id, menuNeighbor, direct = true) {
-                        hiddenChannels.hide(channel.id)
-                    }
-                    AppMessages.show(context, R.string.channel_hidden, long = true)
+                    favoriteLists.favoriteAction(channel.id)
                 }
             },
+            stringResource(R.string.player_schedule) to { scheduleChannel = channel },
+            (stringResource(R.string.recent_remove) to {
+                if (state.recentCount <= 1) {
+                    pendingRecent = channel.id
+                } else {
+                    // Fokus se vraća na kanal na vrhu vidljivog dela spiska, kao posle sakrivanja.
+                    hiddenChannels.removeFromRecent(channel.id)
+                    hiddenCount++
+                }
+            }).takeIf { inRecent },
+            stringResource(R.string.channel_hide) to {
+                // Fokus prvo prelazi na suseda (kanal koji dolazi na mesto sakrivenog), spisak ostaje gde
+                // je, pa se kanal tek onda sakriva (Bane, 26. 11.).
+                pendingRemoval = ChannelRemoval(channel.id, menuNeighbor, direct = true) {
+                    hiddenChannels.hide(channel.id)
+                }
+                AppMessages.show(context, R.string.channel_hidden, long = true)
+            },
+        ) + channelLock?.actions.orEmpty().map { action ->
+            stringResource(action.label) to {
+                channelLock?.run(action)
+                // Kanal zaključan dok PIN nije unet odmah nestaje iz spiska, kao sakriven.
+                if (action == LockAction.LOCK && lockMenu.state.hasPin && !lockMenu.state.unlocked) hiddenCount++
+                Unit
+            }
+        }
+        TvActionDialog(
+            title = channel.name,
+            options = entries.map { it.first },
+            onSelect = { option -> entries.getOrNull(option)?.second?.invoke() },
             onClose = { menuChannel = null },
         )
+    }
+    // Program kanala otvoren iz menija kanala (dug OK), isti panel kao u plejeru.
+    scheduleChannel?.let { channel ->
+        Dialog(onDismissRequest = { scheduleChannel = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(modifier = Modifier.fillMaxSize().userActivity(), contentAlignment = Alignment.CenterEnd) {
+                TvChannelSchedulePanel(
+                    channel = channel,
+                    onArchive = {
+                        scheduleChannel = null
+                        onArchive(channel.id)
+                    },
+                    onClose = { scheduleChannel = null },
+                )
+            }
+        }
     }
     // Sakriven kanal nestaje iz spiska zajedno sa fokusom; fokus se vraća na kanal na vrhu vidljivog dela
     // spiska, a kad kanala više nema, na izabranu kategoriju.
@@ -823,6 +845,13 @@ fun TvLiveTvScreen(
                                     val target = sectionStep(rowFocus.sectionStarts(state.favoriteSections.starts()), focusedRow[0], forward = down)
                                     if (target != null) scope.launch { jumpToRow(channelListState, rowFocus, target) }
                                 }
+                                return@onPreviewKeyEvent true
+                            }
+                            // Dole sa poslednjeg kanala ostaje na njemu; ranije je fokus skakao levo na
+                            // „Filter” kad je spisak kratak (Bane, test 8. 12. 2026).
+                            if (event.key == Key.DirectionDown && focusedRow[0] == channels.itemCount - 1 &&
+                                channels.loadState.append.endOfPaginationReached
+                            ) {
                                 return@onPreviewKeyEvent true
                             }
                             if (event.key != Key.DirectionLeft) return@onPreviewKeyEvent false

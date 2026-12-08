@@ -250,7 +250,7 @@ fun TvTrackPanel(
 private fun TvStepRow(choice: StepChoice, modifier: Modifier = Modifier) {
     val primary = MaterialTheme.colorScheme.primary
     TvMenuRow(
-        onClick = {},
+        onClick = { choice.onCycle?.invoke() },
         modifier = modifier.onPreviewKeyEvent { event ->
             val native = event.nativeKeyEvent
             val delta = when (native.keyCode) {
@@ -386,7 +386,7 @@ fun TvChoicePanel(
 
 /**
  * Stavke menija „Podešavanja”; sadržaj oblačića iznad trake (PlayerMenuBubble). Stavka sa više
- * vrednosti se menja strelicama levo/desno (OK je ne menja), a prekidač tasterom OK. Meni ostaje
+ * vrednosti se menja strelicama levo/desno ili tasterom OK (sledeća vrednost ukrug), a prekidač tasterom OK. Meni ostaje
  * otvoren; Nazad ga zatvara (to rešava ekran plejera).
  */
 @Composable
@@ -439,6 +439,8 @@ fun TvQuickSettingsPanel(
                         canDecrease = choice.selected > 0,
                         canIncrease = choice.selected < choice.options.lastIndex,
                         onStep = choice::step,
+                        // OK prelazi na sledeću vrednost, kao dodir na telefonu (Bane, 8. 12. 2026).
+                        onCycle = choice::cycle,
                     ),
                     modifier = focusModifier,
                 )
