@@ -1,28 +1,31 @@
-id: 9
+id: 10
 auto on
-key DPAD_LEFT*6 DPAD_UP*12 DPAD_DOWN
-probe u00-rail-search
+key DPAD_UP*3 DPAD_DOWN
 key DPAD_CENTER
 wait 3
-probe u01-search
-key DPAD_DOWN DPAD_UP
-text friends
+probe v00-search
+key BACK
 wait 1
-probe u02-typed
+probe v01-after-back-ime
 key DPAD_DOWN
-wait 6
-probe u03-results
-key DPAD_DOWN DPAD_RIGHT*2 DPAD_DOWN
-probe u04
+probe v02
+key DPAD_DOWN*3
+probe v03
+key DPAD_CENTER
+wait 8
+probe v04-opened
+key BACK
+wait 3
+probe v05-back
+key DPAD_DOWN*12
+probe v06-down
+key DPAD_RIGHT DPAD_RIGHT
+probe v07-right
 key DPAD_CENTER
 wait 5
-probe u05-opened
+probe v08-opened
 key BACK
 wait 3
-probe u06-back
-key BACK
-wait 2
-probe u07-back2
-key BACK
-wait 2
-probe u08-back3
+probe v09-back
+key DPAD_UP*20
+probe v10-up
