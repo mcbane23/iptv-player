@@ -1,1 +1,19 @@
-id: 0
+id: 1
+probe h00-start
+auto on
+key DPAD_DOWN*4 DPAD_UP*4 DPAD_RIGHT*3
+probe h01
+key DPAD_LEFT*5
+probe h02-rail
+key BACK
+probe h03-back-in-rail
+wait 3
+key DPAD_RIGHT
+probe h04
+key DPAD_CENTER
+wait 4
+probe h05-details
+key BACK
+wait 2
+probe h06-return
+logcat
