@@ -1,33 +1,31 @@
-id: 18
+id: 19
 auto on
-key DPAD_LEFT DPAD_DOWN*5
-probe c00-rail-movies
+key DPAD_LEFT DPAD_DOWN*9
+probe d00-rail-settings
 key DPAD_CENTER
-wait 10
-probe c01-movies
-key DPAD_UP*4
-probe c02-top
-key DPAD_RIGHT
-probe c03-right-from-top
-key DPAD_LEFT DPAD_DOWN*8
+wait 3
+probe d01-settings
+key DPAD_DOWN*3
+probe d02
 key DPAD_CENTER
-wait 4
-probe c04-cat-ok
-key DPAD_RIGHT
 wait 2
-key DPAD_DOWN*2 DPAD_RIGHT
-probe c05-grid
-longkey DPAD_CENTER
+probe d03-group
+key DPAD_DOWN*2
+probe d04
+key DPAD_CENTER
 wait 2
-probe c06-long
-key DPAD_DOWN DPAD_DOWN DPAD_UP
-probe c07-menu
+probe d05-row-ok
 key BACK
 wait 1
-probe c08-menu-back
+probe d06-back
+key DPAD_DOWN*2
 key BACK
 wait 2
-probe c09-back
+probe d07-back-group
+key DPAD_LEFT
+probe d08-left
+key DPAD_RIGHT
+probe d09-right
 key BACK
 wait 2
-probe c10-back2
+probe d10-back
