@@ -1,5 +1,7 @@
-id: 617
-wait 5
+id: 618
+shell am force-stop com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 10
 key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*7
 focus rail
 key DPAD_CENTER
