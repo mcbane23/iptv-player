@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -100,10 +99,10 @@ class SearchAllViewModel @Inject constructor(
     private val vodLists = HashMap<VodKind, List<Pair<String, VodItem>>>()
 
     init {
-        // Zaključavanje ili otključavanje menja šta sme da se nađe: spiskovi se čitaju iznova, a
-        // prikazani rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        // Promena zaključavanja menja šta sme da se nađe: spiskovi se čitaju iznova, a prikazani
+        // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
         viewModelScope.launch {
-            vod.lockChanges.distinctUntilChanged().drop(1).collect {
+            vod.strictLockChanges.drop(1).collect {
                 vodLists.clear()
                 val query = _state.value.query
                 if (query.isNotBlank()) setQuery(query, wait = false)
@@ -168,7 +167,8 @@ class SearchAllViewModel @Inject constructor(
     /** Liste bez filmova i serija (M3U) ovde samo ne daju rezultate. */
     private suspend fun searchVod(kind: VodKind, needle: String): List<VodItem> {
         val all = vodLists[kind] ?: try {
-            vod.allItems(kind).map { VodSearch.normalize(it.name) to it }.also { vodLists[kind] = it }
+            // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
+            vod.hideLocked(kind, vod.allItems(kind)).map { VodSearch.normalize(it.name) to it }.also { vodLists[kind] = it }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

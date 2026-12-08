@@ -5,6 +5,7 @@ import com.bane23.iptvplayer.data.db.ChannelHit
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import androidx.paging.filter
 import androidx.paging.map
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
@@ -35,7 +36,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -160,8 +163,31 @@ class ChannelRepository @Inject constructor(
      * [categoryId] može biti i posebna grupa iz [ChannelGroups].
      * [startIndex] je redni broj kanala od kog lista treba da krene (npr. kanal koji se trenutno gleda).
      */
-    fun channels(playlistId: Long, categoryId: Long?, startIndex: Int = 0): Flow<PagingData<Channel>> =
-        if (categoryId == ChannelGroups.FAVORITES) favoriteChannels(playlistId, startIndex) else Pager(
+    fun channels(playlistId: Long, categoryId: Long?, startIndex: Int = 0): Flow<PagingData<Channel>> = when {
+        categoryId == ChannelGroups.FAVORITES -> withoutStrictLocks { favoriteChannels(playlistId, startIndex) }
+        ChannelGroups.favoriteListId(categoryId) != null -> withoutStrictLocks { groupChannels(playlistId, categoryId, startIndex) }
+        else -> groupChannels(playlistId, categoryId, startIndex)
+    }
+
+    /**
+     * Spisak bez kanala izabranih za zaključavanje, i dok je PIN unet: omiljeni i pretraga su mešoviti
+     * spiskovi, a tamo se zaključano ne prikazuje nikad (Bane, 2026-12-08). Pri promeni zaključavanja
+     * spisak se čita iznova.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun withoutStrictLocks(pages: () -> Flow<PagingData<Channel>>): Flow<PagingData<Channel>> =
+        locks.strictChannelLocks.flatMapLatest { locked ->
+            if (locked.isEmpty) pages() else pages().map { page -> page.filter { !locked.hides(it.playlistId, it.categoryId, it.stableKey) } }
+        }
+
+    /** Kanali koji se ne prikazuju u mešovitim spiskovima (Početna, pretraga, omiljeni). */
+    private suspend fun strictlyLocked(locked: ChannelLocks, channelId: Long): Boolean {
+        if (locked.isEmpty) return false
+        val channel = channelDao.getById(channelId) ?: return false
+        return locked.hides(channel.playlistId, channel.categoryId, channel.stableKey)
+    }
+
+    private fun groupChannels(playlistId: Long, categoryId: Long?, startIndex: Int): Flow<PagingData<Channel>> = Pager(
             config = PagingConfig(pageSize = PAGE_SIZE, enablePlaceholders = true, jumpThreshold = PAGE_SIZE * 3),
             initialKey = (startIndex - PAGE_SIZE / 2).coerceAtLeast(0),
             pagingSourceFactory = {
@@ -188,6 +214,10 @@ class ChannelRepository @Inject constructor(
         val text = query.trim()
         if (text.isEmpty()) return flowOf(PagingData.empty())
         val pattern = likePattern(text)
+        return withoutStrictLocks { searchPages(playlistId, text, pattern) }
+    }
+
+    private fun searchPages(playlistId: Long, text: String, pattern: String): Flow<PagingData<Channel>> {
         return flow {
             // Kanali koji odgovaraju uz promašeno slovo nalaze se jednom, pre listanja rezultata.
             val nearIds = nearChannels(playlistId, text, NEAR_LIMIT).map { it.id }
@@ -250,12 +280,16 @@ class ChannelRepository @Inject constructor(
         val known = exact.mapTo(HashSet()) { it.id }
         val near = nearChannels(playlistId, query, limit, favoritesOnly = exact.size >= limit)
             .filter { it.id !in known }
-        return SearchText.favoritesFirst(exact, near) { it.favorite }.take(limit)
+        val locked = locks.strictChannelLocksNow()
+        return SearchText.favoritesFirst(exact, near) { it.favorite }.filter { !strictlyLocked(locked, it.id) }.take(limit)
     }
 
     /** Emisije iz vodiča (u toku ili buduće) čiji naslov sadrži [query]. */
-    suspend fun searchPrograms(playlistId: Long, query: String, limit: Int): List<ProgramHit> =
-        channelDao.searchPrograms(playlistId, likePattern(query), System.currentTimeMillis(), limit)
+    suspend fun searchPrograms(playlistId: Long, query: String, limit: Int): List<ProgramHit> {
+        val locked = locks.strictChannelLocksNow()
+        return channelDao.searchPrograms(playlistId, likePattern(query), System.currentTimeMillis(), limit)
+            .filter { !strictlyLocked(locked, it.channelId) }
+    }
 
     /**
      * Kanali za red „Šta je sada na TV-u” na „Početnoj”: izabrana lista omiljenih [group], ili omiljeni,
@@ -265,13 +299,17 @@ class ChannelRepository @Inject constructor(
     suspend fun homeChannels(playlistId: Long, limit: Int, group: Long = ChannelGroups.FAVORITES): Pair<Long, List<Channel>> {
         val now = System.currentTimeMillis()
         val listId = ChannelGroups.favoriteListId(group)
+        // Zaključani kanali se na „Početnoj” ne vide ni dok je PIN unet (Bane, 2026-12-08).
+        val locked = locks.strictChannelLocksNow()
+        fun List<ChannelWithFavorite>.shown() =
+            if (locked.isEmpty) this else filter { !locked.hides(it.channel.playlistId, it.channel.categoryId, it.channel.stableKey) }
         if (listId != null) {
-            val listed = channelDao.favoriteListTop(playlistId, listId, now, limit)
+            val listed = channelDao.favoriteListTop(playlistId, listId, now, limit).shown()
             if (listed.isNotEmpty()) return group to withNext(listed)
         }
-        val favorites = channelDao.favoritesTop(playlistId, now, limit)
+        val favorites = channelDao.favoritesTop(playlistId, now, limit).shown()
         if (favorites.isNotEmpty()) return ChannelGroups.FAVORITES to withNext(favorites)
-        return ChannelGroups.RECENT to withNext(channelDao.recentTop(playlistId, now, limit))
+        return ChannelGroups.RECENT to withNext(channelDao.recentTop(playlistId, now, limit).shown())
     }
 
     /**
@@ -303,10 +341,15 @@ class ChannelRepository @Inject constructor(
     }
 
     /** ID-jevi kanala posebne grupe (favoriti, nedavno gledano), redom kojim se prikazuju. */
-    suspend fun groupChannelIds(playlistId: Long, groupId: Long): List<Long> = when (groupId) {
-        ChannelGroups.FAVORITES -> channelDao.favoriteIds(playlistId)
-        ChannelGroups.RECENT -> channelDao.recentIds(playlistId)
-        else -> ChannelGroups.favoriteListId(groupId)?.let { channelDao.favoriteListIds(playlistId, it) }.orEmpty()
+    suspend fun groupChannelIds(playlistId: Long, groupId: Long): List<Long> {
+        val ids = when (groupId) {
+            ChannelGroups.FAVORITES -> channelDao.favoriteIds(playlistId)
+            ChannelGroups.RECENT -> channelDao.recentIds(playlistId)
+            else -> ChannelGroups.favoriteListId(groupId)?.let { channelDao.favoriteListIds(playlistId, it) }.orEmpty()
+        }
+        // Kroz omiljene se ni u plejeru ne stiže do zaključanog kanala.
+        val locked = locks.strictChannelLocksNow()
+        return if (locked.isEmpty) ids else ids.filter { !strictlyLocked(locked, it) }
     }
 
     fun observeFavorite(channel: Channel): Flow<Boolean> = flowOfKey(channel.id) { key ->

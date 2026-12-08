@@ -1,7 +1,9 @@
 package com.bane23.iptvplayer.data.repo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Izmišljeni filmovi; proverava da zaključan sadržaj ne promakne u spiskove (Početna, pretraga). */
@@ -45,9 +47,28 @@ class LockedVodTest {
     }
 
     @Test
-    fun `a merged card disappears when any of its versions is locked`() {
-        val list = listOf(item(1, "5", versions = listOf(1, 2)), item(3, "5", versions = listOf(3, 4)))
-        val shown = withoutLockedItems(list, LockedVod(ids = setOf(2), categoryIds = emptySet()))
-        assertEquals(listOf(3L), shown.map { it.id })
+    fun `locked versions drop out of a merged card`() {
+        val list = listOf(
+            item(1, "5", versions = listOf(1, 2, 3)),
+            item(4, "5", versions = listOf(4, 5)),
+            item(6, "5", versions = listOf(6, 7)),
+        )
+        val shown = withoutLockedItems(list, LockedVod(ids = setOf(2, 5, 6), categoryIds = emptySet()))
+        assertEquals(listOf(1L, 4L), shown.map { it.id })
+        assertEquals(listOf(1L, 3L), shown[0].versionIds)
+        assertEquals(listOf(4L), shown[1].versionIds)
+    }
+
+    @Test
+    fun `channel locks hide locked categories and single channels`() {
+        val locks = ChannelLocks(
+            categoryIds = setOf(40L),
+            channelKeys = setOf(LockRepository.itemKey(LockRepository.KIND_CHANNEL, 1, "kanal-b")),
+        )
+        assertTrue(locks.hides(1, 40, "kanal-a"))
+        assertTrue(locks.hides(1, 41, "kanal-b"))
+        assertFalse(locks.hides(2, 41, "kanal-b"))
+        assertFalse(locks.hides(1, null, "kanal-c"))
+        assertTrue(ChannelLocks.NONE.isEmpty)
     }
 }

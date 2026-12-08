@@ -24,6 +24,22 @@ import kotlinx.coroutines.launch
  * Roditeljska zaštita: PIN i zaključane kategorije. Tačan PIN otključava sve dok se ne izađe iz
  * aplikacije (vidi `MainActivity.onStop`) ili dok se u podešavanjima ponovo ne zaključa.
  */
+/**
+ * Kanali skriveni iz mešovitih spiskova: kategorije ([categoryIds], ID-jevi iz baze) i pojedinačni
+ * kanali ([channelKeys], ključevi iz [LockRepository.itemKey]).
+ */
+data class ChannelLocks(val categoryIds: Set<Long>, val channelKeys: Set<String>) {
+    val isEmpty: Boolean get() = categoryIds.isEmpty() && channelKeys.isEmpty()
+
+    fun hides(playlistId: Long, categoryId: Long?, stableKey: String): Boolean =
+        (categoryId != null && categoryId in categoryIds) ||
+            LockRepository.itemKey(LockRepository.KIND_CHANNEL, playlistId, stableKey) in channelKeys
+
+    companion object {
+        val NONE = ChannelLocks(emptySet(), emptySet())
+    }
+}
+
 @Singleton
 class LockRepository @Inject constructor(
     private val settings: SettingsStore,
@@ -53,6 +69,31 @@ class LockRepository @Inject constructor(
     }
 
     suspend fun activeKeysNow(): Set<String> = activeKeys.first()
+
+    /**
+     * Ključevi onoga što se nikad ne prikazuje u mešovitim spiskovima (Početna, pretraga, omiljeni,
+     * nastavak gledanja, čuvar ekrana), ni dok je PIN unet: tamo se zaključan sadržaj vidi samo u
+     * svojoj kategoriji (Bane, 2026-12-08). Prazno kad PIN-a nema.
+     */
+    val strictKeys: Flow<Set<String>> = combine(settings.pinRecord, lockedKeys) { pin, keys ->
+        if (pin == null) emptySet() else keys
+    }.distinctUntilChanged()
+
+    suspend fun strictKeysNow(): Set<String> = strictKeys.first()
+
+    /** Kanali koji se ne prikazuju u mešovitim spiskovima, vidi [strictKeys]. */
+    val strictChannelLocks: Flow<ChannelLocks> = combine(strictKeys, db.categoryDao().observeAllLive()) { keys, categories ->
+        if (keys.isEmpty()) {
+            ChannelLocks.NONE
+        } else {
+            ChannelLocks(
+                categoryIds = categories.filter { liveKey(it.playlistId, it.name) in keys }.mapTo(HashSet()) { it.id },
+                channelKeys = keys.filterTo(HashSet()) { it.startsWith(CHANNEL_ITEM_PREFIX) },
+            )
+        }
+    }.distinctUntilChanged()
+
+    suspend fun strictChannelLocksNow(): ChannelLocks = strictChannelLocks.first()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -203,6 +244,7 @@ class LockRepository @Inject constructor(
         const val KIND_MOVIE = "movie"
         const val KIND_SERIES = "series"
         private const val ITEM_PREFIX = "item|"
+        private const val CHANNEL_ITEM_PREFIX = "$ITEM_PREFIX$KIND_CHANNEL|"
 
         /**
          * Ključ pojedinačno zaključanog sadržaja: [kind] je [KIND_CHANNEL], [KIND_MOVIE] ili

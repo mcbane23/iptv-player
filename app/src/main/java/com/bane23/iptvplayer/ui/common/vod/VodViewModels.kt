@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -696,10 +695,10 @@ class VodSearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     init {
-        // Zaključavanje ili otključavanje menja šta sme da se nađe: spisak se čita iznova, a
-        // prikazani rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        // Promena zaključavanja menja šta sme da se nađe: spisak se čita iznova, a prikazani
+        // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
         viewModelScope.launch {
-            repository.lockChanges.distinctUntilChanged().drop(1).collect {
+            repository.strictLockChanges.drop(1).collect {
                 all = null
                 if (_state.value.query.isNotBlank()) setQuery(_state.value.query)
             }
@@ -733,7 +732,8 @@ class VodSearchViewModel @Inject constructor(
             val items = all ?: try {
                 _state.update { it.copy(loading = true, failed = false) }
                 // Priprema naziva za ceo spisak traje, pa ne ide na glavnoj niti.
-                val list = repository.allItems(kind)
+                // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
+                val list = repository.hideLocked(kind, repository.allItems(kind))
                 withContext(Dispatchers.Default) { list.map { VodSearch.normalize(it.name) to it } }.also { all = it }
             } catch (e: CancellationException) {
                 throw e
