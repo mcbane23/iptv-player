@@ -1,3 +1,28 @@
-id: 8
-shell dumpsys media_session | grep -iE "state=|package=|active=" | head -20
-shell dumpsys audio | grep -iE "player piid|state:started" | head -10
+id: 9
+auto on
+key DPAD_LEFT*6 DPAD_UP*12 DPAD_DOWN
+probe u00-rail-search
+key DPAD_CENTER
+wait 3
+probe u01-search
+key DPAD_DOWN DPAD_UP
+text friends
+wait 1
+probe u02-typed
+key DPAD_DOWN
+wait 6
+probe u03-results
+key DPAD_DOWN DPAD_RIGHT*2 DPAD_DOWN
+probe u04
+key DPAD_CENTER
+wait 5
+probe u05-opened
+key BACK
+wait 3
+probe u06-back
+key BACK
+wait 2
+probe u07-back2
+key BACK
+wait 2
+probe u08-back3
