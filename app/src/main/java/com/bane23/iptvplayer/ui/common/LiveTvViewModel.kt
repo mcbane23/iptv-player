@@ -162,7 +162,11 @@ class LiveTvViewModel @Inject constructor(
                                 // gledani kanal ne prebacuje spisak na „Nedavno” (Bane, test 8. 12. 2026).
                                 ?: startGroups[playlistId]?.takeIf { ui.hasGroup(it) }
                             if (group == null) {
-                                ui.lastCategoryId?.let { startGroups[playlistId] = it }
+                                // Bez zapamćene grupe ekran prikazuje „Sve kanale”: i to se pamti kao početna.
+                                // Dok se kategorije učitavaju, sačuvana kategorija još ne može da se nađe.
+                                val start = ui.lastCategoryId
+                                    ?: ChannelGroups.ALL.takeIf { last == null || ui.categories.isNotEmpty() }
+                                start?.let { startGroups[playlistId] = it }
                                 ui
                             } else {
                                 ui.copy(lastCategoryId = group)

@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.ui.common.label
 import com.bane23.iptvplayer.ui.common.languageSummary
+import com.bane23.iptvplayer.ui.common.SettingChoice
 import com.bane23.iptvplayer.ui.common.SettingsGroup
 import com.bane23.iptvplayer.ui.common.SettingsViewModel
 import com.bane23.iptvplayer.ui.common.SpeedTestViewModel
@@ -136,7 +137,7 @@ fun MobileSettingsScreen(
     val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
         screenPositionChoice(ScreenPosition.fromName(screenPosition), viewModel::setScreenPosition) +
-        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel)
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) + scaleChoice(uiScale, viewModel::setUiScale)
     // Podešavanje čiji se spisak vrednosti trenutno bira, ili null.
     var openChoice by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
@@ -356,14 +357,6 @@ fun MobileSettingsScreen(
                                     summary = stringResource(R.string.settings_classic_look_summary),
                                     checked = classicLook,
                                     onChange = viewModel::setClassicLook,
-                                )
-                                // Svaki dodir prelazi na sledeću veličinu; promena se vidi odmah.
-                                SettingsValueRow(
-                                    title = stringResource(R.string.settings_ui_scale),
-                                    summary = stringResource(R.string.settings_ui_scale_summary),
-                                    value = uiScale.label,
-                                    options = UiScale.choices(isTv = false).map { it.label },
-                                    onClick = { viewModel.setUiScale(UiScale.next(uiScale, isTv = false)) },
                                 )
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_under_cutout),
@@ -820,3 +813,17 @@ private fun QualityScanNotices(scan: QualityScanState) {
 
 /** Broj dodira na napomenu o sadržaju posle kog se pokaže autor. */
 private const val AUTHOR_REVEAL_TAPS = 10
+
+/** Veličina prikaza se bira sa spiska, kao na TV-u, a ne korakom na svaki dodir (Bane, 8. 12. 2026). */
+@Composable
+private fun scaleChoice(current: UiScale, onSelect: (UiScale) -> Unit): SettingChoice {
+    val scales = UiScale.choices(isTv = false)
+    return SettingChoice(
+        title = stringResource(R.string.settings_ui_scale),
+        summary = stringResource(R.string.settings_ui_scale_summary),
+        options = scales.map { it.label },
+        selected = scales.indexOf(current).coerceAtLeast(0),
+        group = SettingsGroup.LOOK,
+        onSelect = { index -> scales.getOrNull(index)?.let(onSelect) },
+    )
+}

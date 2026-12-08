@@ -151,7 +151,8 @@ fun MobileApp(
                     liveTvViewModel = liveTvViewModel,
                     onPlay = { channelId, categoryId -> backStack.push(Player(channelId, categoryId)) },
                     onSearch = { backStack.push(Search) },
-                    onGuide = { playlistId, categoryId -> backStack.push(Guide(playlistId, categoryId)) },
+                    // Vodič prikazuje sve kanale, kao na TV-u (Bane, 8. 12. 2026).
+                    onGuide = { playlistId, _ -> backStack.push(Guide(playlistId, null)) },
                     onOpenVod = { item, series ->
                         if (series) {
                             backStack.push(SeriesDetails(item.id, item.name, item.poster))

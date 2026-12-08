@@ -342,12 +342,18 @@ fun TvSeriesScreen(
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        if (resume != null) {
+                        // Bez započete epizode dugme pušta prvu epizodu, kao na telefonu (Bane, 8. 12. 2026).
+                        val playEpisode = resume ?: details.seasons.first().episodes.firstOrNull()
+                        if (playEpisode != null) {
                             item(key = "resume") {
-                                val resumable = state.progress[resume.id]?.resumable == true
+                                val resumable = state.progress[playEpisode.id]?.resumable == true
                                 TvTextRow(
-                                    text = stringResource(R.string.vod_continue_episode, resume.label()),
-                                    onClick = { onPlay(resume.id, !resumable) },
+                                    text = if (resume != null) {
+                                        stringResource(R.string.vod_continue_episode, playEpisode.label())
+                                    } else {
+                                        stringResource(R.string.vod_play)
+                                    },
+                                    onClick = { onPlay(playEpisode.id, !resumable) },
                                     modifier = Modifier
                                         .focusRequester(firstFocus)
                                         .padding(bottom = 8.dp),
@@ -386,7 +392,7 @@ fun TvSeriesScreen(
                             }
                         }
                         items(details.seasons, key = { it.number }) { season ->
-                            val isFirst = resume == null && season == details.seasons.first()
+                            val isFirst = details.seasons.first().episodes.isEmpty() && resume == null && season == details.seasons.first()
                             val isSelected = season.number == state.selectedSeason
                             TvTextRow(
                                 text = stringResource(R.string.vod_season, season.number),
