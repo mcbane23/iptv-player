@@ -1,28 +1,12 @@
-id: 604
-key BACK BACK BACK
-shell am force-stop com.bane23.iptvplayer.dev
-shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 10
+id: 605
+key BACK
+wait 1
+key BACK
+wait 1
+key BACK
+wait 2
 tapt Live
-wait 4
-tapt Bluefield_Sports
-wait 9
-key BACK
 wait 3
-nodes 11-after-first
-tapt News
-wait 3
-tapt TV_guide
-wait 4
-shot 14-guide
-nodes guide
-key BACK
+tapt All_channels
 wait 2
-tapt Settings
-wait 3
-tapt Appearance
-wait 2
-tapt Display_size
-wait 2
-shot 16-dialog
-nodes dialog
+nodes cats
