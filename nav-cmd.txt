@@ -1,28 +1,5 @@
-id: 606
-key BACK BACK
-wait 2
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+id: 607
+key DPAD_DOWN DPAD_CENTER
 wait 5
-key DPAD_LEFT DPAD_UP*10
-focus live-cat-top
-key DPAD_RIGHT DPAD_DOWN*3
-focus ch
-key DPAD_CENTER
-wait 9
-key DPAD_UP
-wait 1
-key DPAD_UP
-wait 1
-key DPAD_UP
-wait 9
-shot zap-end
-key BACK
-wait 2
-key BACK
-wait 1
-focus after-back
-key DPAD_LEFT DPAD_UP*10
-auto on
-key DPAD_DOWN*6
-auto off
+probe live-open
 nodes live
