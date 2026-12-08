@@ -1,11 +1,23 @@
-id: 11
+id: 12
 auto on
-key BACK
-wait 2
-probe w00
-key BACK
+key DPAD_LEFT DPAD_DOWN*3
+probe x00-rail-guide
+key DPAD_CENTER
+wait 10
+probe x01-guide
+key DPAD_DOWN*3 DPAD_RIGHT*3
+probe x02
+key DPAD_LEFT*6
+probe x03-left
+key DPAD_RIGHT DPAD_CENTER
 wait 3
-probe w01
+probe x04-ok
 key BACK
 wait 2
-probe w02
+probe x05-back
+key BACK
+wait 2
+probe x06-back2
+key BACK
+wait 2
+probe x07-back3
