@@ -1,38 +1,11 @@
-id: 2
+id: 3
+probe p00-start
 auto on
-key DPAD_LEFT DPAD_DOWN
-probe l00-rail-live
-key DPAD_CENTER
-wait 3
-probe l01-live-open
-key DPAD_DOWN*3 DPAD_LEFT DPAD_LEFT DPAD_UP DPAD_DOWN*2 DPAD_RIGHT
-probe l02
-key DPAD_RIGHT DPAD_RIGHT DPAD_UP*4
-probe l03-top
-key DPAD_DOWN*2
-key DPAD_CENTER
-wait 6
-probe l04-afterok
-key DPAD_CENTER
-wait 5
-probe l05-player
-key DPAD_UP
-wait 2
-probe l06-zap-up
-key DPAD_DOWN
-wait 2
+key DPAD_LEFT
+key DPAD_DOWN*6
+probe p01-rail-playlists
 key DPAD_CENTER
 wait 2
-probe l07-player-ok
-key BACK
-wait 1
-probe l08-back1
-key BACK
-wait 3
-probe l09-back2
-key BACK
-wait 2
-probe l10-back3
-key BACK
-wait 2
-probe l11-back4
+probe p02-playlists
+key DPAD_DOWN DPAD_DOWN DPAD_UP DPAD_RIGHT DPAD_RIGHT
+probe p03
