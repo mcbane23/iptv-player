@@ -1,50 +1,15 @@
-id: 604
-key BACK BACK BACK BACK
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN
-focus rail-search
-key DPAD_CENTER
+id: 605
+key BACK BACK
 wait 2
-text Harbor
-key ENTER
-wait 4
-probe s-after-enter
-auto on
-key DPAD_DOWN DPAD_DOWN
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*4
+focus guide-rail
 key DPAD_CENTER
-wait 4
-probe s-opened
-key BACK
-wait 3
-probe s-back
-key BACK
-wait 2
-probe s-back2
-auto off
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN
-key DPAD_CENTER
-wait 3
-key BACK
-probe s-reopen
-auto on
-key DPAD_DOWN DPAD_DOWN
-focus 3-search-row
-key DPAD_LEFT
-focus 3-search-rail
-key DPAD_RIGHT
-focus 3-search-return
-auto off
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3
-auto on
-key DPAD_DOWN DPAD_DOWN
-auto off
-focus guide-rail?
-key DPAD_CENTER
-wait 6
+wait 8
 probe g-open
 auto on
 key DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT
 focus 3-guide-prog
-key DPAD_LEFT*6
+key DPAD_LEFT*8
 focus 3-guide-rail
 key DPAD_RIGHT
-focus 3-guide-return
+probe 3-guide-return
