@@ -1,46 +1,44 @@
-id: 21
+id: 22
 key BACK BACK BACK
 shell am force-stop com.bane23.iptvplayer.dev
 shell am start -W -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
 wait 10
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*7 DPAD_CENTER
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*9 DPAD_CENTER
+wait 3
+key DPAD_UP DPAD_CENTER
 wait 8
-key DPAD_DOWN*6
-focus movies-cat
-key DPAD_LEFT
-focus movies-cat-rail
-key DPAD_RIGHT
-focus movies-cat-return
+key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*3 DPAD_CENTER
+wait 6
+probe f00-live-demo
+auto on
+key DPAD_DOWN DPAD_RIGHT DPAD_DOWN*3
+probe f01-ch
 key DPAD_CENTER
-wait 3
-key DPAD_RIGHT DPAD_DOWN*2 DPAD_RIGHT
-focus movies-grid
-key DPAD_LEFT*3
-focus movies-grid-rail?
-key DPAD_RIGHT
-focus movies-grid-return
-key DPAD_LEFT*3 DPAD_UP*12 DPAD_DOWN*9 DPAD_CENTER
-wait 3
+wait 5
+probe f02-ok1
+key DPAD_CENTER
+wait 5
+probe f03-ok2
+key DPAD_CENTER
+wait 1
+probe f04-controls
+key DPAD_UP
+wait 1
+probe f05-up
 key DPAD_DOWN
-focus playlists
-key DPAD_LEFT
-focus playlists-rail
-key DPAD_RIGHT
-focus playlists-return
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN DPAD_CENTER
-wait 3
+wait 1
+probe f06-down
 key BACK
-key DPAD_DOWN*3
-focus search
-key DPAD_LEFT
-focus search-rail
-key DPAD_RIGHT
-focus search-return
-key DPAD_LEFT DPAD_UP*12 DPAD_DOWN*8 DPAD_CENTER
-wait 8
-key DPAD_DOWN*2 DPAD_RIGHT DPAD_DOWN
-focus series-grid
-key DPAD_LEFT DPAD_LEFT
-focus series-rail
-key DPAD_RIGHT
-focus series-return
+wait 1
+probe f07-back
+key DPAD_UP
+wait 4
+probe f08-zap
+key DPAD_UP
+wait 4
+key BACK
+wait 1
+probe f09-back1
+key BACK
+wait 3
+probe f10-back2
