@@ -51,3 +51,4 @@ adb shell am start -W -n "$PKG/com.bane23.iptvplayer.MainActivity"
 sleep 8
 status agent
 python3 "$DIR/agent.py" /tmp/navout
+# build 1796734964

@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -80,6 +81,8 @@ fun TvSearchAllScreen(
     val showRecent = state.query.isBlank() && recent.isNotEmpty()
     // Posle Nazad iz plejera ili detalja fokus se vraća na otvoreni rezultat, ne u polje za kucanje.
     val back = rememberTvReturnFocus()
+    // Desno iz bočnog menija vraća na stavku gde je bio (Bane, test 8. 12. 2026: vraćalo je u polje i otvaralo tastaturu).
+    back.ReturnFromRail()
     val play: (Long) -> Unit = { id ->
         viewModel.remember()
         back.opened()
@@ -161,6 +164,8 @@ fun TvSearchAllScreen(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(fieldFocus)
+                    .then(back.target(FIELD_KEY))
+                    .onFocusChanged { if (it.isFocused) back.focused(FIELD_KEY) }
                     .tvFieldExit(),
             )
             if (canVoice) {
@@ -194,17 +199,22 @@ fun TvSearchAllScreen(
                             viewModel.submit(query)
                         },
                         onLongClick = { removeMenu = query },
-                        modifier = Modifier.focusRequester(rowFocus),
+                        onFocused = { back.focused("q$query") },
+                        modifier = Modifier.focusRequester(rowFocus).then(back.target("q$query")),
                     ) { color ->
                         RowIcon(AppIcons.History, color)
                         RowText(query, color, Modifier.weight(1f))
                     }
                 }
                 item(key = "q-clear") {
-                    TvListRow(onClick = {
-                        viewModel.clearRecent()
-                        fieldFocus.tryRequestFocus()
-                    }) { color ->
+                    TvListRow(
+                        onClick = {
+                            viewModel.clearRecent()
+                            fieldFocus.tryRequestFocus()
+                        },
+                        onFocused = { back.focused("q-clear") },
+                        modifier = back.target("q-clear"),
+                    ) { color ->
                         RowIcon(AppIcons.Delete, color)
                         RowText(stringResource(R.string.search_recent_clear_all), color, Modifier.weight(1f))
                     }
@@ -382,3 +392,5 @@ private fun RowText(text: String, color: Color, modifier: Modifier) {
         modifier = modifier.padding(start = 16.dp),
     )
 }
+
+private const val FIELD_KEY = "field"

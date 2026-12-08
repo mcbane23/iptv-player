@@ -348,9 +348,16 @@ fun MobileLiveTvScreen(
                         val id = previewId
                         if (showPreview && id != null) previewViewModel.focus(id) else previewViewModel.stop()
                     }
+                    // Kanal otvoren preko celog ekrana: posle povratka položen telefon ga prikazuje u pregledu,
+                    // kao TV (Bane, test 8. 12. 2026: pregled je bio prazan).
+                    var lastOpenedId by rememberSaveable(playlistId) { mutableStateOf<Long?>(null) }
+                    LaunchedEffect(showPreview) {
+                        if (showPreview && previewId == null) previewId = lastOpenedId
+                    }
                     val open: (Long) -> Unit = { channelId ->
                         // Pregled ne sme da drži vezu dok pravi plejer pušta kanal.
                         previewViewModel.stop()
+                        lastOpenedId = channelId
                         onPlay(channelId, categoryId)
                     }
                     // Kanali kao redovi u jednoj koloni, po uzoru na TV, i uspravno i položeno.
@@ -902,7 +909,8 @@ private fun GroupPanel(
     val listState = remember {
         val index = state.categories.indexOfFirst { it.id == selected }
         val pinned = 3 + (if (state.recentCount > 0) 1 else 0) + (if (radioCount > 0) 1 else 0)
-        LazyListState(firstVisibleItemIndex = if (index < 0) 0 else pinned + index - 1)
+        // Kategorija pri vrhu se vidi i bez pomeranja: tada ostaju na vidiku i dugmad iznad spiska (Bane, test 8. 12. 2026).
+        LazyListState(firstVisibleItemIndex = if (index < 0 || pinned + index < SCROLL_FROM_ROW) 0 else pinned + index - 1)
     }
     // Isti izgled kao spisak kategorija kod filmova i serija: svaki red je svoja zaobljena pločica.
     LazyColumn(
@@ -1099,7 +1107,8 @@ private fun PanelRow(
 private fun PanelIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(36.dp)
+            // Šest ikonica (sa izborom liste) mora da stane u širinu levog panela (Bane, test 8. 12. 2026).
+            .size(COMPACT_ICON)
             .clip(CircleShape)
             .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -1107,6 +1116,9 @@ private fun PanelIcon(icon: ImageVector, description: String, onClick: () -> Uni
         Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }
+
+/** Red spiska grupa od kog se spisak pri otvaranju pomera do izabrane kategorije. */
+private const val SCROLL_FROM_ROW = 7
 
 /** Nijedna grupa nije izabrana (dok je otvoren Radio). */
 private const val NO_GROUP = Long.MIN_VALUE

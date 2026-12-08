@@ -45,6 +45,9 @@ class TvReturnFocus internal constructor(
         return if (isTarget) Modifier.focusRequester(requester) else Modifier
     }
 
+    /** Fokus odmah na stavku na kojoj je bio poslednji put (npr. Desno iz bočnog menija); false ako je nema. */
+    fun focusLast(): Boolean = lastKey.value != null && requester.tryRequestFocus()
+
     /**
      * Ako je ovaj prikaz povratak sa otvorene stavke, vraća fokus na nju i javlja da li je uspelo.
      * Spiskovi se slažu tek pri crtanju (a neki stižu iz baze), pa se pokušava više kadrova zaredom.

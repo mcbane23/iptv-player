@@ -610,6 +610,23 @@ fun TvSettingsScreen(
             }
         }
     }
+    // Desno iz bočnog menija vraća fokus na red na kome je bio, a ne na red u visini stavke menija
+    // (Bane, test 8. 12. 2026: sa „Izgled” se vraćalo na „O aplikaciji”).
+    val railReturn = LocalTvRailReturn.current
+    DisposableEffect(railReturn) {
+        val restore = {
+            val row = focusedChoice
+            when {
+                row == null -> false
+                row == LANGUAGE_ROW -> languageFocus.tryRequestFocus()
+                row <= GROUP_ROW -> groupFocus.getOrNull(GROUP_ROW - row)?.tryRequestFocus() == true
+                row >= 0 -> rowFocus.getOrNull(row)?.tryRequestFocus() == true
+                else -> false
+            } || currentGroup?.let { groupFocus[it.ordinal].tryRequestFocus() } == true
+        }
+        railReturn.restore = restore
+        onDispose { if (railReturn.restore === restore) railReturn.restore = null }
+    }
     // Fokus kreće sa reda na kome je bio (posle povratka sa podekrana ili promene jezika).
     LaunchedEffect(Unit) {
         val group = currentGroup

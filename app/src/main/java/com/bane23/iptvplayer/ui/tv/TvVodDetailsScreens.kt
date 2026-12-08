@@ -398,6 +398,11 @@ fun TvSeriesScreen(
                                     // Desno sa sezone vodi na prvu neodgledanu epizodu; ako njen red još
                                     // ne postoji, fokus ide uobičajenim putem.
                                     .onPreviewKeyEvent { event ->
+                                        // Dole sa poslednje sezone ostaje na njoj; ranije je skakao na „Trejler”
+                                        // u levoj koloni (Bane, test 8. 12. 2026).
+                                        if (event.key == Key.DirectionDown && season == details.seasons.last()) {
+                                            return@onPreviewKeyEvent true
+                                        }
                                         event.type == KeyEventType.KeyDown &&
                                             event.key == Key.DirectionRight &&
                                             episodeFocus.tryRequestFocus()

@@ -14,13 +14,14 @@ fun AspectMode.label(): String = when (this) {
     AspectMode.ZOOM -> stringResource(R.string.aspect_zoom)
 }
 
+/** Poruka o grešci; [vod] za film ili epizodu, da ne piše „kanal” (Bane, test 8. 12. 2026). */
 @Composable
-fun PlaybackFailure.message(): String = when (this) {
-    PlaybackFailure.NETWORK -> stringResource(R.string.playback_error_network)
-    PlaybackFailure.NOT_FOUND -> stringResource(R.string.playback_error_not_found)
-    PlaybackFailure.FORBIDDEN -> stringResource(R.string.playback_error_forbidden)
+fun PlaybackFailure.message(vod: Boolean = false): String = when (this) {
+    PlaybackFailure.NETWORK -> stringResource(if (vod) R.string.vod_error_network else R.string.playback_error_network)
+    PlaybackFailure.NOT_FOUND -> stringResource(if (vod) R.string.vod_error_not_found else R.string.playback_error_not_found)
+    PlaybackFailure.FORBIDDEN -> stringResource(if (vod) R.string.vod_error_forbidden else R.string.playback_error_forbidden)
     PlaybackFailure.UNSUPPORTED -> stringResource(R.string.playback_error_unsupported)
-    PlaybackFailure.UNKNOWN -> stringResource(R.string.playback_error_unknown)
+    PlaybackFailure.UNKNOWN -> stringResource(if (vod) R.string.vod_error_unknown else R.string.playback_error_unknown)
 }
 
 /**
@@ -32,10 +33,10 @@ fun statusMessage(ui: PlayerUiState, playback: PlaybackState): String? = statusM
 
 /** Isto, kad se zna samo da li je strim uopšte mogao da se sastavi. */
 @Composable
-fun statusMessage(sourceMissing: Boolean, playback: PlaybackState): String? = when {
-    sourceMissing -> stringResource(R.string.playback_error_source)
+fun statusMessage(sourceMissing: Boolean, playback: PlaybackState, vod: Boolean = false): String? = when {
+    sourceMissing -> stringResource(if (vod) R.string.vod_error_source else R.string.playback_error_source)
     playback.status == PlaybackStatus.FAILED -> {
-        val text = (playback.failure ?: PlaybackFailure.UNKNOWN).message()
+        val text = (playback.failure ?: PlaybackFailure.UNKNOWN).message(vod)
         if (playback.failureDetail.isNullOrBlank()) text else "$text\n\n${playback.failureDetail}"
     }
     playback.status == PlaybackStatus.RETRYING -> stringResource(R.string.playback_retrying)

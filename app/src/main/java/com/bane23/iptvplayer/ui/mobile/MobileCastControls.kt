@@ -94,7 +94,7 @@ fun MobileCastButton(compact: Boolean = false) {
     if (compact) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(COMPACT_ICON)
                 .clip(CircleShape)
                 .clickable(onClickLabel = description, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,

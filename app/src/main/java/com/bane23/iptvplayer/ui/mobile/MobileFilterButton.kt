@@ -66,7 +66,7 @@ internal fun FilterButton(
             onOpen()
             open = true
         },
-        modifier = if (compact) Modifier.size(36.dp) else Modifier,
+        modifier = if (compact) Modifier.size(COMPACT_ICON) else Modifier,
     ) {
         BadgedBox(badge = { if (count > 0) Badge { Text(count.toString()) } }) {
             Icon(
@@ -223,3 +223,6 @@ private fun OptionList(choice: SettingChoice, onDone: () -> Unit) {
         }
     }
 }
+
+/** Veličina malog dugmeta sa ikonicom u redu ikonica levog panela položenog telefona. */
+internal val COMPACT_ICON = 32.dp
