@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interaktivni test navigacije na emulatoru (samo CI, izmišljen sadržaj sa demo_server.py).
 
-Čita komande iz tela skrivenog (draft) izdanja „nav-test”, izvršava ih preko adb-a i rezultat
-(snimci + šta je u fokusu) šalje kao ZIP u isto izdanje. Telo izdanja:
+Čita komande iz fajla nav-cmd.txt na grani testa, izvršava ih preko adb-a i rezultat
+(snimci + šta je u fokusu) šalje kao ZIP u skriveno izdanje „nav-test”. Fajl:
     id: 7
     key DPAD_DOWN*3 DPAD_CENTER
     probe ime
@@ -126,7 +126,9 @@ def run_batch(lines, log):
 
 
 def body():
-    out = sh(["gh", "release", "view", TAG, "--json", "body", "-q", ".body"], 30)
+    ref = os.environ.get("NAV_REF", "")
+    out = sh(["gh", "api", f"repos/{os.environ['GH_REPO']}/contents/nav-cmd.txt?ref={ref}",
+              "-H", "Accept: application/vnd.github.raw"], 30)
     return out.decode(errors="replace")
 
 

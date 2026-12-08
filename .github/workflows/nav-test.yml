@@ -1,7 +1,7 @@
 name: Test navigacije
 
 # Interaktivni test navigacije (TV/telefon) na emulatoru, sa izmišljenim sadržajem sa lažnog servera
-# (tools/play-screenshots/demo_server.py). Komande se zadaju preko tela skrivenog izdanja „nav-test”
+# (tools/play-screenshots/demo_server.py). Komande se zadaju u fajlu nav-cmd.txt na grani, rezultati idu u skriveno izdanje „nav-test”
 # (vidi tools/nav-test/agent.py). Pokreće se samo na claude/** granama kad se menja tools/nav-test.
 on:
   push:
@@ -66,6 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          NAV_REF: ${{ github.ref_name }}
         with:
           api-level: 34
           target: ${{ matrix.target }}
