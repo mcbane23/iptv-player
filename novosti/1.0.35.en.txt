@@ -1,0 +1,1 @@
+Locked content shows only in its own category; even after the PIN it never appears on Home, in search, favorites or continue watching
