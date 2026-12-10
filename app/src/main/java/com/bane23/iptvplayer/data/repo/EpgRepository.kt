@@ -14,6 +14,7 @@ import com.bane23.iptvplayer.data.epg.XmltvParser
 import com.bane23.iptvplayer.data.text.TextCharset
 import com.bane23.iptvplayer.data.xtream.XtreamUrls
 import com.bane23.iptvplayer.domain.NowNext
+import com.bane23.iptvplayer.domain.nowNextOf
 import com.bane23.iptvplayer.domain.PlaylistType
 import com.bane23.iptvplayer.domain.Program
 import java.io.BufferedInputStream
@@ -137,10 +138,10 @@ class EpgRepository @Inject constructor(
         val channel = channelDao.getById(channelId) ?: return NowNext()
         val key = channel.epgKey ?: return NowNext()
         val now = System.currentTimeMillis()
-        val upcoming = epgDao.upcoming(channel.playlistId, key, now, limit = 2).map { it.toDomain() }
-        val current = upcoming.firstOrNull()?.takeIf { it.startMs <= now }
-        val next = if (current != null) upcoming.getOrNull(1) else upcoming.firstOrNull()
-        return NowNext(current, next)
+        // Vodiči ponekad imaju emisije koje se preklapaju (npr. stara emisija sa predugim krajem): zato
+        // se čita nekoliko redova, a „Sledeće” je prva emisija koja tek počinje, ne druga po redu.
+        val upcoming = epgDao.upcoming(channel.playlistId, key, now, limit = NOW_NEXT_ROWS).map { it.toDomain() }
+        return nowNextOf(upcoming, now)
     }
 
     /** Emisije kanala koje tek počinju, najviše [limit], po redu. */
@@ -369,6 +370,8 @@ class EpgRepository @Inject constructor(
 
     private companion object {
         const val HOUR_MS = 3_600_000L
+        /** Redova za „sada i sledeće”: dovoljno i kad se nekoliko emisija preklapa. */
+        const val NOW_NEXT_ROWS = 8
         const val KEEP_PAST_MS = 6 * HOUR_MS
         const val KEEP_ARCHIVE_MS = ArchiveRepository.MAX_DAYS * ArchiveRepository.DAY_MS
         const val KEEP_FUTURE_MS = 48 * HOUR_MS

@@ -77,6 +77,22 @@ class XtreamVodParserTest {
     }
 
     @Test
+    fun `duration prefers clock text and fixes minutes sent as seconds`() {
+        fun duration(info: String) = XtreamVodParser.movie(json("""{"info":$info}""")).durationSeconds
+        // Panel stavi minute u duration_secs, a tačno vreme u duration.
+        assertEquals(7080L, duration("""{"duration_secs":118,"duration":"01:58:00"}"""))
+        // Samo minuti u duration_secs.
+        assertEquals(7080L, duration("""{"duration_secs":"118"}"""))
+        // Ispravne sekunde bez teksta.
+        assertEquals(2700L, duration("""{"duration_secs":2700}"""))
+        // Tekst min:sek.
+        assertEquals(2730L, duration("""{"duration":"45:30"}"""))
+        // Nula i nečitljivo.
+        assertNull(duration("""{"duration_secs":0,"duration":"00:00:00"}"""))
+        assertNull(duration("""{"duration":"n/a"}"""))
+    }
+
+    @Test
     fun `series with episodes as map of seasons`() {
         val series = XtreamVodParser.series(
             json(
