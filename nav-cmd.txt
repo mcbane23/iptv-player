@@ -1,19 +1,11 @@
-id: rt11
-probe t50-start
+id: rt12
+auto on
+key BACK BACK
+auto off
+probe t54
 key DPAD_LEFT
 until Settings DPAD_DOWN
 key DPAD_CENTER
 wait 2
-probe t51-settings
+probe t55-settings
 nodes settings
-until Playlists_and_content DPAD_DOWN
-key DPAD_CENTER
-wait 1
-probe t52-content
-nodes content
-until Parental DPAD_DOWN 25
-key DPAD_CENTER
-wait 1
-probe t53-parental
-nodes parental
-applog
