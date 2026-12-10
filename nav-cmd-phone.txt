@@ -1,4 +1,10 @@
-id: y8ph1
+id: y8ph2
+key BACK
+wait 2
+key BACK
+wait 2
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 3
 tapt Settings
 wait 2
 tapt Language
