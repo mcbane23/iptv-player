@@ -1,24 +1,43 @@
-id: rg5
-key DPAD_CENTER
-wait 4
+id: rg6
 key DPAD_CENTER
 wait 1
-auto on
-key DPAD_DOWN DPAD_RIGHT DPAD_RIGHT
-key DPAD_CENTER
-auto off
-wait 1
-probe t18-audio-menu
 key DPAD_DOWN
-focus d1
-key DPAD_DOWN
-focus d2
-key DPAD_DOWN
-focus d3
-key DPAD_UP
 key DPAD_CENTER
 wait 2
-probe t19-audio-picked
-shell dumpsys media_session | grep -i -E 'state=|description' | head -5
-logcat
+shot t20-audio-2-picked
+key DPAD_CENTER
+wait 1
+probe t21-audio-reopen
+key BACK
+wait 1
+focus after-back-from-menu
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 1
+probe t22-settings-menu
+nodes player-settings
+key BACK
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 1
+probe t23-stream-info
+key BACK
+key DPAD_RIGHT
+key DPAD_CENTER
+wait 2
+probe t24-fav-toggled
+key DPAD_LEFT*4
+key DPAD_CENTER
+wait 1
+probe t25-channels-panel
+key DPAD_DOWN*2
+probe t26-channels-panel-down
+key BACK
+wait 1
+probe t27-back-from-panel
+key DPAD_RIGHT DPAD_CENTER
+wait 1
+probe t28-schedule
+key BACK
+wait 1
 shell logcat -d -b crash | tail -40
