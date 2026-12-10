@@ -163,6 +163,8 @@ class PlayerEngine(
      * plejera zajedno ne napuni memoriju uređaja.
      */
     private val shared: Boolean = false,
+    /** Mali bafer kao kod [shared], a ostalo kao obično: pregled kanala ne treba da skida unapred. */
+    private val smallBuffer: Boolean = false,
 ) {
 
     private val appContext = context.applicationContext
@@ -256,7 +258,7 @@ class PlayerEngine(
     )
 
     /** Bafer koji se širi kad mreža ne stiže da prati film ili epizodu; null u prikazu više kanala. */
-    private val adaptiveLoadControl: SlowNetworkLoadControl? = if (shared) null else loadControl(settings.buffer)
+    private val adaptiveLoadControl: SlowNetworkLoadControl? = if (shared || smallBuffer) null else loadControl(settings.buffer)
 
     val player: ExoPlayer = ExoPlayer.Builder(appContext, renderersFactory)
         .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, httpFactory), extractorsFactory))
@@ -1287,10 +1289,19 @@ class PlayerEngine(
 
     /** Bafer prema podešavanju; „Normalan” ima podrazumevane vrednosti plejera. Na sporoj mreži se sam širi. */
     private fun loadControl(buffer: BufferSize): SlowNetworkLoadControl = when (buffer) {
-        BufferSize.NORMAL -> SlowNetworkLoadControl.create(50_000, 50_000, 2_500, 5_000)
-        BufferSize.SMALL -> SlowNetworkLoadControl.create(8_000, 20_000, 1_000, 2_000)
-        BufferSize.LARGE -> SlowNetworkLoadControl.create(30_000, 90_000, 4_000, 8_000)
+        BufferSize.NORMAL -> SlowNetworkLoadControl.create(50_000, 50_000, 2_500, 5_000, bufferBytesLimit())
+        BufferSize.SMALL -> SlowNetworkLoadControl.create(8_000, 20_000, 1_000, 2_000, bufferBytesLimit())
+        BufferSize.LARGE -> SlowNetworkLoadControl.create(30_000, 90_000, 4_000, 8_000, bufferBytesLimit())
     }
+
+    /**
+     * Najviše memorije za bafer jednog plejera: četvrtina Java memorije aplikacije. Bafer je u toj memoriji,
+     * a podrazumevana granica plejera (oko 140 MB) je veća od cele memorije slabijih TV uređaja (192 MB
+     * na projektoru), pa je kanal visokog protoka posle pola minuta rušio aplikaciju (OutOfMemoryError).
+     * Na uređajima sa više memorije granica raste, do [MAX_BUFFER_BYTES].
+     */
+    private fun bufferBytesLimit(): Int =
+        (Runtime.getRuntime().maxMemory() / 4).coerceIn(MIN_BUFFER_BYTES.toLong(), MAX_BUFFER_BYTES.toLong()).toInt()
 
     /** Mali bafer za prikaz više kanala: najviše oko 20 sekundi ili [SHARED_BUFFER_BYTES] po plejeru. */
     private fun sharedLoadControl(): DefaultLoadControl = DefaultLoadControl.Builder()
@@ -1300,6 +1311,8 @@ class PlayerEngine(
 
     private companion object {
         const val SHARED_BUFFER_BYTES = 24 * 1024 * 1024
+        const val MIN_BUFFER_BYTES = 24 * 1024 * 1024
+        const val MAX_BUFFER_BYTES = 128 * 1024 * 1024
         const val STATS_INTERVAL_MS = 1_000L
         const val MAX_ATTEMPTS = 3
         const val RETRY_DELAY_MS = 1_500L

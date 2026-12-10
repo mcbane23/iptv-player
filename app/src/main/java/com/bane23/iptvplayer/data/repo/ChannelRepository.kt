@@ -329,8 +329,14 @@ class ChannelRepository @Inject constructor(
 
     /**
      * Kanali liste bez programa u vodiču, redom iz liste, bez onih za koje je korisnik rekao da
-     * program nemaju; za znak u vodiču i povezivanje jedan po jedan.
+     * program nemaju; za povezivanje jedan po jedan. Za znak sa brojem je [countWithoutGuide]: velike liste
+     * imaju desetine hiljada takvih kanala, a ceo spisak u memoriji je pred kraj memorije rušio aplikaciju.
      */
+    suspend fun countWithoutGuide(playlistId: Long): Int {
+        val excluded = settings.noGuideChannels.first()
+        return channelDao.withoutGuideKeys(playlistId, System.currentTimeMillis()).count { "$playlistId|$it" !in excluded }
+    }
+
     suspend fun channelsWithoutGuide(playlistId: Long): List<Channel> {
         val excluded = settings.noGuideChannels.first()
         return channelDao.withoutGuide(playlistId, System.currentTimeMillis())

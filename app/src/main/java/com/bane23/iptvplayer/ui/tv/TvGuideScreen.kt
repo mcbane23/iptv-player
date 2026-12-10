@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
 import com.bane23.iptvplayer.ui.common.AppMessages
 import androidx.compose.ui.res.pluralStringResource
@@ -153,7 +155,8 @@ fun TvGuideScreen(
     var linkChannel by remember { mutableStateOf<Channel?>(null) }
     linkChannel?.let { channel -> TvEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
     // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
-    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val missing by viewModel.missingCount.collectAsStateWithLifecycle()
+    val linkScope = rememberCoroutineScope()
     val linkContext = LocalContext.current
     val linkFlow = remember {
         GuideLinkFlowState(
@@ -228,9 +231,9 @@ fun TvGuideScreen(
             TvOutlinedButton(onClick = { if (!status.loading) viewModel.refresh() }) {
                 Text(stringResource(R.string.action_refresh))
             }
-            if (missing.isNotEmpty()) {
-                TvOutlinedButton(onClick = { linkFlow.start(missing) }) {
-                    Text("⚠ " + pluralStringResource(R.plurals.guide_missing, missing.size, missing.size))
+            if (missing > 0) {
+                TvOutlinedButton(onClick = { linkScope.launch { linkFlow.start(viewModel.missingChannels()) } }) {
+                    Text("⚠ " + pluralStringResource(R.plurals.guide_missing, missing, missing))
                 }
             }
             TvClock(modifier = Modifier.padding(start = 12.dp))
