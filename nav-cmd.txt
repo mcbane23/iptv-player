@@ -1,43 +1,57 @@
-id: rg6
+id: rg7
+key DPAD_CENTER
+wait 4
 key DPAD_CENTER
 wait 1
-key DPAD_DOWN
+key DPAD_DOWN DPAD_RIGHT*2 DPAD_CENTER
+wait 1
+probe t30-audio
+key DPAD_DOWN DPAD_CENTER
+wait 1
 key DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_RIGHT*2 DPAD_CENTER
+wait 1
+probe t31-audio-after-pick
+key BACK
+focus back-closes-menu
+key DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_RIGHT*3 DPAD_CENTER
+wait 1
+probe t32-settings
+nodes settings-menu
+key BACK
+focus back-closes-settings
+key DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_RIGHT*4 DPAD_CENTER
+wait 1
+probe t33-streaminfo
+key BACK
+key DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_RIGHT*5 DPAD_CENTER
+wait 1
+probe t34-favorite
 wait 2
-shot t20-audio-2-picked
+shot t34b
 key DPAD_CENTER
 wait 1
-probe t21-audio-reopen
-key BACK
+key DPAD_DOWN DPAD_RIGHT*0 DPAD_CENTER
 wait 1
-focus after-back-from-menu
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 1
-probe t22-settings-menu
-nodes player-settings
-key BACK
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 1
-probe t23-stream-info
-key BACK
-key DPAD_RIGHT
-key DPAD_CENTER
-wait 2
-probe t24-fav-toggled
-key DPAD_LEFT*4
-key DPAD_CENTER
-wait 1
-probe t25-channels-panel
+probe t35-channels
 key DPAD_DOWN*2
-probe t26-channels-panel-down
+probe t36-panel-down
+key BACK
+probe t37-back-panel
+key DPAD_CENTER
+wait 1
+key DPAD_DOWN DPAD_RIGHT*1 DPAD_CENTER
+wait 1
+probe t38-schedule
+key BACK
+probe t39
 key BACK
 wait 1
-probe t27-back-from-panel
-key DPAD_RIGHT DPAD_CENTER
-wait 1
-probe t28-schedule
-key BACK
-wait 1
-shell logcat -d -b crash | tail -40
+probe t40-out
