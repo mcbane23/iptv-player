@@ -130,6 +130,30 @@ def run_batch(lines, log):
         elif cmd == "longkey":
             adb("shell", "input", "keyevent", "--longpress", "KEYCODE_" + args[0])
             time.sleep(0.8)
+        elif cmd == "until":
+            # until TEKST TASTER [max]: pritiska taster dok fokus ne sadrži tekst (razmak = _)
+            text = args[0].replace("_", " ").lower()
+            mx = int(args[2]) if len(args) > 2 else 15
+            info = focus_info()[0]
+            n = 0
+            while text not in info.lower() and n < mx:
+                adb("shell", "input", "keyevent", "KEYCODE_" + args[1])
+                time.sleep(0.7)
+                info = focus_info()[0]
+                n += 1
+            log.append(f"  until {text} ({n}x {args[1]}): {'OK' if text in info.lower() else 'NIJE NAĐENO'} {info}")
+        elif cmd == "has":
+            # has TEKST: da li se tekst vidi bilo gde na ekranu (razmak = _)
+            text = args[0].replace("_", " ").lower()
+            root = dump_root()
+            hits = [node_label(n) for n in root.iter("node") if text in ((n.get("text") or "") + " " + (n.get("content-desc") or "")).lower()] if root is not None else []
+            log.append(f"  has {text}: {'DA ' + str(hits[:3]) if hits else 'NE'}")
+        elif cmd == "applog":
+            pid = adb("shell", "pidof", "com.bane23.iptvplayer.dev").decode().strip()
+            out = adb("logcat", "-d", "-t", "600", "--pid=" + pid, "*:W", timeout=30).decode(errors="replace") if pid else "(nema procesa)"
+            crash = adb("logcat", "-d", "-b", "crash", timeout=30).decode(errors="replace")
+            log.append("APPLOG W:\n" + out[-5000:] + "\nCRASH:\n" + crash[-4000:])
+            adb("logcat", "-c")
         elif cmd == "wait":
             time.sleep(float(args[0]))
         elif cmd == "probe":
