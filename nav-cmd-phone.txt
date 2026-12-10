@@ -1,119 +1,60 @@
-id: u3
-tapt Language
+id: u4
+tapt Boja,_tema
+wait 2
+shot izg1
+swipe 540 1900 540 500 400
 wait 1
-probe lang
-tapt Srpski
-wait 3
-shot sr
+shot izg2
+key BACK
+wait 1
 tapt Liste_i_sadržaj
 wait 2
-shot g1a
-swipe 540 1900 540 500 400
-wait 1
-shot g1b
-swipe 540 1900 540 500 400
-wait 1
-shot g1c
-swipe 540 1900 540 500 400
-wait 1
-shot g1d
+tapt Dodavanje,_izmena
+wait 2
+shot liste
+nodes liste
 key BACK
 wait 1
-tapt Gledanje
+tapt Sakrivanje_kategorija
 wait 2
-shot g2a
-swipe 540 1900 540 500 400
-wait 1
-shot g2b
-swipe 540 1900 540 500 400
-wait 1
-shot g2c
-swipe 540 1900 540 500 400
-wait 1
-shot g2d
+shot kat
 key BACK
 wait 1
-tapt Titlovi_i_zvuk
+tapt Sakriveni_kanali
 wait 2
-shot g3a
-swipe 540 1900 540 500 400
-wait 1
-shot g3b
-swipe 540 1900 540 500 400
-wait 1
-shot g3c
-swipe 540 1900 540 500 400
-wait 1
-shot g3d
+shot sakr
 key BACK
 wait 1
-tapt Izgled
+tapt Zaključavanje_kategorija
 wait 2
-shot g4a
-swipe 540 1900 540 500 400
+shot rod1
+nodes rod
+key BACK
 wait 1
-shot g4b
-swipe 540 1900 540 500 400
-wait 1
-shot g4c
-swipe 540 1900 540 500 400
-wait 1
-shot g4d
 key BACK
 wait 1
 tapt Snimci_i_preuzimanja
 wait 2
-shot g5a
-swipe 540 1900 540 500 400
+tapt Snimljeni_kanali
+wait 2
+shot snim
+key BACK
 wait 1
-shot g5b
-swipe 540 1900 540 500 400
-wait 1
-shot g5c
-swipe 540 1900 540 500 400
-wait 1
-shot g5d
+tapt Filmovi_i_epizode_preuzeti
+wait 2
+shot preuz
+key BACK
 key BACK
 wait 1
 tapt Nalozi_i_uređaji
 wait 2
-shot g6a
-swipe 540 1900 540 500 400
-wait 1
-shot g6b
-swipe 540 1900 540 500 400
-wait 1
-shot g6c
-swipe 540 1900 540 500 400
-wait 1
-shot g6d
+tapt Slanje_lista
+wait 3
+shot prenos
 key BACK
 wait 1
-tapt Slika_i_veza
+tapt Čuvanje_svih
 wait 2
-shot g7a
-swipe 540 1900 540 500 400
-wait 1
-shot g7b
-swipe 540 1900 540 500 400
-wait 1
-shot g7c
-swipe 540 1900 540 500 400
-wait 1
-shot g7d
+shot izvoz
 key BACK
-wait 1
-tapt O_aplikaciji
-wait 2
-shot g8a
-swipe 540 1900 540 500 400
-wait 1
-shot g8b
-swipe 540 1900 540 500 400
-wait 1
-shot g8c
-swipe 540 1900 540 500 400
-wait 1
-shot g8d
 key BACK
-wait 1
