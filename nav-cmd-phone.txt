@@ -1,5 +1,8 @@
-id: rp7
+id: rp8
+shot p11-before
 tap 376 2320
+shot p11-imm
 wait 1
-shot p10-a
-nodes a
+shot p11-1s
+has en
+applog
