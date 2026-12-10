@@ -1,8 +1,15 @@
-id: rp9
-tap 376 2320
+id: rp10
+tapt hbs-srp
+wait 2
+tap 540 1300
 wait 0.5
 tap 376 2320
 wait 1
-shot p12-audio
-has hbs
-has en
+shot p13-audio-after-pick
+rotate 1
+wait 3
+shot p14-landscape
+tap 1200 540
+wait 1
+shot p15-landscape-controls
+nodes land
