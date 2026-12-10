@@ -1,12 +1,11 @@
-id: y8tv7
-key DPAD_LEFT*3
+id: y8tv8
+key DPAD_UP*3
+key DPAD_RIGHT
 wait 1
-until Pretraga DPAD_UP 12
+probe f0
 key DPAD_CENTER
 wait 2
-probe s0
-key DPAD_CENTER
-wait 2
+key DEL*10
 text world
 wait 3
 key BACK
@@ -15,4 +14,3 @@ shot s1
 key DPAD_DOWN*4
 wait 1
 shot s2
-probe s3
