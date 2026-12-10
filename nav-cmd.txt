@@ -1,13 +1,7 @@
-id: rt23
+id: rt24
 key DPAD_LEFT
-until Favorites DPAD_UP 12
+until Search DPAD_UP 10
 key DPAD_CENTER
 wait 2
-probe t77-favorites-open
-has Classic_Reel
-until All_channels DPAD_DOWN 3
-key DPAD_CENTER
-wait 2
-key DPAD_RIGHT
-until Classic DPAD_DOWN 12
-probe t78-allch
+probe t79-search
+nodes search
