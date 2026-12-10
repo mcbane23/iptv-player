@@ -1,2 +1,7 @@
-id: 0
-wait 1
+id: 1
+probe t01-home
+nodes home
+key DPAD_LEFT
+probe t02-rail
+nodes rail
+logcat
