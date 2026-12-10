@@ -403,7 +403,7 @@
     <string name="archive_watch_live">Watch live</string>
     <string name="parental_title">Parental control</string>
     <string name="parental_intro">Set a four-digit PIN. Then choose the categories that open only after the PIN is entered.</string>
-    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app. Locked channels are never kept in recently watched.</string>
+    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app or stop using it (Settings, Lock automatically). Locked channels are never kept in recently watched.</string>
     <string name="parental_lock_again">Lock again</string>
     <string name="parental_change_pin">Change PIN</string>
     <string name="parental_remove_pin">Remove PIN and all locks</string>
