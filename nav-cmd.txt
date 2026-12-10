@@ -1,8 +1,17 @@
-id: u5
-key DPAD_LEFT*3
-wait 1
-until Pretraga DPAD_UP 12
+id: u6
+probe se0
 key DPAD_CENTER
 wait 2
-probe se0
-nodes se0
+shot kb
+text world
+wait 3
+shot se1
+key BACK
+wait 2
+probe se2
+key DPAD_DOWN
+wait 1
+probe se3
+key DPAD_DOWN
+wait 1
+probe se4
