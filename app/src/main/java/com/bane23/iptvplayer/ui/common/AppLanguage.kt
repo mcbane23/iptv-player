@@ -4,6 +4,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.res.Configuration
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
 /** Jezik aplikacije: kao na uređaju ili izričito izabran u podešavanjima. */
@@ -54,6 +59,17 @@ object AppLocale {
         return base.createConfigurationContext(config)
     }
 
+    /** Izabrani jezik, ili null za „Kao uređaj”. */
+    fun localeOrNull(context: Context): Locale? = get(context).tag?.let(Locale::forLanguageTag)
+
+    /**
+     * Posle okretanja ekrana (aktivnost se ne pravi iznova) Android vraća podrazumevani jezik na jezik
+     * uređaja; ovo ga vraća na izabrani, da satnice i datumi ne pređu npr. na 12-časovni sat.
+     */
+    fun reapplyDefault(context: Context) {
+        localeOrNull(context)?.let { if (Locale.getDefault() != it) Locale.setDefault(it) }
+    }
+
     /** Menja jezik i iznova pravi aktivnost, da se svi tekstovi odmah vide na novom jeziku. */
     fun change(context: Context, language: AppLanguage) {
         if (get(context) == language) return
@@ -71,4 +87,24 @@ object AppLocale {
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
+}
+
+/**
+ * Daje ekranima konfiguraciju sa izabranim jezikom. Posle okretanja telefona Compose dobija novu
+ * konfiguraciju sa jezikom uređaja; bez ovoga bi npr. nazivi jezika traka prešli na jezik uređaja.
+ */
+@Composable
+fun AppLocaleConfiguration(content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val locale = remember(context) { AppLocale.localeOrNull(context) }
+    if (locale == null) {
+        content()
+        return
+    }
+    val base = LocalConfiguration.current
+    val config = remember(base, locale) {
+        AppLocale.reapplyDefault(context)
+        if (base.locales[0] == locale) base else Configuration(base).apply { setLocale(locale) }
+    }
+    CompositionLocalProvider(LocalConfiguration provides config, content = content)
 }
