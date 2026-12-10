@@ -1,20 +1,6 @@
-id: uJ
-tap 652 2318
-wait 1
-tap 540 1000
-wait 1
-tap 515 2318
-wait 1
-shot s1
-wait 2
-shot s2
-nodes s2
-key BACK
-wait 1
-tap 540 1000
-wait 1
-tap 925 2318
-shot r1
-wait 1
-shot r2
-nodes r2
+id: uK
+shell pm clear com.bane23.iptvplayer.dev
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 5
+shot f1
+nodes f1
