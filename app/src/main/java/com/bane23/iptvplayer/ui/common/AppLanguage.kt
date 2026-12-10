@@ -46,7 +46,10 @@ object AppLocale {
         val locale = Locale.forLanguageTag(tag)
         // Nazivi jezika i datumi koji se prave van resursa prate isti jezik.
         Locale.setDefault(locale)
-        val config = Configuration(base.resources.configuration)
+        // Samo jezik, ne kopija cele konfiguracije: kopija bi zauvek zadržala položaj ekrana (i ostalo)
+        // iz trenutka pravljenja aktivnosti, pa bi posle okretanja telefona aplikacija i dalje „bila”
+        // uspravna (plejer bez natpisa na čipovima, pogrešan raspored).
+        val config = Configuration()
         config.setLocale(locale)
         return base.createConfigurationContext(config)
     }
