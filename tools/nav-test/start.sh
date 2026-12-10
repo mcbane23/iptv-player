@@ -51,4 +51,4 @@ adb shell am start -W -n "$PKG/com.bane23.iptvplayer.MainActivity"
 sleep 8
 status agent
 python3 "$DIR/agent.py" /tmp/navout
-# krug regresije 2026-12-10
+# krug regresije 2026-12-10, provera popravki

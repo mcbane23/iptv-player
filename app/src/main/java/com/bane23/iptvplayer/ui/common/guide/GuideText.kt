@@ -2,6 +2,7 @@ package com.bane23.iptvplayer.ui.common.guide
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -57,7 +58,8 @@ private object TimeFormat {
 fun timeColumnWidth(style: TextStyle, gap: Dp = 8.dp): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val locale = Locale.getDefault()
+    // Jezik iz konfiguracije: pri promeni jezika aplikacije širina se meri iznova.
+    val locale = LocalConfiguration.current.locales[0]
     return remember(style, gap, locale, density) {
         val widest = java.util.Calendar.getInstance().apply {
             set(java.util.Calendar.HOUR_OF_DAY, 22)

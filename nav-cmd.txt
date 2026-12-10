@@ -1,15 +1,2 @@
-id: rt35
-key BACK
+id: v0
 wait 1
-focus b1
-key BACK
-wait 1
-focus b2
-key BACK
-wait 0.3
-shot t101-exit-toast
-focus b3
-wait 3
-key DPAD_RIGHT
-focus right
-applog
