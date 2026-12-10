@@ -1,16 +1,29 @@
-id: rg9
-auto on
-key DPAD_DOWN
+id: rg10
 key DPAD_CENTER
-key DPAD_UP*3
+wait 4
+key DPAD_CENTER
+wait 1
+auto on
+key DPAD_DOWN DPAD_RIGHT*3 DPAD_CENTER DPAD_DOWN*2 DPAD_CENTER
 auto off
-probe t43-settings-state
 key BACK
 wait 1
-focus after-back
 key BACK
 wait 1
-focus after-back2
 key BACK
 wait 1
-probe t44-out
+focus in-list
+auto on
+key DPAD_LEFT*2
+key DPAD_DOWN*3 DPAD_CENTER
+wait 3
+auto off
+probe t45-movies
+nodes movies
+auto on
+key DPAD_RIGHT*2
+key DPAD_CENTER
+wait 3
+auto off
+probe t46-movie-details
+nodes details
