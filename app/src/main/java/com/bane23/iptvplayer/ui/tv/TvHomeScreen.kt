@@ -151,11 +151,27 @@ fun TvHomeScreen(
             railHold = false
         }
     }
-    BackHandler(enabled = tab != startTab) {
-        focusHomeContent = true
-        railHold = true
-        tab = startTab
+    // Sekcija iz koje je otvorena trenutna (npr. Uživo pre Podešavanja): Nazad se prvo vraća u nju, a tek
+    // odatle na početnu sekciju (Bane, test na TV-u 10. 12.). Pamti se samo jedan korak.
+    var previousTab by rememberSaveable { mutableStateOf<TvTab?>(null) }
+    val openTab: (TvTab) -> Unit = { next ->
+        if (next != tab) {
+            previousTab = tab.takeIf { it != startTab && next != startTab }
+            tab = next
+        }
     }
+    val goBack: () -> Unit = {
+        val back = previousTab
+        previousTab = null
+        railHold = true
+        if (back != null && back != tab) {
+            tab = back
+        } else {
+            focusHomeContent = true
+            tab = startTab
+        }
+    }
+    BackHandler(enabled = tab != startTab) { goBack() }
     val holder = rememberSaveableStateHolder()
     // Podešavanja se posle povratka otvaraju na celom meniju. Uživo zadržava grupu izabranu dok je aplikacija
     // otvorena; na „Nedavno” kreće samo pri pokretanju (Bane, 10. 12. 2026).
@@ -197,11 +213,11 @@ fun TvHomeScreen(
         when {
             picked == TvTab.HOME -> {
                 focusHomeContent = true
-                tab = picked
+                openTab(picked)
             }
 
             picked == tab -> leaveRail()
-            else -> tab = picked
+            else -> openTab(picked)
         }
     }
     // Na početnoj sekciji Nazad iz sadržaja otvara bočni meni, a tek iz menija se izlazi iz aplikacije
@@ -213,7 +229,7 @@ fun TvHomeScreen(
     ExitOnDoubleBack(enabled = tab == startTab && railFocused)
     // U ostalim sekcijama Nazad dok je fokus u meniju prvo sklanja meni.
     BackHandler(enabled = railFocused && tab != startTab) {
-        if (!leaveRail()) tab = startTab
+        if (!leaveRail()) goBack()
     }
     // Stavka „Snima se” ostaje u meniju dok je fokus na njoj i kad se snimanje završi, da fokus ne nestane.
     var recordingFocused by remember { mutableStateOf(false) }
@@ -252,7 +268,7 @@ fun TvHomeScreen(
 
                     TvTab.LIVE -> TvLiveTvScreen(
                         onPlay = onPlay,
-                        onManagePlaylists = { tab = TvTab.PLAYLISTS },
+                        onManagePlaylists = { openTab(TvTab.PLAYLISTS) },
                         onRestore = onRestore,
                         onSearch = onSearch,
                         onUnlock = onUnlock,
