@@ -61,6 +61,7 @@ while read -r -u 3 cmd a b c d e; do
         sleep 2.5
       done ;;
     wait) sleep "$a" ;;
+    cold) adb shell am force-stop "$PKG"; adb shell am start -n "$PKG/com.bane23.iptvplayer.MainActivity" >/dev/null ;;
     shot) adb exec-out screencap -p > "$OUT/$a.png"; echo "snimak $a" ;;
     *) echo "Nepoznat korak: $cmd"; exit 1 ;;
   esac

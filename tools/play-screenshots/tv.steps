@@ -1,46 +1,21 @@
-# Android TV 1920x1080, samo D-pad. Bočni meni: Pretraga, Početna, Uživo, Vodič, Više slika, Filmovi,
-# Serije, Liste, Podešavanja. Fokus na početku stoji na prvom filmu.
+# PRIVREMENO: provera Početne (vraća se pre spajanja).
 shot 01-home
-key DPAD_CENTER
-wait 6
-shot 02-movie
-key BACK
-wait 3
-key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
 key DPAD_DOWN
-key DPAD_CENTER
-wait 5
-shot x-live
-key DPAD_RIGHT
-wait 1
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN
-# Kanal se otvara preko celog ekrana; po povratku Uživo prikazuje pregled tog kanala.
-key DPAD_CENTER
-wait 10
-shot x-live-full
-key DPAD_CENTER
-wait 6
-shot x-player-video
-key DPAD_CENTER
 wait 2
-shot 04-player
-# Prvi BACK bi samo sakrio meni plejera, zato se čeka da se sam sakrije.
-wait 12
-key BACK
-wait 3
-shot 03-live
-key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
-key DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN
-key DPAD_CENTER
-wait 5
-shot x-series
-key DPAD_CENTER
-wait 6
-shot 05-series
-key BACK
-wait 3
-key DPAD_LEFT DPAD_LEFT DPAD_LEFT DPAD_LEFT
+shot h-down1
+key DPAD_DOWN
+wait 2
+shot h-down2
+key DPAD_DOWN
+wait 2
+shot h-down3
 key DPAD_UP DPAD_UP DPAD_UP
-key DPAD_CENTER
-wait 6
-shot 06-guide
+wait 2
+shot h-top
+cold
+shot c-a
+shot c-b
+wait 2
+shot c-c
+wait 4
+shot c-d
