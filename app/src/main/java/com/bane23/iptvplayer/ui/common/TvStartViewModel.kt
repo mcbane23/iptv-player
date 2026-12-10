@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bane23.iptvplayer.data.repo.ChannelRepository
 import com.bane23.iptvplayer.data.repo.ContinueItem
+import com.bane23.iptvplayer.data.repo.HomeChannels
+import com.bane23.iptvplayer.data.repo.VodDiskCache
 import com.bane23.iptvplayer.data.repo.VodItem
 import com.bane23.iptvplayer.data.repo.VodKind
 import com.bane23.iptvplayer.data.repo.VodRepository
@@ -17,7 +19,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -26,6 +30,8 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -39,8 +45,16 @@ import kotlinx.coroutines.sync.withLock
 /** Red „Nastavi gledanje” na „Početnoj”; [waiting] dok se jezičke verzije još spajaju. */
 data class StartContinue(val items: List<ContinueItem> = emptyList(), val waiting: Boolean = false)
 
-/** Kanali za red na „Početnoj”: [group] je grupa iz [ChannelGroups] (omiljeni ili nedavno gledani). */
-data class StartChannels(val group: Long = ChannelGroups.FAVORITES, val channels: List<Channel> = emptyList())
+/**
+ * Kanali za red na „Početnoj”: [group] je grupa iz [ChannelGroups] (omiljeni ili nedavno gledani).
+ * [stored]: red sačuvan pri prošlom prikazu, dok pravi još stiže; ID-jevi kanala su tada možda stari
+ * (lista osvežena u međuvremenu), pa se kanal pre puštanja traži po stalnom ključu.
+ */
+data class StartChannels(
+    val group: Long = ChannelGroups.FAVORITES,
+    val channels: List<Channel> = emptyList(),
+    val stored: Boolean = false,
+)
 
 /**
  * Nedavno dodati filmovi i serije. [loaded] je false dok se spisak još čita; [loading] je vrsta koja
@@ -70,6 +84,11 @@ data class StartPreview(
     val text: String? = null,
     val startMs: Long? = null,
     val stopMs: Long? = null,
+    /** Emisija posle tekuće (kanal). */
+    val next: String? = null,
+    /** Koliko je odgledano (0 do 1) i koliko je ostalo, za stavku iz „Nastavi gledanje”. */
+    val progress: Float? = null,
+    val leftMs: Long? = null,
 )
 
 /** Godina iz datuma izlaska kakav šalje panel („2021-05-14”, „2021”); 0 kad je nema. */
@@ -98,6 +117,7 @@ class TvStartViewModel @Inject constructor(
     private val channels: ChannelRepository,
     private val vod: VodRepository,
     private val settings: SettingsStore,
+    private val disk: VodDiskCache,
 ) : ViewModel() {
 
     /**
@@ -147,21 +167,71 @@ class TvStartViewModel @Inject constructor(
             if (playlistId == null) {
                 flowOf(StartChannels())
             } else {
-                combine(
-                    channels.observeFavoriteCount(playlistId),
-                    channels.observeRecentCount(playlistId),
-                    // Promena sastava lista omiljenih (dodat ili uklonjen kanal iz liste).
-                    channels.observeFavoriteLists(playlistId),
-                    settings.homeNowGroup,
-                    minuteTicks(),
-                ) { _, _, _, group, _ -> group ?: ChannelGroups.FAVORITES }
-                    .mapLatest { wanted ->
-                        val (group, list) = channels.homeChannels(playlistId, CHANNEL_LIMIT, wanted)
-                        StartChannels(group, list)
-                    }
+                flow {
+                    // Red sačuvan pri prošlom prikazu stiže odmah; čitanje iz baze posle pokretanja ume da
+                    // potraje i nekoliko sekundi, a Početna za to vreme ne sme da bude prazna (Bane).
+                    val locks = vod.strictLockChanges.first().lockStamp()
+                    val stored = storedChannels(playlistId, locks)
+                    stored?.let { emit(it) }
+                    var written: HomeChannels? = null
+                    var writtenLocks = locks
+                    emitAll(
+                        combine(
+                            channels.observeFavoriteCount(playlistId),
+                            channels.observeRecentCount(playlistId),
+                            // Promena sastava lista omiljenih (dodat ili uklonjen kanal iz liste).
+                            channels.observeFavoriteLists(playlistId),
+                            settings.homeNowGroup,
+                            // Zaključan kanal nestaje iz reda odmah, pa i iz sačuvanog.
+                            vod.strictLockChanges,
+                            minuteTicks(),
+                        ) { values ->
+                            @Suppress("UNCHECKED_CAST")
+                            ((values[3] as Long?) ?: ChannelGroups.FAVORITES) to (values[4] as Set<String>).lockStamp()
+                        }
+                            .mapLatest { (wanted, lockStamp) ->
+                                val (group, list) = channels.homeChannels(playlistId, CHANNEL_LIMIT, wanted)
+                                // Upisuje se samo kad se red promenio (čita se iznova svakog minuta).
+                                val row = HomeChannels(group, list)
+                                if (row != written || lockStamp != writtenLocks) {
+                                    withContext(Dispatchers.IO) { disk.writeHomeChannels(playlistId, lockStamp, row) }
+                                    written = row
+                                    writtenLocks = lockStamp
+                                }
+                                StartChannels(group, list)
+                            },
+                    )
+                }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * Sačuvan red kanala, ako je upisan pod istim zaključavanjem. Emisija koja se u međuvremenu završila se
+     * ne prikazuje (zna se samo kanal), dok ne stigne pravi red.
+     */
+    private suspend fun storedChannels(playlistId: Long, locks: Long): StartChannels? = withContext(Dispatchers.IO) {
+        val stored = try {
+            disk.readHomeChannels(playlistId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } ?: return@withContext null
+        if (stored.stamp != locks) return@withContext null
+        val now = System.currentTimeMillis()
+        val channels = stored.value.channels.map { channel ->
+            val stop = channel.nowStopMs
+            if (stop != null && stop > now) channel else channel.copy(nowTitle = null, nowStartMs = null, nowStopMs = null, nextTitle = null)
+        }
+        StartChannels(stored.value.group, channels, stored = true)
+    }
+
+    private fun Set<String>.lockStamp(): Long = sorted().hashCode().toLong()
+
+    /** ID kanala iz sačuvanog reda u listi kakva je sada (posle osvežavanja liste ID-jevi se menjaju). */
+    suspend fun currentChannelId(channel: Channel): Long? =
+        if (channel.stableKey.isEmpty()) channel.id else channels.channelIdByKey(channel.playlistId, channel.stableKey)
 
     /** Nedavno dodati filmovi i serije; samo za liste koje ih imaju (Xtream). */
     val added: StateFlow<StartAdded> = vod.activePlaylistId
@@ -262,7 +332,7 @@ class TvStartViewModel @Inject constructor(
                 return@transformLatest
             }
             val known = synchronized(details) { details[target.preview.key] }
-            emit(known ?: target.preview)
+            emit(known?.copy(progress = target.preview.progress, leftMs = target.preview.leftMs) ?: target.preview)
             val vodId = target.vodId
             if (known != null || vodId == null) return@transformLatest
             delay(PREVIEW_DELAY_MS)
@@ -298,11 +368,28 @@ class TvStartViewModel @Inject constructor(
     }
 
     /** Fokus je na filmu ili seriji. */
-    fun focusVod(id: Long, name: String, poster: String?, series: Boolean, year: Int = 0, rating: String? = null) {
-        val key = (if (series) "s" else "m") + id
+    fun focusVod(
+        id: Long,
+        name: String,
+        poster: String?,
+        series: Boolean,
+        year: Int = 0,
+        rating: String? = null,
+        progress: Float? = null,
+        leftMs: Long? = null,
+    ) {
+        val key = (if (series) "s" else "m") + id + (if (progress != null) "c" else "")
         if (focused.value?.preview?.key == key) return
         focused.value = Focused(
-            StartPreview(key = key, title = name, image = poster, year = year, rating = shownRating(rating)),
+            StartPreview(
+                key = key,
+                title = name,
+                image = poster,
+                year = year,
+                rating = shownRating(rating),
+                progress = progress,
+                leftMs = leftMs,
+            ),
             vodId = id,
             series = series,
         )
@@ -319,6 +406,7 @@ class TvStartViewModel @Inject constructor(
                 text = channel.nowTitle,
                 startMs = channel.nowStartMs,
                 stopMs = channel.nowStopMs,
+                next = channel.nextTitle,
             ),
         )
     }

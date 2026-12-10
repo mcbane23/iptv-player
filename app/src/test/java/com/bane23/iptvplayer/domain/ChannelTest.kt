@@ -35,4 +35,24 @@ class ChannelTest {
         assertNull(channel(null, null).nowProgress(2_000))
         assertNull(channel(5_000, 5_000).nowProgress(5_000))
     }
+
+    @Test
+    fun `next is first programme starting after now even when programmes overlap`() {
+        fun p(start: Long, stop: Long, title: String) = Program(start, stop, title, null)
+        val upcoming = listOf(
+            p(1_000, 9_000, "Stara emisija sa predugim krajem"),
+            p(1_500, 3_000, "Odela"),
+            p(3_000, 5_000, "Smrtonosnih 60"),
+        )
+        val result = nowNextOf(upcoming, nowMs = 2_000)
+        assertEquals("Odela", result.now?.title)
+        assertEquals("Smrtonosnih 60", result.next?.title)
+    }
+
+    @Test
+    fun `nothing on now keeps next`() {
+        val result = nowNextOf(listOf(Program(5_000, 6_000, "Kasnije", null)), nowMs = 2_000)
+        assertNull(result.now)
+        assertEquals("Kasnije", result.next?.title)
+    }
 }

@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.data.repo
 
 import android.content.Context
+import com.bane23.iptvplayer.domain.Channel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -19,6 +20,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.DecodeSequenceMode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.decodeToSequence
 import kotlinx.serialization.json.encodeToStream
 
@@ -67,6 +69,16 @@ class VodDiskCache internal constructor(private val root: File) {
 
     fun writeVersions(playlistId: Long, kind: VodKind, items: List<VodItem>) =
         write(file(playlistId, kind, VERSIONS), 0L) { output -> encodeItems(items, output) }
+
+    /**
+     * Red „Šta je sada na TV-u” sa „Početne” kakav je bio pri poslednjem prikazu, da se posle pokretanja
+     * prikaže odmah, dok se pravi red čita iz baze. [locks] opisuje zaključane kanale u času upisa.
+     */
+    fun readHomeChannels(playlistId: Long): VodCached<HomeChannels>? =
+        read(File(File(root, playlistId.toString()), HOME_CHANNELS)) { input -> decodeHomeChannels(input, playlistId) }
+
+    fun writeHomeChannels(playlistId: Long, locks: Long, row: HomeChannels) =
+        write(File(File(root, playlistId.toString()), HOME_CHANNELS), locks) { output -> encodeHomeChannels(row, output) }
 
     /** Briše sačuvane spiskove jedne liste (lista obrisana ili promenjena). */
     fun clear(playlistId: Long) {
@@ -125,6 +137,7 @@ class VodDiskCache internal constructor(private val root: File) {
         const val CATEGORIES = "categories"
         const val ADDED = "added"
         const val VERSIONS = "continue-versions"
+        const val HOME_CHANNELS = "home-channels"
 
         /** Menja se kad se promeni zapis, pa se stari fajlovi samo zanemare. */
         const val VERSION = 1
@@ -169,6 +182,37 @@ class VodDiskCache internal constructor(private val root: File) {
                 .map { VodCategory(it.i, it.n) }
                 .toList()
 
+        @OptIn(ExperimentalSerializationApi::class)
+        fun encodeHomeChannels(row: HomeChannels, output: OutputStream) =
+            json.encodeToStream(
+                StoredHomeChannels.serializer(),
+                StoredHomeChannels(
+                    row.group,
+                    row.channels.map {
+                        StoredChannel(
+                            it.id, it.categoryId, it.name, it.logo, it.number, it.sortOrder, it.favorite, it.nowTitle,
+                            it.nowStartMs, it.nowStopMs, it.archiveDays, it.stableKey, it.nextTitle,
+                        )
+                    },
+                ),
+                output,
+            )
+
+        @OptIn(ExperimentalSerializationApi::class)
+        fun decodeHomeChannels(input: InputStream, playlistId: Long): HomeChannels {
+            val stored = json.decodeFromStream(StoredHomeChannels.serializer(), input)
+            return HomeChannels(
+                stored.g,
+                stored.c.map {
+                    Channel(
+                        id = it.i, playlistId = playlistId, categoryId = it.c, name = it.n, logo = it.l, number = it.no,
+                        sortOrder = it.o, favorite = it.f, nowTitle = it.t, nowStartMs = it.s, nowStopMs = it.e,
+                        archiveDays = it.a, stableKey = it.k, nextTitle = it.x,
+                    )
+                },
+            )
+        }
+
         private fun VodItem.stored() = StoredItem(id, name, poster, rating, extension, tmdbId, added, year, categoryId, versions.takeIf { it.isNotEmpty() })
     }
 }
@@ -191,3 +235,27 @@ internal class StoredItem(
 
 @Serializable
 internal class StoredCategory(val i: String, val n: String)
+
+/** Red „Šta je sada na TV-u”: [group] je grupa iz `ChannelGroups` kojoj kanali pripadaju. */
+data class HomeChannels(val group: Long, val channels: List<Channel>)
+
+@Serializable
+internal class StoredHomeChannels(val g: Long, val c: List<StoredChannel>)
+
+/** Kanal iz reda „Šta je sada na TV-u” na disku (vidi [VodDiskCache.readHomeChannels]). */
+@Serializable
+internal class StoredChannel(
+    val i: Long,
+    val c: Long? = null,
+    val n: String,
+    val l: String? = null,
+    val no: Int? = null,
+    val o: Int = 0,
+    val f: Boolean = false,
+    val t: String? = null,
+    val s: Long? = null,
+    val e: Long? = null,
+    val a: Int? = null,
+    val k: String = "",
+    val x: String? = null,
+)

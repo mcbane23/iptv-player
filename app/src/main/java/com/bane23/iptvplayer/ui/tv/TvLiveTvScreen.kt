@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.tv.material3.MaterialTheme
@@ -1053,9 +1054,24 @@ fun TvLiveTvScreen(
                     val opened = lastChannelId
                     // Dok se čeka da red kanala bude spreman, fokus privremeno stoji u bočnom meniju: meni se
                     // tada ne ističe, pa fokus vizuelno ide pravo na kanal (Bane, 5. 12.).
-                    val restoring = opened != null && openedPlayer
+                    // Ulazak u Uživo iz bočnog menija: fokus ide na kanal koji je gledan poslednji, ako je u
+                    // izabranoj grupi, a ne na vrh spiska (Bane, test na TV-u 10. 12.).
+                    val entering = opened == null && !openedPlayer
+                    val restoring = (opened != null && openedPlayer) || entering
                     if (restoring) railReturn.restoring = true
                     try {
+                    if (entering && focusWatchedChannel(
+                            watched = viewModel.lastWatchedChannelId(),
+                            channels = channels,
+                            listState = channelListState,
+                            focus = channelFocus,
+                            setTarget = { lastChannelId = it },
+                            target = { lastChannelId },
+                            position = { id -> viewModel.positionInGroup(id, selectedCategory) },
+                        )
+                    ) {
+                        return@LaunchedEffect
+                    }
                     if (opened != null && openedPlayer) {
                         // U plejeru je kanal možda promenjen: fokus ide na poslednji gledani. Ako ga u ovom
                         // spisku nema (ili još nije učitan), ostaje kanal koji je otvoren.
@@ -1205,6 +1221,9 @@ private const val ROW_SEARCH = "__search"
 private const val ROW_FILTER = "__filter"
 private const val FOCUS_RESTORE_ATTEMPTS = 10
 private const val FOCUS_RESTORE_STEP_MS = 60L
+
+/** Koliko se najduže čeka da spisak kanala stigne pri ulasku u Uživo (velike liste se čitaju i po par sekundi). */
+private const val WATCHED_LOAD_WAIT_MS = 4_000
 private const val REMEMBER_CATEGORY_DELAY_MS = 1500L
 private const val MOVE_SETTLE_MS = 150L
 private const val PREVIEW_SETTLE_MS = 200L
@@ -1502,6 +1521,57 @@ internal fun sectionStep(starts: List<Int>, current: Int, forward: Boolean): Int
  * Skroluje spisak tako da je red [index] prvi vidljiv i daje fokus baš tom redu (po ID-u kanala). Ne čeka da
  * red ostane prvi vidljiv, jer ga fokus sa razmakom do ivice može malo pomeriti.
  */
+/**
+ * Fokus na kanal [watched] u spisku koji se možda još učitava: čeka da spisak stigne, dovodi red na ekran
+ * (i kad taj deo spiska još nije učitan, preko [position]) i traži fokus. Ako kanala u grupi nema,
+ * vraća cilj na null i false, pa fokus ide kao ranije.
+ */
+private suspend fun focusWatchedChannel(
+    watched: Long?,
+    channels: LazyPagingItems<Channel>,
+    listState: LazyListState,
+    focus: ChannelRowFocus.Target,
+    setTarget: (Long?) -> Unit,
+    target: () -> Long?,
+    position: suspend (Long) -> Int?,
+): Boolean {
+    if (watched == null) return false
+    setTarget(watched)
+    var waited = 0
+    while (channels.itemCount == 0 && waited < WATCHED_LOAD_WAIT_MS) {
+        delay(FOCUS_RESTORE_STEP_MS)
+        waited += FOCUS_RESTORE_STEP_MS.toInt()
+    }
+    var known: Int? = null
+    var asked = false
+    repeat(FOCUS_RESTORE_ATTEMPTS * 2) {
+        if (focus.tryRequestFocus()) {
+            // Fokus koji dolazi spolja (iz bočnog menija) sekcija preusmeri na red na kome je bio poslednji put
+            // (npr. „Svi kanali”), a taj red briše cilj. Tada se traži još jednom, sada iznutra.
+            if (target() == watched) return true
+            setTarget(watched)
+        }
+        val row = channels.itemSnapshotList.indexOfFirst { it?.id == watched }
+        val target = if (row >= 0) {
+            row
+        } else {
+            if (!asked) {
+                asked = true
+                known = position(watched)
+            }
+            known
+        }
+        if (target == null && channels.itemCount > 0 && asked) {
+            setTarget(null)
+            return false
+        }
+        if (target != null && target < channels.itemCount) runCatching { listState.scrollToItem((target - 2).coerceAtLeast(0)) }
+        delay(FOCUS_RESTORE_STEP_MS)
+    }
+    setTarget(null)
+    return false
+}
+
 private suspend fun jumpToRow(listState: LazyListState, rows: ChannelRowFocus, index: Int) {
     runCatching { listState.scrollToItem(index) }
     repeat(FOCUS_RESTORE_ATTEMPTS) { attempt ->

@@ -148,7 +148,7 @@ class ChannelPreviewViewModel @Inject constructor(
     }
 
     private suspend fun createEngine(): PlayerEngine {
-        val created = PlayerEngine(context, viewModelScope, settings.playerSettings.first())
+        val created = PlayerEngine(context, viewModelScope, settings.playerSettings.first(), smallBuffer = true)
         // Pregled je uvek bez zvuka.
         created.player.volume = 0f
         engine = created

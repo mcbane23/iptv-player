@@ -11,7 +11,7 @@ class SlowNetworkLoadControlTest {
     /** Plejer zove ove metode čim se napravi; podrazumevane metode interfejsa bez prosleđivanja bacaju grešku. */
     @Test
     fun `forwards methods the player calls on creation`() {
-        val control = SlowNetworkLoadControl.create(50_000, 50_000, 2_500, 5_000)
+        val control = SlowNetworkLoadControl.create(50_000, 50_000, 2_500, 5_000, maxBytes = 48 * 1024 * 1024)
         val id = PlayerId.UNSET
         control.onPrepared(id)
         assertNotNull(control.getAllocator(id))

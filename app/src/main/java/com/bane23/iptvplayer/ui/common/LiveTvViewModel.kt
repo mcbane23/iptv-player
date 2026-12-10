@@ -182,6 +182,18 @@ class LiveTvViewModel @Inject constructor(
     /** Kanal koji je gledan poslednji; posle izlaska iz plejera fokus u spisku ide na njega. */
     suspend fun lastWatchedChannelId(): Long? = repository.lastWatchedChannelId()
 
+    /**
+     * Mesto kanala u kategoriji ili u „Svi kanali” ([groupId] [ChannelGroups.ALL]), da spisak može da se
+     * pomeri do njega i pre nego što se taj deo učita. Za posebne grupe (omiljeni, nedavno) null.
+     */
+    suspend fun positionInGroup(channelId: Long, groupId: Long): Int? {
+        if (ChannelGroups.isVirtual(groupId)) return null
+        val channel = repository.getChannel(channelId) ?: return null
+        val categoryId = groupId.takeIf { it != ChannelGroups.ALL }
+        if (categoryId != null && channel.categoryId != categoryId) return null
+        return repository.positionOf(channel, categoryId)
+    }
+
     /** Pamti grupu koju je korisnik otvorio; sačuvana grupa važi dok nema nedavno gledanih. */
     fun rememberCategory(groupId: Long) {
         val current = state.value

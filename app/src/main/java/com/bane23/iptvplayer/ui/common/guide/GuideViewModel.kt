@@ -181,22 +181,35 @@ class GuideViewModel @Inject constructor(
     }
 
     /**
-     * Kanali liste bez programa u vodiču, za znak sa brojem i povezivanje jedan po jedan. Prazno dok
-     * vodič nije učitan: tada nema šta da se poveže.
+     * Broj kanala liste bez programa u vodiču, za znak sa brojem. Sam spisak se čita tek kad korisnik krene
+     * da ih povezuje ([missingChannels]): na velikim listama to su desetine hiljada kanala, a ceo spisak
+     * je ostajao u memoriji (OutOfMemoryError na TV-u). 0 dok vodič nije učitan: tada nema šta da se poveže.
      */
-    private val _missing = MutableStateFlow<List<Channel>>(emptyList())
-    val missing: StateFlow<List<Channel>> = _missing.asStateFlow()
+    private val _missingCount = MutableStateFlow(0)
+    val missingCount: StateFlow<Int> = _missingCount.asStateFlow()
 
     fun reloadMissing() {
         val playlistId = scope.value?.playlistId ?: return
         viewModelScope.launch {
-            _missing.value = try {
-                if (!epg.observeStatus(playlistId).first().hasPrograms) emptyList() else channels.channelsWithoutGuide(playlistId)
+            _missingCount.value = try {
+                if (!epg.observeStatus(playlistId).first().hasPrograms) 0 else channels.countWithoutGuide(playlistId)
             } catch (e: kotlin.coroutines.cancellation.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                emptyList()
+                0
             }
+        }
+    }
+
+    /** Kanali bez programa, redom iz liste, za povezivanje jedan po jedan. */
+    suspend fun missingChannels(): List<Channel> {
+        val playlistId = scope.value?.playlistId ?: return emptyList()
+        return try {
+            channels.channelsWithoutGuide(playlistId)
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 

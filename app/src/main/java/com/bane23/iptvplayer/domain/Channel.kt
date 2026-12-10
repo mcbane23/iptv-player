@@ -133,6 +133,16 @@ data class ArchiveProgram(
 /** Šta je na kanalu sada i šta sledi. */
 data class NowNext(val now: Program? = null, val next: Program? = null)
 
+/**
+ * Sada i sledeće iz emisija koje se još nisu završile ([upcoming], po početku). Kad se emisije u vodiču
+ * preklapaju, „sada” je ona koja je poslednja počela, a „sledeće” prva koja počinje posle [nowMs]; nikad
+ * emisija koja je već počela.
+ */
+fun nowNextOf(upcoming: List<Program>, nowMs: Long): NowNext = NowNext(
+    now = upcoming.filter { it.startMs <= nowMs && it.stopMs > nowMs }.maxByOrNull { it.startMs },
+    next = upcoming.filter { it.startMs > nowMs }.minByOrNull { it.startMs },
+)
+
 /** Sve što plejeru treba da pusti kanal. */
 data class StreamSource(
     /** Adrese koje se probaju redom (npr. Xtream `.ts`, pa `.m3u8`). */
