@@ -1,6 +1,30 @@
-id: en1-3
-wait 150
-probe start
-shell logcat -d -s GlowboxDemo:*
-mem start
-heap en1-big-start
+id: en1-4
+key DPAD_LEFT
+wait 1
+until Live DPAD_DOWN 4
+key DPAD_CENTER
+wait 6
+probe live1
+key DPAD_RIGHT
+wait 2
+key DPAD_DOWN*40
+wait 3
+probe live2
+mem live
+key DPAD_LEFT*3
+wait 1
+until guide DPAD_DOWN 6
+key DPAD_CENTER
+wait 10
+probe guide
+key DPAD_DOWN*30
+wait 3
+mem guide
+key DPAD_LEFT*4
+until Settings DPAD_DOWN 10
+key DPAD_CENTER
+wait 4
+probe settings
+mem settings
+heap en1-big-settings
+applog
