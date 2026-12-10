@@ -1,7 +1,18 @@
-id: rt24
+id: rt25
+key DPAD_CENTER
+wait 1
+text Classic
+wait 3
+key BACK
+wait 1
+probe t80-live-search-classic
+nodes res
+key BACK
+wait 1
 key DPAD_LEFT
+focus where
 until Search DPAD_UP 10
 key DPAD_CENTER
 wait 2
-probe t79-search
-nodes search
+probe t81-global-search
+nodes gsearch
