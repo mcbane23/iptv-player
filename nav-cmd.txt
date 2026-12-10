@@ -1,0 +1,6 @@
+id: cb-1
+wait 90
+shot pocetna
+gc
+mem pocetna
+heap pocetna
