@@ -11,11 +11,11 @@ import androidx.compose.ui.platform.LocalContext
 import com.bane23.iptvplayer.R
 import kotlinx.coroutines.delay
 
-private const val EXIT_WINDOW_MS = 2_000L
+private const val EXIT_WINDOW_MS = 3_000L
 
 /**
  * Izlaz iz aplikacije tek na drugi pritisak „Nazad”: prvi samo prikaže poruku, a drugi u roku od
- * dve sekunde prolazi dalje i zatvara aplikaciju. Stavlja se na početni ekran; [enabled] je false
+ * tri sekunde prolazi dalje i zatvara aplikaciju. Stavlja se na početni ekran; [enabled] je false
  * dok „Nazad” na tom ekranu radi nešto drugo (npr. vraća na karticu Uživo).
  */
 @Composable

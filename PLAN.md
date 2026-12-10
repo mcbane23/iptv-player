@@ -1062,7 +1062,7 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] TV: Nazad nikad ne skače sam na „Početnu” (Bane, 10. 12. 2026): u svakoj sekciji Nazad iz sadržaja
       (posle koraka same sekcije) otvara bočni meni; samo Podešavanja, Vodič, Pretraga i Liste prvo vraćaju u
       sekciju iz koje su otvoreni; iz menija dva
-      pritiska izlaze iz aplikacije, kao na Početnoj.
+      pritiska u roku od 3 s izlaze iz aplikacije, kao na Početnoj.
 
 ## 7. Testiranje
 
