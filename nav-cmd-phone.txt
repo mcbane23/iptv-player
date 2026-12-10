@@ -1,13 +1,7 @@
-id: v5
-rotate 0
-wait 3
-shell settings put system accelerometer_rotation 1
-wait 2
-tap 540 1100
-wait 1
-shot r0
+id: v6
 tap 974 1586
-wait 4
-tap 1200 540
-wait 1
-shot r1
+wait 3
+key BACK
+wait 2
+probe m0
+nodes m0
