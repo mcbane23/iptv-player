@@ -180,14 +180,14 @@ fun TvStartScreen(
     val continueWaitingRow = continueLoaded == null
     val addedWaiting = !added.loaded
     val waitingRows = setOfNotNull(
-        "channels".takeIf { channelsWaiting },
         "continue".takeIf { continueWaitingRow },
+        "channels".takeIf { channelsWaiting },
         "movies".takeIf { addedWaiting && added.movies.isEmpty() },
         "series".takeIf { addedWaiting && added.series.isEmpty() },
     )
     val rowKeys = listOfNotNull(
-        "channels".takeIf { channelsWaiting || channels.isNotEmpty() },
         "continue".takeIf { continueWaitingRow || continueItems.isNotEmpty() },
+        "channels".takeIf { channelsWaiting || channels.isNotEmpty() },
         "movies".takeIf { added.movies.isNotEmpty() || addedWaiting },
         "series".takeIf { added.series.isNotEmpty() || addedWaiting },
     )
@@ -298,7 +298,34 @@ fun TvStartScreen(
                 .focusGroup(),
             contentPadding = PaddingValues(bottom = 27.dp),
         ) {
-            // „Šta je sada na TV-u” je prvi red (Bane, 1. 12. 2026, predlog 3a).
+            // „Nastavi gledanje” je prvi red, „Na TV-u sada” ispod njega (Bane, 10. 12. 2026).
+            if ("continue" in waitingRows) {
+                item(key = "continue") { WaitingRow(stringResource(R.string.vod_continue_watching)) }
+            } else if ("continue" in rowKeys) {
+                item(key = "continue") {
+                    StartRow(stringResource(R.string.vod_continue_watching), edgeSpec) {
+                        itemsIndexed(continueItems, key = { _, c -> (if (c.isSeries) "s" else "m") + c.id }) { index, item ->
+                            val focusKey = "continue-" + (if (item.isSeries) "s" else "m") + item.id
+                            PosterCard(
+                                name = item.name,
+                                poster = item.poster,
+                                progress = item.progress,
+                                onClick = {
+                                    returning = true
+                                    onOpenVod(item.toVodItem(), item.isSeries)
+                                },
+                                onFocused = {
+                                    lastFocusKey = focusKey
+                                    showRow("continue")
+                                    viewModel.focusVod(item.id, item.name, item.poster, item.isSeries, progress = item.progress, leftMs = item.leftMs())
+                                },
+                                onLongClick = { menuContinue = item },
+                                modifier = firstFocus("continue", index).then(Modifier.width(POSTER_WIDTH).returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
+                            )
+                        }
+                    }
+                }
+            }
             if ("channels" in waitingRows) {
                 item(key = "channels") { WaitingRow(stringResource(R.string.home_now_on_tv), channels = true) }
             } else if (channels.isNotEmpty()) {
@@ -333,33 +360,6 @@ fun TvStartScreen(
                                     viewModel.focusChannel(channel)
                                 },
                                 modifier = firstFocus("channels", index).then(Modifier.returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
-                            )
-                        }
-                    }
-                }
-            }
-            if ("continue" in waitingRows) {
-                item(key = "continue") { WaitingRow(stringResource(R.string.vod_continue_watching)) }
-            } else if ("continue" in rowKeys) {
-                item(key = "continue") {
-                    StartRow(stringResource(R.string.vod_continue_watching), edgeSpec) {
-                        itemsIndexed(continueItems, key = { _, c -> (if (c.isSeries) "s" else "m") + c.id }) { index, item ->
-                            val focusKey = "continue-" + (if (item.isSeries) "s" else "m") + item.id
-                            PosterCard(
-                                name = item.name,
-                                poster = item.poster,
-                                progress = item.progress,
-                                onClick = {
-                                    returning = true
-                                    onOpenVod(item.toVodItem(), item.isSeries)
-                                },
-                                onFocused = {
-                                    lastFocusKey = focusKey
-                                    showRow("continue")
-                                    viewModel.focusVod(item.id, item.name, item.poster, item.isSeries, progress = item.progress, leftMs = item.leftMs())
-                                },
-                                onLongClick = { menuContinue = item },
-                                modifier = firstFocus("continue", index).then(Modifier.width(POSTER_WIDTH).returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
                             )
                         }
                     }
