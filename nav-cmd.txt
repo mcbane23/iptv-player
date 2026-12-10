@@ -1,42 +1,29 @@
-id: uL
-key DPAD_LEFT*6
-until Uživo DPAD_DOWN 6
-key DPAD_CENTER
-wait 3
-key DPAD_RIGHT
-wait 1
-focus live
-key DPAD_CENTER
-wait 3
-focus prev
-key DPAD_CENTER
+id: v1
 wait 5
-key DPAD_CENTER
-wait 1
-focus ctrl
-key DPAD_DOWN
-wait 1
-focus chips
-until Podešavanja DPAD_RIGHT 6
-key DPAD_CENTER
-wait 2
-probe m_set
 key BACK
 wait 1
-focus back1
-until Zvuk DPAD_LEFT 4
+until Settings DPAD_DOWN 10
 key DPAD_CENTER
 wait 2
-probe m_zvuk
-key BACK
+key DPAD_LEFT
+until Language DPAD_UP 4
+key DPAD_CENTER
 wait 1
-until Favoriti DPAD_RIGHT 6
+until Srpski DPAD_DOWN 4
+key DPAD_CENTER
+wait 3
+key DPAD_LEFT*3
+until Pretraga DPAD_UP 12
 key DPAD_CENTER
 wait 2
-probe m_fav
+key DPAD_CENTER
+wait 2
+text world
+wait 3
+shot se1
 key BACK
-wait 1
-until Informacije DPAD_LEFT 3
-key DPAD_CENTER
 wait 2
-probe m_info
+probe se2
+key DPAD_DOWN*3
+wait 1
+probe se3
