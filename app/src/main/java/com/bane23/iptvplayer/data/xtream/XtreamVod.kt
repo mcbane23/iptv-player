@@ -127,7 +127,7 @@ object XtreamVodParser {
             director = info.text("director"),
             releaseDate = info.text("releasedate") ?: info.text("release_date") ?: info.text("releaseDate"),
             rating = info.text("rating"),
-            durationSeconds = info.text("duration_secs")?.toLongOrNull()?.takeIf { it > 0 },
+            durationSeconds = durationSeconds(info),
             extension = data.text("container_extension"),
             tmdbId = listOf(info.text("tmdb_id"), info.text("tmdb"), data.text("tmdb_id"), data.text("tmdb"))
                 .firstNotNullOfOrNull(::tmdbId),
@@ -184,10 +184,30 @@ object XtreamVodParser {
                     extension = episode.text("container_extension") ?: DEFAULT_EXTENSION,
                     plot = info.text("plot"),
                     image = info.text("movie_image") ?: info.text("cover_big"),
-                    durationSeconds = info.text("duration_secs")?.toLongOrNull()?.takeIf { it > 0 },
+                    durationSeconds = durationSeconds(info),
                 ),
             )
         }
+    }
+
+    /**
+     * Trajanje u sekundama. Paneli šalju `duration` („01:58:00”) i `duration_secs`, ali neki u
+     * `duration_secs` stave minute (118 umesto 7080), pa je film od dva sata ispadao „1 min”. Zato
+     * `duration` ima prednost, a vrednost kraća od [MIN_PLAUSIBLE_SECONDS] se čita kao minuti.
+     */
+    internal fun durationSeconds(info: JsonObject?): Long? {
+        val raw = clock(info.text("duration"))
+            ?: info.text("duration_secs")?.toLongOrNull()?.takeIf { it > 0 }
+            ?: return null
+        return if (raw < MIN_PLAUSIBLE_SECONDS) raw * 60 else raw
+    }
+
+    /** „1:58:00”, „58:30” (min:sek) ili „7080” u sekunde; null za nulu i nečitljivo. */
+    private fun clock(text: String?): Long? {
+        val parts = text?.trim()?.takeIf { it.isNotEmpty() }?.split(':') ?: return null
+        if (parts.size > 3) return null
+        val numbers = parts.map { it.trim().toLongOrNull() ?: return null }
+        return numbers.fold(0L) { total, part -> total * 60 + part }.takeIf { it > 0 }
     }
 
     /** Svi linkovi slika iz polja koje stiže čas kao tekst, čas kao niz linkova; bez ponovljenih. */
@@ -234,4 +254,7 @@ object XtreamVodParser {
     fun tmdbId(text: String?): Long? = text?.trim()?.toLongOrNull()?.takeIf { it > 0 }
 
     const val DEFAULT_EXTENSION = "mp4"
+
+    /** Kraće od pet minuta ne može biti film ni epizoda u sekundama: panel je poslao minute. */
+    private const val MIN_PLAUSIBLE_SECONDS = 300L
 }

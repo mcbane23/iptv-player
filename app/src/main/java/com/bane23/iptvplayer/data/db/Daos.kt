@@ -408,6 +408,15 @@ interface ChannelDao {
     )
     suspend fun withoutGuide(playlistId: Long, now: Long): List<ChannelEntity>
 
+    /** Kao [withoutGuide], ali samo stalni ključevi kanala: za broj kanala bez programa, bez učitavanja celih kanala. */
+    @Query(
+        "SELECT ch.stableKey FROM channels ch WHERE ch.playlistId = :playlistId AND ch.ruleHidden = 0 AND ch.filterHidden = 0 " +
+            "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
+            "AND NOT (ch.epgKey IS NOT NULL AND EXISTS(SELECT 1 FROM epg_programs e WHERE e.playlistId = ch.playlistId " +
+            "AND e.channelKey = ch.epgKey AND e.stopMs > :now)) ORDER BY ch.sortOrder",
+    )
+    suspend fun withoutGuideKeys(playlistId: Long, now: Long): List<String>
+
     /**
      * Radio stanice liste (svaka jednom, redom iz liste), bez onih koje je korisnik sakrio i zaključanih.
      * Filter kanala iz Uživo (kvalitet, zemlja) i pravila za kanale ne važe za radio: stanice nemaju HD

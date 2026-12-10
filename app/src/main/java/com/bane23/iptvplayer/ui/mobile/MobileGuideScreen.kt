@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
 import com.bane23.iptvplayer.ui.common.AppMessages
 import androidx.compose.ui.res.pluralStringResource
@@ -94,7 +96,8 @@ fun MobileGuideScreen(
     var linkChannel by remember { mutableStateOf<Channel?>(null) }
     linkChannel?.let { channel -> MobileEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
     // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
-    val missing by viewModel.missing.collectAsStateWithLifecycle()
+    val missing by viewModel.missingCount.collectAsStateWithLifecycle()
+    val linkScope = rememberCoroutineScope()
     val linkContext = LocalContext.current
     val linkFlow = remember {
         GuideLinkFlowState(
@@ -133,13 +136,13 @@ fun MobileGuideScreen(
                 color = if (status.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            if (missing.isNotEmpty()) {
+            if (missing > 0) {
                 TextButton(
-                    onClick = { linkFlow.start(missing) },
+                    onClick = { linkScope.launch { linkFlow.start(viewModel.missingChannels()) } },
                     modifier = Modifier.padding(horizontal = 4.dp),
                 ) {
                     Text(
-                        text = "⚠ " + pluralStringResource(R.plurals.guide_missing, missing.size, missing.size),
+                        text = "⚠ " + pluralStringResource(R.plurals.guide_missing, missing, missing),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary,
                     )

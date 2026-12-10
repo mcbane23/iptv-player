@@ -22,6 +22,8 @@ import androidx.media3.exoplayer.upstream.Allocator
 class SlowNetworkLoadControl private constructor(
     private val delegate: DefaultLoadControl,
     private val normalMaxMs: Int,
+    /** Najviše memorije za bafer na sporoj mreži: [SLOW_MAX_BYTES], a manje kad uređaj ima malo memorije. */
+    private val slowMaxBytes: Int,
 ) : LoadControl {
     // Kotlin ne prosleđuje sam podrazumevane (default) metode Java interfejsa, a one bez ove klase
     // bacaju grešku; zato se svaka metoda koju plejer zove prosleđuje izričito.
@@ -58,7 +60,7 @@ class SlowNetworkLoadControl private constructor(
         val bufferedMs = parameters.bufferedDurationUs / 1_000
         if (bufferedMs >= normalMaxMs) {
             if (!slowNetwork) return false
-            if (delegate.getAllocator(parameters.playerId).totalBytesAllocated >= SLOW_MAX_BYTES) return false
+            if (delegate.getAllocator(parameters.playerId).totalBytesAllocated >= slowMaxBytes) return false
         }
         return delegate.shouldContinueLoading(parameters)
     }
@@ -67,7 +69,7 @@ class SlowNetworkLoadControl private constructor(
         if (!slowNetwork || !parameters.rebuffering) return delegate.shouldStartPlayback(parameters)
         val playoutMs = Util.getPlayoutDurationForMediaDuration(parameters.bufferedDurationUs, parameters.playbackSpeed) / 1_000
         return playoutMs >= SLOW_RESUME_MS ||
-            delegate.getAllocator(parameters.playerId).totalBytesAllocated >= SLOW_MAX_BYTES
+            delegate.getAllocator(parameters.playerId).totalBytesAllocated >= slowMaxBytes
     }
 
     companion object {
@@ -82,13 +84,14 @@ class SlowNetworkLoadControl private constructor(
 
         /**
          * Bafer sa zadatim trajanjima (kao [DefaultLoadControl.Builder.setBufferDurationsMs]); gornja granica
-         * se na sporoj mreži sama podiže do [SLOW_MAX_MS].
+         * se na sporoj mreži sama podiže do [SLOW_MAX_MS]. Bafer nikad ne zauzima više od [maxBytes] memorije.
          */
         fun create(
             minBufferMs: Int,
             maxBufferMs: Int,
             bufferForPlaybackMs: Int,
             bufferForPlaybackAfterRebufferMs: Int,
+            maxBytes: Int,
         ): SlowNetworkLoadControl {
             val delegate = DefaultLoadControl.Builder()
                 .setBufferDurationsMs(
@@ -97,8 +100,10 @@ class SlowNetworkLoadControl private constructor(
                     bufferForPlaybackMs,
                     bufferForPlaybackAfterRebufferMs,
                 )
+                // Granica memorije važi uvek; trajanja iznad ostaju, samo se kod visokog protoka ranije stane.
+                .setTargetBufferBytes(maxBytes)
                 .build()
-            return SlowNetworkLoadControl(delegate, maxBufferMs)
+            return SlowNetworkLoadControl(delegate, maxBufferMs, minOf(SLOW_MAX_BYTES, maxBytes))
         }
     }
 }
