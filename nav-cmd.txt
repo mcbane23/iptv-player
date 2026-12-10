@@ -1,4 +1,5 @@
-id: v1
+id: x7tv1
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
 wait 5
 key BACK
 wait 1
