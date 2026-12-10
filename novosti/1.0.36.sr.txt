@@ -1,0 +1,5 @@
+Uživo pamti izabranu grupu dok je aplikacija otvorena
+Automatsko zaključavanje roditeljske zaštite posle izabranog vremena (podrazumevano 30 min)
+Posle PIN-a pretraga nalazi i zaključan sadržaj
+Nazivi jezika umesto kodova za zvuk i titlove
+Ispravljen prikaz vremena u 12-časovnom formatu i prazni Omiljeni na TV-u
