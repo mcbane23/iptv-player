@@ -157,17 +157,15 @@ fun TvHomeScreen(
         tab = startTab
     }
     val holder = rememberSaveableStateHolder()
-    // Podešavanja se posle povratka otvaraju na celom meniju, a Uživo na nedavno gledanim.
+    // Podešavanja se posle povratka otvaraju na celom meniju. Uživo zadržava grupu izabranu dok je aplikacija
+    // otvorena; na „Nedavno” kreće samo pri pokretanju (Bane, 10. 12. 2026).
     // Filmovi i serije se otvaraju na poslednjoj izabranoj kategoriji, ne na Favoritima ni „Nastavi gledanje” (Bane).
     LaunchedEffect(tab) {
         if (tab != TvTab.SETTINGS) holder.removeState(TvTab.SETTINGS.name)
         if (tab != TvTab.MOVIES) holder.removeState(TvTab.MOVIES.name)
         if (tab != TvTab.SERIES) holder.removeState(TvTab.SERIES.name)
         if (tab != TvTab.HOME) focusHomeContent = false
-        if (tab != TvTab.LIVE) {
-            holder.removeState(TvTab.LIVE.name)
-            liveTvViewModel.startFresh()
-        }
+        if (tab != TvTab.LIVE) holder.removeState(TvTab.LIVE.name)
     }
     val openLiveCategories: () -> Unit = { onCategories(CategorySection.LIVE) }
 

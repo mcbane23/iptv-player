@@ -127,6 +127,7 @@
     <string name="favorite_remove">Ukloni iz favorita</string>
     <string name="favorite_tv_hint">Držite OK na kanalu da ga dodate u favorite ili da ga sakrijete</string>
     <string name="favorites_empty">Još nema favorita. Dodirnite zvezdicu pored kanala da ga dodate.</string>
+    <string name="favorites_empty_tv">Još nema favorita. Dugo pritisni OK na kanalu i izaberi „Favoriti”.</string>
     <string name="channels_empty">Ovde nema kanala.</string>
     <string name="action_search">Pretraga</string>
     <string name="action_menu">Meni</string>
@@ -331,6 +332,8 @@
     <string name="settings_screensaver">Čuvar ekrana</string>
     <string name="settings_screensaver_summary">Kad izabrano vreme ne pritisneš nijedan taster, vide se sat, datum i temperatura preko zamućenog postera iz omiljenih. Ne pali se u plejeru; bilo koji taster ga gasi. Pritisni OK i izaberi vreme.</string>
     <string name="settings_screensaver_off">Isključeno</string>
+    <string name="settings_auto_lock">Automatsko zaključavanje</string>
+    <string name="settings_auto_lock_summary">Ponovo zaključava posle ovoliko vremena bez korišćenja, ali ne dok nešto ide.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Zatamnjenje</string>
     <string name="settings_screen_dim_summary">Zatamnjuje sliku i celu aplikaciju, za gledanje uveče. Menja se i u plejeru, u meniju Podešavanja. Pritisni OK i izaberi koliko.</string>
@@ -399,7 +402,7 @@
     <string name="archive_watch_live">Gledaj uživo</string>
     <string name="parental_title">Roditeljska zaštita</string>
     <string name="parental_intro">Postavi PIN od četiri cifre. Posle toga biraš kategorije koje se otvaraju tek posle unosa PIN-a.</string>
-    <string name="parental_hint">Zaključane kategorije ostaju vidljive sa katancem. Kanali zaključane kategorije se ne vide nigde dok se ne unese PIN, a filmovi i serije traže PIN pri otvaranju. Pojedinačno zaključan kanal, film ili serija se ne vidi nigde dok se ne unese PIN. Za brzo zaključavanje i otključavanje dugo pritisni kategoriju, kanal, film ili seriju. Unet PIN važi dok ne izađeš iz aplikacije. Zaključani kanali se ne pamte među nedavno gledanim.</string>
+    <string name="parental_hint">Zaključane kategorije ostaju vidljive sa katancem. Kanali zaključane kategorije se ne vide nigde dok se ne unese PIN, a filmovi i serije traže PIN pri otvaranju. Pojedinačno zaključan kanal, film ili serija se ne vidi nigde dok se ne unese PIN. Za brzo zaključavanje i otključavanje dugo pritisni kategoriju, kanal, film ili seriju. Unet PIN važi dok ne izađeš iz aplikacije ili je ne koristiš neko vreme (Podešavanja, Automatsko zaključavanje). Zaključani kanali se ne pamte među nedavno gledanim.</string>
     <string name="parental_lock_again">Zaključaj ponovo</string>
     <string name="parental_change_pin">Promeni PIN</string>
     <string name="parental_remove_pin">Ukloni PIN i sva zaključavanja</string>

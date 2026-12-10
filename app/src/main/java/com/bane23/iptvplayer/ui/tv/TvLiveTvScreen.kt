@@ -100,6 +100,7 @@ import com.bane23.iptvplayer.ui.common.summary
 import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.guide.nowUntil
 import com.bane23.iptvplayer.ui.common.guide.timeRangeLeft
+import com.bane23.iptvplayer.ui.common.guide.timeColumnWidth
 import androidx.compose.foundation.border
 import androidx.compose.ui.res.pluralStringResource
 import com.bane23.iptvplayer.ui.common.player.AspectMode
@@ -783,6 +784,10 @@ fun TvLiveTvScreen(
                 // Prazna grupa (npr. prazni Omiljeni): pregled ne pušta dalje kanal iz prethodne grupe (Bane, test 8. 12. 2026).
                 val emptyGroup = channels.itemCount == 0 && channels.loadState.refresh is LoadState.NotLoading &&
                     channels.loadState.append.endOfPaginationReached
+                // Prazni Omiljeni dobijaju uputstvo; ranije je ispod naslova bilo prazno.
+                if (emptyGroup && selectedCategory == ChannelGroups.FAVORITES && !selectedLocked) {
+                    TvEmptyState(icon = AppIcons.Star, text = stringResource(R.string.favorites_empty_tv))
+                }
                 LaunchedEffect(emptyGroup, selectedCategory) {
                     if (emptyGroup && focusedChannel != null) {
                         previewViewModel.stop()
@@ -1337,7 +1342,10 @@ private fun ChannelPreviewPane(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },
         ) {
-            val program = nowNext.now
+            // Kad pregled ne pušta ništa i nijedan kanal nije u fokusu (npr. prazni Omiljeni), nema ni programa:
+            // ranije je ostajao program prethodnog kanala. Dok pregled pušta, program ostaje i kad fokus ode levo.
+            val showProgram = channel != null || player != null
+            val program = nowNext.now.takeIf { showProgram }
             if (program != null) {
                 Text(
                     text = program.title,
@@ -1374,8 +1382,9 @@ private fun ChannelPreviewPane(
                 }
             }
             // Program za naredne sate: vreme i naziv, po jedan red.
+            val timeWidth = timeColumnWidth(MaterialTheme.typography.bodyMedium, gap = 10.dp)
             Column(modifier = Modifier.padding(top = 12.dp)) {
-                later.forEach { next ->
+                later.takeIf { showProgram }.orEmpty().forEach { next ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1388,7 +1397,8 @@ private fun ChannelPreviewPane(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
-                            modifier = Modifier.width(56.dp),
+                            softWrap = false,
+                            modifier = Modifier.width(timeWidth),
                         )
                         Text(
                             text = next.title,

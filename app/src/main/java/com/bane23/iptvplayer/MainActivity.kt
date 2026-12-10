@@ -22,6 +22,13 @@ import com.bane23.iptvplayer.ui.common.DisclaimerDialog
 import com.bane23.iptvplayer.ui.common.installedBefore
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.bane23.iptvplayer.player.PlaybackActivity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import com.bane23.iptvplayer.ui.common.SemanticsWhenNeeded
 import com.bane23.iptvplayer.ui.common.UpdateDialog
 import com.bane23.iptvplayer.data.prefs.SettingsStore
@@ -106,8 +113,28 @@ class MainActivity : ComponentActivity() {
         return super.dispatchTouchEvent(event)
     }
 
+    /**
+     * Roditeljska zaštita se sama zaključa posle izabranog vremena bez tastera i dodira (Bane, 10. 12. 2026).
+     * Svaki taster ili dodir, i svako puštanje, kreće odbrojavanje iznova; dok nešto ide, vreme ne teče.
+     */
+    private fun autoLock() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(locks.unlocked, settingsStore.autoLockMinutes, PlaybackActivity.playing, UserActivity.ticks) { open, minutes, playing, _ ->
+                    if (open && minutes > 0 && !playing) minutes else 0
+                }.collectLatest { minutes ->
+                    if (minutes > 0) {
+                        delay(minutes * 60_000L)
+                        locks.lockAgain()
+                    }
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        autoLock()
         val isTv = DeviceType.isTv(this)
         if (!isTv) enableEdgeToEdge()
         // Posle obnavljanja aktivnosti link je već obrađen i ekran je na steku.

@@ -1,6 +1,13 @@
 package com.bane23.iptvplayer.ui.common.guide
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.data.repo.EpgStatus
@@ -39,6 +46,27 @@ private object TimeFormat {
             }
         }
         return usable.format(Date(timeMs))
+    }
+}
+
+/**
+ * Širina kolone sa vremenom u rasporedu (vreme pa naziv emisije): koliko zauzima najšire vreme u formatu
+ * uređaja, plus razmak. Sa 12-časovnim satom („10:45 PM”) nepromenljiva širina je odsecala „PM” i
+ * lepila vreme uz naziv.
+ */
+@Composable
+fun timeColumnWidth(style: TextStyle, gap: Dp = 8.dp): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Jezik iz konfiguracije: pri promeni jezika aplikacije širina se meri iznova.
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(style, gap, locale, density) {
+        val widest = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 22)
+            set(java.util.Calendar.MINUTE, 58)
+        }.timeInMillis
+        val width = measurer.measure(formatTime(widest), style).size.width
+        with(density) { width.toDp() } + gap
     }
 }
 

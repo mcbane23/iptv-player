@@ -529,6 +529,15 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[SCREENSAVER_MINUTES] = minutes }
     }
 
+    /** Posle koliko minuta bez korišćenja se roditeljska zaštita sama zaključa (vidi [AutoLockTimeout]); 0 = nikad. */
+    val autoLockMinutes: Flow<Int> = dataStore.data
+        .map { AutoLockTimeout.fromStored(it[AUTO_LOCK_MINUTES]) }
+        .distinctUntilChanged()
+
+    suspend fun setAutoLockMinutes(minutes: Int) {
+        dataStore.edit { it[AUTO_LOCK_MINUTES] = minutes }
+    }
+
     /** TV: zatamnjenje cele aplikacije u procentima (vidi [ScreenDim]); 0 znači isključeno. */
     val screenDim: Flow<Int> = dataStore.data.map { ScreenDim.fromStored(it[SCREEN_DIM]) }.distinctUntilChanged()
 
@@ -789,6 +798,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val UI_SCALE = stringPreferencesKey("ui_scale")
         val SCREENSAVER_MINUTES = intPreferencesKey("screensaver_minutes")
+        val AUTO_LOCK_MINUTES = intPreferencesKey("auto_lock_minutes")
         val SCREEN_DIM = intPreferencesKey("screen_dim")
         val SCREEN_MARGIN = intPreferencesKey("screen_margin")
         val HOME_NOW_GROUP = longPreferencesKey("home_now_group")
@@ -809,7 +819,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
             PAUSE_INFO, DOWNLOAD_ON_MOBILE, TV_FAVORITE_HINT_SHOWN, ROTATE_HINT_SHOWN, AUTO_NEXT_EPISODE,
             RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER, VOD_VERSION_4K,
         )
-        val INT_KEYS: List<Preferences.Key<*>> = listOf(PLAYER_SEEK_STEP, SCREENSAVER_MINUTES, SCREEN_DIM)
+        val INT_KEYS: List<Preferences.Key<*>> = listOf(PLAYER_SEEK_STEP, SCREENSAVER_MINUTES, SCREEN_DIM, AUTO_LOCK_MINUTES)
         val SET_KEYS: List<Preferences.Key<*>> = listOf(CAST_PEERS)
 
         /**

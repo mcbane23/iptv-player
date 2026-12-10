@@ -102,7 +102,7 @@ class SearchAllViewModel @Inject constructor(
         // Promena zaključavanja menja šta sme da se nađe: spiskovi se čitaju iznova, a prikazani
         // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
         viewModelScope.launch {
-            vod.strictLockChanges.drop(1).collect {
+            vod.activeLockChanges.drop(1).collect {
                 vodLists.clear()
                 val query = _state.value.query
                 if (query.isNotBlank()) setQuery(query, wait = false)
@@ -168,7 +168,7 @@ class SearchAllViewModel @Inject constructor(
     private suspend fun searchVod(kind: VodKind, needle: String): List<VodItem> {
         val all = vodLists[kind] ?: try {
             // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
-            vod.hideLocked(kind, vod.allItems(kind)).map { VodSearch.normalize(it.name) to it }.also { vodLists[kind] = it }
+            vod.hideLockedInSearch(kind, vod.allItems(kind)).map { VodSearch.normalize(it.name) to it }.also { vodLists[kind] = it }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -187,7 +187,7 @@ class SearchAllViewModel @Inject constructor(
         }
         // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
         // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
-        return vod.hideLocked(kind, vod.oneCardPerTitle(kind, hits))
+        return vod.hideLockedInSearch(kind, vod.oneCardPerTitle(kind, hits))
     }
 
     /** Podsetnik za emisiju koja još nije počela: uključuje ga, odnosno uklanja. */

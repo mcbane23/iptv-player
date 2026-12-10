@@ -705,9 +705,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       vrstu uređaja u izvozu podešavanja
 - [x] TV Uživo: kategorija se bira tek na OK, ne dok fokus prolazi preko nje (Bane, 19. 11. 2026)
 - [x] Početni prikaz Podešavanja i Uživo (Bane, 19. 11. 2026; telefon i TV): Podešavanja se posle prelaska
-      na drugu karticu i povratka otvaraju na celom meniju, ne na poslednjoj grupi. Uživo se pri pokretanju i
-      pri svakom ulasku sa druge kartice otvara na „Nedavno”; dok nedavno gledanih nema, na grupi od prošlog
-      puta. Filmovi i serije i dalje pamte poslednju kategoriju
+      na drugu karticu i povratka otvaraju na celom meniju, ne na poslednjoj grupi. Uživo se pri pokretanju
+      otvara na „Nedavno”; dok nedavno gledanih nema, na grupi od prošlog puta. Od 10. 12. 2026 (Bane) Uživo
+      pri povratku sa druge kartice zadržava grupu izabranu dok je aplikacija otvorena. Filmovi i serije i dalje pamte poslednju kategoriju
 - [x] Ručno povezivanje kanala sa programom (Bane, 19. 11. 2026, četvrti krug predloga): za kanale kojima
       se oznaka u listi i u vodiču ne poklapaju. U Vodiču dugi OK na nazivu kanala (TV), odnosno „Poveži
       program” u detaljima kanala bez programa (telefon), nudi kanale vodiča sa najsličnijim nazivom i šta
@@ -1036,6 +1036,14 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Omiljeni na vrhu pretrage (Bane, 7. 12. 2026): u glavnoj pretrazi, pretrazi kanala i pretrazi filmova i
       serija (telefon i TV) omiljeni idu prvi u istoj listi (tačni pa približni pogoci), ostali zadržavaju redosled.
       Omiljeni se uzimaju pre ograničenja broja rezultata. Filter unutar kategorije ostaje kakav je.
+- [x] Regresioni test u emulatorima (10. 12. 2026), popravke po Banetovom izboru (telefon i TV):
+      prazni Omiljeni ne broje kanale zaključanih kategorija i imaju uputstvo, a pregled ne ostavlja program
+      prethodnog kanala; zvuk i titlovi nose naziv jezika umesto koda („hbs-srp” → „Srpski”); kolona sa
+      vremenom u rasporedu pregleda prati format sata (12-časovni nije odsecao „AM/PM”)
+- [x] Roditeljska zaštita (Bane, 10. 12. 2026): „Automatsko zaključavanje” (Podešavanja, Sadržaj; 15 min,
+      30 min podrazumevano, 1 h, 2 h ili isključeno) zaključa posle toliko vremena bez tastera i dodira, a
+      dok se nešto pušta vreme ne teče. Kad je PIN unet, pretraga nalazi i zaključane kanale, filmove i
+      serije; Početna i Omiljeni ih i dalje ne prikazuju, „Svi kanali” ih prikazuju
 
 ## 7. Testiranje
 

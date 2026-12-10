@@ -35,6 +35,7 @@ import com.bane23.iptvplayer.ui.common.ChannelLogo
 import com.bane23.iptvplayer.ui.common.ChannelPreviewViewModel
 import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.guide.timeRangeLeft
+import com.bane23.iptvplayer.ui.common.guide.timeColumnWidth
 import com.bane23.iptvplayer.ui.common.player.AspectMode
 import com.bane23.iptvplayer.ui.common.player.VideoSurface
 import com.bane23.iptvplayer.ui.common.player.statusMessage
@@ -164,6 +165,7 @@ fun MobileChannelPreviewPane(
             )
         }
         // Program za naredne sate: vreme i naziv, po jedan red.
+        val timeWidth = timeColumnWidth(MaterialTheme.typography.labelSmall)
         Column(modifier = Modifier.padding(top = 6.dp)) {
             later.takeIf { programReady }.orEmpty().forEach { next ->
                 Box(
@@ -178,7 +180,8 @@ fun MobileChannelPreviewPane(
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.onBackground,
                         maxLines = 1,
-                        modifier = Modifier.width(44.dp),
+                        softWrap = false,
+                        modifier = Modifier.width(timeWidth),
                     )
                     Text(
                         text = next.title,

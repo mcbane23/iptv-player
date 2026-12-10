@@ -128,6 +128,7 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="favorite_tv_hint">Hold OK on a channel to add it to favorites or hide it</string>
     <string name="favorites_empty">No favorites yet. Tap the star next to a channel to add it.</string>
+    <string name="favorites_empty_tv">No favorites yet. Long-press OK on a channel and choose Favorites.</string>
     <string name="channels_empty">No channels here.</string>
     <string name="action_search">Search</string>
     <string name="action_menu">Menu</string>
@@ -332,6 +333,8 @@
     <string name="settings_screensaver">Screensaver</string>
     <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the temperature appear over a blurred poster from your favorites. Not shown in the player; any key closes it. Press OK and pick a time.</string>
     <string name="settings_screensaver_off">Off</string>
+    <string name="settings_auto_lock">Lock automatically</string>
+    <string name="settings_auto_lock_summary">Locks again after this long without use, but not while something is playing.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Dimming</string>
     <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. Also in the player\'s Settings menu. Press OK and pick how much.</string>
@@ -400,7 +403,7 @@
     <string name="archive_watch_live">Watch live</string>
     <string name="parental_title">Parental control</string>
     <string name="parental_intro">Set a four-digit PIN. Then choose the categories that open only after the PIN is entered.</string>
-    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app. Locked channels are never kept in recently watched.</string>
+    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app or stop using it (Settings, Lock automatically). Locked channels are never kept in recently watched.</string>
     <string name="parental_lock_again">Lock again</string>
     <string name="parental_change_pin">Change PIN</string>
     <string name="parental_remove_pin">Remove PIN and all locks</string>

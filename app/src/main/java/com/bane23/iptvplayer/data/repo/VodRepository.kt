@@ -405,6 +405,9 @@ class VodRepository @Inject constructor(
      */
     val strictLockChanges: Flow<Set<String>> get() = locks.strictKeys
 
+    /** Menja se kad se promeni šta je sada zaključano (i pri unosu PIN-a): pretraga se tada sklapa iznova. */
+    val activeLockChanges: Flow<Set<String>> get() = locks.activeKeys.distinctUntilChanged()
+
     /** Da li se spiskovi filmova i serija čuvaju na uređaju (Podešavanja). */
     val localCacheEnabled: Flow<Boolean> get() = settings.vodLocalCache
 
@@ -532,6 +535,10 @@ class VodRepository @Inject constructor(
      */
     suspend fun hideLocked(kind: VodKind, items: List<VodItem>): List<VodItem> =
         if (items.isEmpty()) items else withoutLockedItems(items, lockedContent(kind, strict = true))
+
+    /** Za pretragu: sklanja samo ono što je sada zaključano; kad je PIN unet, nalazi se sve (Bane, 10. 12. 2026). */
+    suspend fun hideLockedInSearch(kind: VodKind, items: List<VodItem>): List<VodItem> =
+        if (items.isEmpty()) items else withoutLockedItems(items, lockedContent(kind))
 
     /** Kao [hideLocked]; kad se ne zna šta je zaključano (nema spiska sa servera), prazno. */
     private suspend fun hideLockedOrNothing(kind: VodKind, items: List<VodItem>): List<VodItem> = try {

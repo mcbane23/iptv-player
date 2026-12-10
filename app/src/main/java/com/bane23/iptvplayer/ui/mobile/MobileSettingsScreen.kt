@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.autoLockChoice
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,9 +136,11 @@ fun MobileSettingsScreen(
     val screenPosition by viewModel.screenPosition.collectAsStateWithLifecycle()
     val vodVersionLanguage by viewModel.vodVersionLanguage.collectAsStateWithLifecycle()
     val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
+    val autoLockMinutes by viewModel.autoLockMinutes.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
         screenPositionChoice(ScreenPosition.fromName(screenPosition), viewModel::setScreenPosition) +
-        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) + scaleChoice(uiScale, viewModel::setUiScale)
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) + scaleChoice(uiScale, viewModel::setUiScale) +
+        autoLockChoice(autoLockMinutes, viewModel)
     // Podešavanje čiji se spisak vrednosti trenutno bira, ili null.
     var openChoice by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current
@@ -156,9 +159,11 @@ fun MobileSettingsScreen(
     BackHandler(enabled = openSlots != null) { openSlots = null }
     val groups = SettingsGroup.entries.filter { it != SettingsGroup.ACCOUNTS || onTrakt != null || onTransfer != null || onBackup != null }
     // Podešavanja plejera koja pripadaju otvorenoj grupi.
-    val choiceRows: @Composable () -> Unit = {
+    // Automatsko zaključavanje stoji odmah ispod roditeljske zaštite, ostali izbori grupe niže.
+    val autoLockTitle = stringResource(R.string.settings_auto_lock)
+    val choiceRows: @Composable (autoLock: Boolean) -> Unit = { autoLock ->
         choices.forEachIndexed { index, choice ->
-            if (choice.group != current) return@forEachIndexed
+            if (choice.group != current || (choice.title == autoLockTitle) != autoLock) return@forEachIndexed
             if (choice.toggle) {
                 SettingsSwitchRow(choice.title, choice.summary, choice.checked) { choice.flip() }
             } else if (choice.slots.isNotEmpty()) {
@@ -257,6 +262,7 @@ fun MobileSettingsScreen(
                                         onParental,
                                     )
                                 }
+                                choiceRows(true)
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_auto_refresh),
                                     summary = stringResource(R.string.settings_auto_refresh_summary),
@@ -269,7 +275,7 @@ fun MobileSettingsScreen(
                                     checked = vodLocalCache,
                                     onChange = viewModel::setVodLocalCache,
                                 )
-                                choiceRows()
+                                choiceRows(false)
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_rule_hide_sd),
                                     summary = stringResource(R.string.settings_rule_hide_sd_summary),
@@ -297,7 +303,7 @@ fun MobileSettingsScreen(
                                     checked = resumeLastChannel,
                                     onChange = viewModel::setResumeLastChannel,
                                 )
-                                choiceRows()
+                                choiceRows(false)
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_pause_info),
                                     summary = stringResource(R.string.settings_pause_info_summary),
@@ -331,7 +337,7 @@ fun MobileSettingsScreen(
                             }
 
                             SettingsGroup.SUBTITLES -> {
-                                choiceRows()
+                                choiceRows(false)
                                 if (onOpenSubtitles != null) {
                                     SettingsLinkRow(
                                         AppIcons.Subtitles,
@@ -344,7 +350,7 @@ fun MobileSettingsScreen(
 
                             SettingsGroup.LOOK -> {
                                 // Tema se bira sa spiska, kao i ostala podešavanja sa vrednostima.
-                                choiceRows()
+                                choiceRows(false)
                                 AccentColorRow(selected = accentColor, onSelect = viewModel::setAccentColor)
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_black_theme),
@@ -425,7 +431,7 @@ fun MobileSettingsScreen(
                             }
 
                             SettingsGroup.PICTURE -> {
-                                choiceRows()
+                                choiceRows(false)
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_data_saver),
                                     summary = stringResource(R.string.settings_data_saver_summary),

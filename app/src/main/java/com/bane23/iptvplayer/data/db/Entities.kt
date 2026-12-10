@@ -464,6 +464,9 @@ data class FavoriteChannelRow(
 /** Broj omiljenih kanala sekcije [sectionId] (null = bez sekcije) u izabranoj listi kanala. */
 data class FavoriteSectionCount(val sectionId: Long?, val channelCount: Int)
 
+/** Omiljen kanal: lista, kategorija, ključ i sekcija (null = bez sekcije). */
+data class FavoriteKeyRow(val playlistId: Long, val categoryId: Long?, val stableKey: String, val sectionId: Long?)
+
 data class PlaylistWithCount(
     @Embedded val playlist: PlaylistEntity,
     @ColumnInfo(name = "channelCount") val channelCount: Int,
