@@ -197,16 +197,22 @@ fun TvVodScreen(
     // Grupa izabrana sa OK koja čeka da joj posteri stignu, pa fokus prelazi na njih.
     var enterGrid by remember { mutableStateOf<String?>(null) }
     var reopened by remember { mutableIntStateOf(0) }
+    // Dok fokus putuje sa postera na izabranu kategoriju, Nazad ne sme da prođe dalje (u bočni meni ili
+    // prethodnu sekciju): na sporom TV-u drugi pritisak stigne pre fokusa (test na TV-u 10. 12.).
+    var reopening by remember { mutableStateOf(false) }
     val searchRowFocus = remember { FocusRequester() }
     val openCategories: () -> Unit = {
         categoriesOpen = true
+        reopening = true
         reopened++
     }
     // Redosled i Filter iznad postera: Nazad sa njih otvara kategorije, isto kao sa postera.
     var headerFocused by remember { mutableStateOf(false) }
     val headerFocus = remember { FocusRequester() }
     var sortFocused by remember { mutableStateOf(false) }
-    BackHandler(enabled = !categoriesOpen && (gridFocused || headerFocused), onBack = openCategories)
+    BackHandler(enabled = reopening || (!categoriesOpen && (gridFocused || headerFocused))) {
+        if (!reopening) openCategories()
+    }
     val keyScope = rememberCoroutineScope()
     // Red u levoj koloni na kome je fokus bio pre odlaska u bočni meni; Desno iz menija vraća na njega (Bane).
     val leftRow = rememberTvLastRow()
@@ -343,12 +349,17 @@ fun TvVodScreen(
             val row = shownCategoryIds.indexOf(state.selected?.id)
             if (row > 3) runCatching { categoryListState.scrollToItem(row - 3) }
         }
-        repeat(FOCUS_RESTORE_ATTEMPTS) {
-            delay(FOCUS_RESTORE_STEP_MS)
-            if (firstFocus.tryRequestFocus()) return@LaunchedEffect
+        try {
+            repeat(FOCUS_RESTORE_ATTEMPTS) {
+                withFrameNanos { }
+                if (firstFocus.tryRequestFocus()) return@LaunchedEffect
+                delay(FOCUS_RESTORE_STEP_MS)
+            }
+            // Izabrana kategorija nije u spisku (filter): fokus ide na pretragu, koja je uvek tu.
+            searchRowFocus.tryRequestFocus()
+        } finally {
+            reopening = false
         }
-        // Izabrana kategorija nije u spisku (filter): fokus ide na pretragu, koja je uvek tu.
-        searchRowFocus.tryRequestFocus()
     }
     // OK na grupi je bira i, čim joj posteri stignu, prelazi na njih (tada se kategorije skupe).
     val enterReady = when (enterGrid) {

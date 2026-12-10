@@ -175,11 +175,13 @@ fun TvHomeScreen(
     // otvorena; na „Nedavno” kreće samo pri pokretanju (Bane, 10. 12. 2026).
     // Filmovi i serije se otvaraju na poslednjoj izabranoj kategoriji, ne na Favoritima ni „Nastavi gledanje” (Bane).
     LaunchedEffect(tab) {
+        // Sekcija u koju Nazad vraća (npr. Uživo pre Podešavanja) zadržava svoje stanje, pa se fokus odmah
+        // vraća na kanal sa koga se otišlo, bez čekanja da se spisak ponovo složi (test na TV-u 10. 12.).
         if (tab != TvTab.SETTINGS) holder.removeState(TvTab.SETTINGS.name)
-        if (tab != TvTab.MOVIES) holder.removeState(TvTab.MOVIES.name)
-        if (tab != TvTab.SERIES) holder.removeState(TvTab.SERIES.name)
+        if (tab != TvTab.MOVIES && previousTab != TvTab.MOVIES) holder.removeState(TvTab.MOVIES.name)
+        if (tab != TvTab.SERIES && previousTab != TvTab.SERIES) holder.removeState(TvTab.SERIES.name)
         if (tab != TvTab.HOME) focusHomeContent = false
-        if (tab != TvTab.LIVE) holder.removeState(TvTab.LIVE.name)
+        if (tab != TvTab.LIVE && previousTab != TvTab.LIVE) holder.removeState(TvTab.LIVE.name)
     }
     val openLiveCategories: () -> Unit = { onCategories(CategorySection.LIVE) }
 
