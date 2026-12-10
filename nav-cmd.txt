@@ -1,22 +1,42 @@
-id: v2
-key DPAD_RIGHT
-wait 3
-shot v05-preview-times
-key DPAD_LEFT
-until Favorites DPAD_UP 10
-key DPAD_CENTER
-wait 2
-probe v06-empty-favorites
-key DPAD_LEFT
-until Settings DPAD_DOWN 10
-key DPAD_CENTER
-wait 2
-until Playlists_and_content DPAD_DOWN 3
-key DPAD_RIGHT
-until Lock_automatically DPAD_DOWN 20
-probe v07-autolock-row
+id: v3
+until Parental DPAD_UP 10
 key DPAD_CENTER
 wait 1
-probe v08-autolock-options
-nodes opts
+key DPAD_CENTER*4
+wait 1
+key DPAD_CENTER*4
+wait 2
+focus parental
+until Movies_&_Drama DPAD_DOWN 10
+key DPAD_CENTER
+wait 1
+until Lock_again DPAD_UP 12
+key DPAD_CENTER
+wait 1
+key DPAD_LEFT
+until Settings DPAD_LEFT 3
+until Search DPAD_UP 10
+key DPAD_CENTER
+wait 2
+text Lumen
+wait 3
+probe v09-search-locked
+has Lumen_Cinema
 key BACK
+wait 1
+key DPAD_LEFT
+until Live DPAD_DOWN 4
+key DPAD_CENTER
+wait 2
+until Movies_&_Drama DPAD_DOWN 10
+key DPAD_CENTER
+wait 1
+key DPAD_CENTER*4
+wait 2
+focus after-pin
+key DPAD_LEFT
+until Search DPAD_UP 10
+key DPAD_CENTER
+wait 2
+probe v10-search-after-pin
+has Lumen_Cinema
