@@ -80,6 +80,9 @@ import com.bane23.iptvplayer.ui.common.theme.focusHalo
 /** Sekcije koje se otvaraju u početnom ekranu, pored bočnog menija. */
 private enum class TvTab { SEARCH, HOME, LIVE, RADIO, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
 
+/** Sekcije koje se otvaraju usput: Nazad iz njih vraća u sekciju iz koje su otvorene. */
+private val ToolTabs = setOf(TvTab.SEARCH, TvTab.GUIDE, TvTab.PLAYLISTS, TvTab.SETTINGS)
+
 /** Širina skupljenog menija (samo ikonice) i raširenog (ikonice i nazivi). */
 private val RailCollapsed = 88.dp
 private val RailShape = RoundedCornerShape(28.dp)
@@ -150,13 +153,14 @@ fun TvHomeScreen(
             railHold = false
         }
     }
-    // Sekcija iz koje je otvorena trenutna (npr. Uživo pre Podešavanja): Nazad se prvo vraća u nju
-    // (Bane, test na TV-u 10. 12.). Pamti se samo jedan korak.
+    // Sekcija iz koje je otvoren alat (npr. Uživo pre Podešavanja): Nazad se prvo vraća u nju (Bane, test na
+    // TV-u 10. 12.). Pamti se samo jedan korak. Sekcije sa sadržajem (Uživo, Radio, Filmovi, Serije) ne vraćaju
+    // u prethodnu, nego otvaraju bočni meni (Bane, 10. 12.).
     var previousTab by rememberSaveable { mutableStateOf<TvTab?>(null) }
     var railFocused by remember { mutableStateOf(false) }
     val openTab: (TvTab) -> Unit = { next ->
         if (next != tab) {
-            previousTab = tab.takeIf { it != startTab && next != startTab }
+            previousTab = tab.takeIf { it != startTab && next in ToolTabs }
             tab = next
         }
     }
