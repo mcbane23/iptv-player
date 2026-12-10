@@ -1,14 +1,13 @@
-id: rt22
-key DPAD_RIGHT
-until Favorites DPAD_UP 12
-wait 2
-probe t75-favorites-list
-has Classic_Reel
-key DPAD_RIGHT
-focus right-into-favs
+id: rt23
 key DPAD_LEFT
+until Favorites DPAD_UP 12
+key DPAD_CENTER
+wait 2
+probe t77-favorites-open
+has Classic_Reel
 until All_channels DPAD_DOWN 3
-wait 1
+key DPAD_CENTER
+wait 2
 key DPAD_RIGHT
 until Classic DPAD_DOWN 12
-probe t76-allch-locked-visible
+probe t78-allch
