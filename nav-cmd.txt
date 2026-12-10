@@ -1,30 +1,51 @@
-id: en1-4
+id: en1-5
+wait 150
+mem start
 key DPAD_LEFT
 wait 1
 until Live DPAD_DOWN 4
 key DPAD_CENTER
 wait 6
-probe live1
 key DPAD_RIGHT
 wait 2
-key DPAD_DOWN*40
+key DPAD_DOWN*12
 wait 3
-probe live2
-mem live
+probe live-before
+key DPAD_CENTER
+wait 8
+key DPAD_DOWN
+wait 5
+shot player
+key BACK
+wait 1
+key BACK
+wait 4
+probe live-after-player
 key DPAD_LEFT*3
 wait 1
-until guide DPAD_DOWN 6
-key DPAD_CENTER
-wait 10
-probe guide
-key DPAD_DOWN*30
-wait 3
-mem guide
-key DPAD_LEFT*4
 until Settings DPAD_DOWN 10
 key DPAD_CENTER
 wait 4
 probe settings
+key BACK
+wait 4
+probe back-from-settings
+key BACK
+wait 3
+probe back-again
+key DPAD_LEFT*3
+until Live DPAD_UP 10
+key DPAD_DOWN
+key DPAD_CENTER
+wait 10
+probe guide
+mem guide
+key BACK
+wait 4
+probe back-from-guide
+key DPAD_LEFT*3
+until Settings DPAD_DOWN 10
+key DPAD_CENTER
+wait 4
 mem settings
-heap en1-big-settings
-applog
+heap en1-5-settings
