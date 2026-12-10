@@ -1,9 +1,27 @@
-id: rt33
-wait 20
-shot t96-next-ep
-wait 3
-shot t97-next-ep-sub
+id: rt34
 key BACK
 wait 2
-probe t98-after-back
-nodes details
+focus back-from-details
+key DPAD_LEFT
+until Home DPAD_UP 8
+key DPAD_CENTER
+wait 3
+probe t99-home-continue
+nodes home
+key DPAD_LEFT
+until Movies DPAD_DOWN 8
+key DPAD_CENTER
+wait 2
+key DPAD_RIGHT
+focus movie1
+key DPAD_CENTER
+wait 2
+key DPAD_CENTER
+wait 25
+key BACK
+wait 2
+probe t100-movie-details-after
+nodes md
+key BACK
+wait 1
+focus back-to-grid
