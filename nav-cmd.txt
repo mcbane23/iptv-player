@@ -1,7 +1,12 @@
-id: u1
-wait 5
-probe start
-key BACK
+id: u2
+until Settings DPAD_DOWN 10
+key DPAD_CENTER
+wait 2
+probe s0
+key DPAD_CENTER
 wait 1
-probe rail
-nodes rail
+probe lang
+until Srpski DPAD_DOWN 4
+key DPAD_CENTER
+wait 3
+probe s1
