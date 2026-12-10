@@ -1,21 +1,13 @@
-id: v2
-key BACK
+id: v3
+tapt Ne_prikazuj
 wait 1
-tapt Izgled
-wait 2
-shot l1
-key BACK
-wait 1
-tapt Titlovi
-wait 2
-shot t1
-key BACK
-wait 1
-tapt Uživo
-wait 3
-tapt Northwind_News
-wait 5
 tap 540 1100
 wait 1
-shot pl1
-nodes pl1
+shot pl2
+rotate 1
+wait 3
+tap 1200 540
+wait 1
+shot pl3
+rotate 0
+wait 3
