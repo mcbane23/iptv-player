@@ -1,46 +1,20 @@
-id: uI
-tap 540 1000
+id: uJ
+tap 652 2318
 wait 1
-shot p0
-tap 374 2318
-wait 2
-shot c_audio
-tap 540 300
-wait 2
 tap 540 1000
 wait 1
 tap 515 2318
-wait 2
-shot c_set
-tap 540 300
-wait 2
-tap 540 1000
 wait 1
-tap 652 2318
+shot s1
 wait 2
-shot c_info
-tap 540 300
-wait 2
-tap 540 1000
+shot s2
+nodes s2
+key BACK
 wait 1
-tap 788 2318
-wait 2
-shot c_star
-tap 540 300
-wait 2
 tap 540 1000
 wait 1
 tap 925 2318
-wait 2
-shot c_rec
-tap 540 300
-wait 2
-tap 540 1000
+shot r1
 wait 1
-tap 238 2318
-wait 2
-shot c_guide
-tap 540 300
-wait 2
-tap 540 1000
-wait 1
+shot r2
+nodes r2
