@@ -1,4 +1,4 @@
-id: en1-6
+id: en1-7
 wait 120
 key DPAD_LEFT
 wait 1

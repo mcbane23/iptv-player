@@ -50,7 +50,7 @@ class TvLastRow internal constructor() {
         return if (isLast) Modifier.focusRequester(requester) else Modifier
     }
 
-    fun focus(): Boolean = key != null && requester.tryRequestFocus()
+    fun focus(): Boolean { android.util.Log.d("GlowboxFocus", "lastRow.focus key=$key", Throwable()); return key != null && requester.tryRequestFocus() }
 }
 
 @Composable

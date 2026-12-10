@@ -346,7 +346,7 @@ fun TvHomeScreen(
                 // Meni je lebdeća staklena kapsula, visoka koliko i njene stavke (izgled „Staklo”).
                 .padding(start = 10.dp, top = 16.dp, bottom = 16.dp)
                 .then(if (liveState.loading) Modifier else Modifier.glass(RailShape, strong = true))
-                .onFocusChanged { railFocused = it.hasFocus }
+                .onFocusChanged { railFocused = it.hasFocus; android.util.Log.d("GlowboxFocus", "rail focus=${it.hasFocus}") }
                 .onKeyEvent { event ->
                     // Korisnik se sam kreće kroz meni dok se „Početna” još učitava: kad stigne, ne uzima mu fokus.
                     if ((event.key == Key.DirectionUp || event.key == Key.DirectionDown) && event.type == KeyEventType.KeyDown) {

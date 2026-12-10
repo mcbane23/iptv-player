@@ -700,6 +700,7 @@ fun TvLiveTvScreen(
                         trailing = state.totalChannels.toString(),
                         selected = selectedCategory == ALL_CHANNELS,
                         onFocused = {
+                            android.util.Log.d("GlowboxFocus", "all channels focused", Throwable())
                             lastChannelId = null
                             leftRow.focused(ALL_CHANNELS)
                         },
