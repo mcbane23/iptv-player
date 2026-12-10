@@ -418,14 +418,24 @@ interface ChannelDao {
     )
     suspend fun withoutGuide(playlistId: Long, now: Long): List<ChannelEntity>
 
-    /** Kao [withoutGuide], ali samo stalni ključevi kanala: za broj kanala bez programa, bez učitavanja celih kanala. */
+    /** Broj kanala iz [withoutGuide], bez čitanja samih kanala (na velikim listama desetine hiljada). */
     @Query(
-        "SELECT ch.stableKey FROM channels ch WHERE ch.playlistId = :playlistId AND ch.ruleHidden = 0 AND ch.filterHidden = 0 " +
+        "SELECT COUNT(*) FROM channels ch WHERE ch.playlistId = :playlistId AND ch.ruleHidden = 0 AND ch.filterHidden = 0 " +
             "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
             "AND NOT (ch.epgKey IS NOT NULL AND EXISTS(SELECT 1 FROM epg_programs e WHERE e.playlistId = ch.playlistId " +
-            "AND e.channelKey = ch.epgKey AND e.stopMs > :now)) ORDER BY ch.sortOrder",
+            "AND e.channelKey = ch.epgKey AND e.stopMs > :now))",
     )
-    suspend fun withoutGuideKeys(playlistId: Long, now: Long): List<String>
+    suspend fun countWithoutGuide(playlistId: Long, now: Long): Int
+
+    /** Koliko od kanala [keys] (stalni ključevi) je među kanalima iz [withoutGuide]. */
+    @Query(
+        "SELECT COUNT(*) FROM channels ch WHERE ch.playlistId = :playlistId AND ch.stableKey IN (:keys) " +
+            "AND ch.ruleHidden = 0 AND ch.filterHidden = 0 " +
+            "AND ch.id = (SELECT MIN(c2.id) FROM channels c2 WHERE c2.playlistId = ch.playlistId AND c2.stableKey = ch.stableKey) " +
+            "AND NOT (ch.epgKey IS NOT NULL AND EXISTS(SELECT 1 FROM epg_programs e WHERE e.playlistId = ch.playlistId " +
+            "AND e.channelKey = ch.epgKey AND e.stopMs > :now))",
+    )
+    suspend fun countWithoutGuideAmong(playlistId: Long, now: Long, keys: List<String>): Int
 
     /**
      * Radio stanice liste (svaka jednom, redom iz liste), bez onih koje je korisnik sakrio i zaključanih.

@@ -276,8 +276,28 @@ class TvStartViewModel @Inject constructor(
                     send(state)
                     // Lista je osvežena (dnevno ili ručno) i noviji spisak je stigao u pozadini.
                     launch { vod.updates.collect { kind -> refresh(kind, first = false) } }
-                    refresh(VodKind.MOVIES, first = true)
-                    refresh(VodKind.SERIES, first = true)
+                    // Provera da li ima novijeg sadržaja čita ceo spisak filmova i serija (desetine hiljada
+                    // stavki), što je na slabom TV-u pri svakom pokretanju otimalo procesor i memoriju baš dok
+                    // se Početna crta. Novi filmovi i serije stižu samo osvežavanjem liste (dnevno ili ručno),
+                    // pa se sačuvani redovi proveravaju tek kad je lista osvežena posle poslednje provere (Bane).
+                    val stored = storedMovies != null && storedSeries != null
+                    val playlistId = vod.activePlaylistId.first()
+                    if (stored && playlistId != null) {
+                        channels.observeRefreshedAt(playlistId).collect { refreshedAt ->
+                            val checked = withContext(Dispatchers.IO) { disk.readAddedCheckedAt(playlistId) }
+                            if (refreshedAt == null || refreshedAt == checked) return@collect
+                            refresh(VodKind.MOVIES, first = false)
+                            refresh(VodKind.SERIES, first = false)
+                            withContext(Dispatchers.IO) { disk.writeAddedCheckedAt(playlistId, refreshedAt) }
+                        }
+                    } else {
+                        refresh(VodKind.MOVIES, first = true)
+                        refresh(VodKind.SERIES, first = true)
+                        if (playlistId != null) {
+                            val refreshedAt = channels.observeRefreshedAt(playlistId).first()
+                            withContext(Dispatchers.IO) { disk.writeAddedCheckedAt(playlistId, refreshedAt) }
+                        }
+                    }
                 }
             }
         }

@@ -10,6 +10,11 @@ import com.bane23.iptvplayer.data.prefs.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.MessageDigest
+import android.annotation.SuppressLint
+import androidx.profileinstaller.DeviceProfileWriter
+import androidx.profileinstaller.ProfileInstaller
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -235,24 +240,84 @@ class AppUpdater @Inject constructor(
     }
 
     /**
-     * Pravi „dex metadata” (.dm) iz profila koji build stavlja u APK (assets/dexopt): zip sa `primary.prof`
-     * i `primary.profm`. Null kad APK nema profil (debug build).
+     * Pravi „dex metadata” (.dm) iz profila koji build stavlja u APK (assets/dexopt), kao Play: zip sa
+     * `primary.prof` (i `primary.profm`). Null kad APK nema profil (debug build) ili prevođenje ne uspe.
+     *
+     * Android 9-11 čita profil iz APK-a takav kakav je. Android 12+ traži drugi zapis (verzija 015), inače
+     * ga instaler prihvati ali ne iskoristi (na TV-u: „verify”, a ne „speed-profile”); taj zapis pravi isti
+     * kod biblioteke profileinstaller koji to radi pri prvom pokretanju, ovde nad novim APK-om.
      */
-    private fun dexMetadata(apk: File): ByteArray? = ZipFile(apk).use { zip ->
-        val prof = zip.getEntry(DEXOPT_PROFILE) ?: return null
-        val profm = zip.getEntry(DEXOPT_PROFILE_META)
+    private fun dexMetadata(apk: File): ByteArray? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val prof = transcodedProfile(apk) ?: return null
+            return dmZip(listOf("primary.prof" to prof))
+        }
+        return ZipFile(apk).use { zip ->
+            val prof = zip.getEntry(DEXOPT_PROFILE) ?: return null
+            val profm = zip.getEntry(DEXOPT_PROFILE_META)
+            dmZip(
+                listOfNotNull(
+                    "primary.prof" to zip.getInputStream(prof).use { it.readBytes() },
+                    profm?.let { entry -> "primary.profm" to zip.getInputStream(entry).use { it.readBytes() } },
+                ),
+            )
+        }
+    }
+
+    /** Profil iz [apk] u zapisu ovog uređaja; null kad ga APK nema ili uređaj taj zapis ne podržava. */
+    @SuppressLint("RestrictedApi")
+    private fun transcodedProfile(apk: File): ByteArray? {
+        val pm = context.packageManager
+        @Suppress("DEPRECATION")
+        val info = pm.getPackageArchiveInfo(apk.path, 0)?.applicationInfo ?: return null
+        info.sourceDir = apk.path
+        info.publicSourceDir = apk.path
+        val assets = pm.getResourcesForApplication(info).assets
+        val out = File(apk.parentFile, "update.prof")
+        out.delete()
+        out.createNewFile()
+        try {
+            val ok = AtomicBoolean(true)
+            val callback = object : ProfileInstaller.DiagnosticsCallback {
+                override fun onDiagnosticReceived(code: Int, data: Any?) = Unit
+                override fun onResultReceived(code: Int, data: Any?) {
+                    // Greške su kodovi 3-9 (nepodržan zapis, profil ne postoji, ne može da se pročita...).
+                    if (code in ProfileInstaller.RESULT_UNSUPPORTED_ART_VERSION..ProfileInstaller.RESULT_META_FILE_REQUIRED_BUT_NOT_FOUND) {
+                        ok.set(false)
+                    }
+                }
+            }
+            val writer = DeviceProfileWriter(
+                assets, { it.run() }, callback, "base.apk",
+                PROFILE_ASSET, PROFILE_META_ASSET, out,
+            )
+            if (!writer.deviceAllowsProfileInstallerAotWrites()) return null
+            if (!writer.read().transcodeIfNeeded().write() || !ok.get()) return null
+            return out.readBytes().takeIf { it.isNotEmpty() }
+        } finally {
+            out.delete()
+        }
+    }
+
+    /** Zip bez sažimanja, kao .dm koji pravi Android alat (profgen). */
+    private fun dmZip(entries: List<Pair<String, ByteArray>>): ByteArray {
         val out = java.io.ByteArrayOutputStream()
         ZipOutputStream(out).use { dm ->
-            dm.putNextEntry(ZipEntry("primary.prof"))
-            zip.getInputStream(prof).use { it.copyTo(dm) }
-            dm.closeEntry()
-            if (profm != null) {
-                dm.putNextEntry(ZipEntry("primary.profm"))
-                zip.getInputStream(profm).use { it.copyTo(dm) }
+            for ((name, bytes) in entries) {
+                val crc = CRC32().apply { update(bytes) }
+                dm.putNextEntry(
+                    ZipEntry(name).apply {
+                        method = ZipEntry.STORED
+                        size = bytes.size.toLong()
+                        compressedSize = bytes.size.toLong()
+                        this.crc = crc.value
+                    },
+                )
+                dm.write(bytes)
                 dm.closeEntry()
             }
         }
-        out.toByteArray()
+        return out.toByteArray()
     }
 
     private fun install(file: File) {
@@ -300,6 +365,8 @@ class AppUpdater @Inject constructor(
     private companion object {
         const val DEXOPT_PROFILE = "assets/dexopt/baseline.prof"
         const val DEXOPT_PROFILE_META = "assets/dexopt/baseline.profm"
+        const val PROFILE_ASSET = "dexopt/baseline.prof"
+        const val PROFILE_META_ASSET = "dexopt/baseline.profm"
         const val PREFS = "app-updater"
         const val KEY_NO_PROFILE = "no-profile"
     }

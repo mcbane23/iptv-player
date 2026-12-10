@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -151,6 +152,10 @@ class ChannelRepository @Inject constructor(
     /** Da li je lista Xtream nalog (takve liste imaju i filmove i serije). */
     fun observeIsXtream(playlistId: Long): Flow<Boolean> =
         playlistDao.observeById(playlistId).map { it?.type == PlaylistType.XTREAM }
+
+    /** Kada je lista poslednji put osvežena (dnevno ili ručno); menja se samo pri osvežavanju. */
+    fun observeRefreshedAt(playlistId: Long): Flow<Long?> =
+        playlistDao.observeById(playlistId).map { it?.lastRefreshedAt }.distinctUntilChanged()
 
     fun observeChannelCount(playlistId: Long): Flow<Int> = channelDao.observeVisibleCount(playlistId)
 
@@ -333,8 +338,13 @@ class ChannelRepository @Inject constructor(
      * imaju desetine hiljada takvih kanala, a ceo spisak u memoriji je pred kraj memorije rušio aplikaciju.
      */
     suspend fun countWithoutGuide(playlistId: Long): Int {
-        val excluded = settings.noGuideChannels.first()
-        return channelDao.withoutGuideKeys(playlistId, System.currentTimeMillis()).count { "$playlistId|$it" !in excluded }
+        val now = System.currentTimeMillis()
+        val prefix = "$playlistId|"
+        val excluded = settings.noGuideChannels.first().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
+        // Broji baza; ključevi svih kanala bez programa (desetine hiljada) se više ne čitaju u memoriju.
+        val total = channelDao.countWithoutGuide(playlistId, now)
+        val skipped = excluded.chunked(KEY_CHUNK).sumOf { channelDao.countWithoutGuideAmong(playlistId, now, it) }
+        return (total - skipped).coerceAtLeast(0)
     }
 
     suspend fun channelsWithoutGuide(playlistId: Long): List<Channel> {
@@ -694,6 +704,7 @@ class ChannelRepository @Inject constructor(
 
     private companion object {
         const val PAGE_SIZE = 60
+        const val KEY_CHUNK = 500
 
         /** Najviše kanala koji se u pretrazi nude uz promašeno slovo (ograničenje broja vrednosti u upitu). */
         const val NEAR_LIMIT = 200
