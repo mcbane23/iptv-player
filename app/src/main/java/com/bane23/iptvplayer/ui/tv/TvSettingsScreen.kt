@@ -290,8 +290,8 @@ fun TvSettingsScreen(
                 }
             },
             onParental?.let { TvItem(PARENTAL_ROW, stringResource(R.string.parental_title), "›", onClick = it) },
-        // Automatsko zaključavanje stoji odmah ispod roditeljske zaštite, ostali izbori grupe niže.
-        ) + contentChoices.first + listOf(
+        // Automatsko zaključavanje je u roditeljskoj zaštiti, iza PIN-a.
+        ) + listOf(
             TvItem(AUTO_REFRESH_ROW, stringResource(R.string.settings_auto_refresh), checked = autoRefreshPlaylists) {
                 viewModel.setAutoRefreshPlaylists(!autoRefreshPlaylists)
             },

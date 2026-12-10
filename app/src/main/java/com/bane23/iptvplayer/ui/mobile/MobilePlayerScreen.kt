@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
+import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
 import android.app.PendingIntent
 import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
@@ -336,7 +337,7 @@ fun MobilePlayerScreen(
 
                     Panel.AUDIO -> PlayerMenuBubble(anchors[PlayerMenu.AUDIO], MobileTrackMenuWidth) {
                         MobileChoiceMenu(
-                            options = playback.audioTracks.map { it.displayLabel() to it.selected },
+                            options = playback.audioTracks.let { tracks -> val locale = appLocale(); tracks.map { it.displayLabel(locale) to it.selected } },
                             onSelect = { index ->
                                 viewModel.selectAudio(playback.audioTracks[index])
                                 panel = Panel.NONE
@@ -647,7 +648,9 @@ internal fun TrackDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            // Prazan spisak nema šta da se otkaže: samo potvrda da je poruka pročitana.
+            val label = if (options.isEmpty() && extra == null) R.string.action_ok else R.string.action_cancel
+            TextButton(onClick = onDismiss) { Text(stringResource(label)) }
         },
     )
 }

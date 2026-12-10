@@ -1,12 +1,8 @@
 package com.bane23.iptvplayer.ui.mobile
 
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,12 +10,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -27,12 +24,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +45,7 @@ import com.bane23.iptvplayer.data.db.ProgramHit
 import com.bane23.iptvplayer.data.repo.VodItem
 import com.bane23.iptvplayer.ui.common.ChannelLogo
 import com.bane23.iptvplayer.ui.common.SearchAllViewModel
+import com.bane23.iptvplayer.ui.common.groupProgramHits
 import com.bane23.iptvplayer.ui.common.guide.formatDayTime
 import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
@@ -138,14 +139,17 @@ fun MobileSearchAllScreen(
                 }
                 if (state.programs.isNotEmpty()) {
                     item(key = "h-programs") { MobileSearchGroupTitle(stringResource(R.string.search_group_programs), state.programs.size) }
-                    items(state.programs, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
-                        MobileProgramHitRow(
-                            hit = hit,
-                            now = now,
-                            reminded = hit.key in reminders,
-                            onPlay = { play(hit.channelId) },
-                            onToggleReminder = { viewModel.toggleReminder(hit) },
-                        )
+                    groupProgramHits(state.programs, now).forEach { group ->
+                        item(key = "t-${group.title}") { MobileProgramTitle(group.title, group.hits.size) }
+                        items(group.hits, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
+                            MobileProgramHitRow(
+                                hit = hit,
+                                now = now,
+                                reminded = hit.key in reminders,
+                                onPlay = { play(hit.channelId) },
+                                onToggleReminder = { viewModel.toggleReminder(hit) },
+                            )
+                        }
                     }
                 }
                 // Filmovi i serije kao red postera, kao u svojim karticama.
@@ -179,18 +183,37 @@ internal fun MobileProgramHitRow(
     val onAir = hit.startMs <= now
     ResultRow(
         sidePadding = sidePadding,
-        title = if (reminded) "🔔 ${hit.title}" else hit.title,
-        subtitle = listOf(
-            hit.channelName,
-            if (onAir) stringResource(R.string.search_on_air, formatTime(hit.stopMs)) else formatDayTime(hit.startMs),
-        ).joinToString(" · "),
+        // Naslov emisije stoji jednom iznad termina ([MobileProgramTitle]); ovde su kanal i vreme.
+        title = hit.channelName,
+        subtitle = if (onAir) stringResource(R.string.search_on_air, formatTime(hit.stopMs)) else formatDayTime(hit.startMs),
         trailing = when {
             onAir -> stringResource(R.string.guide_watch)
             reminded -> stringResource(R.string.reminder_remove)
             else -> stringResource(R.string.reminder_add)
         },
         onClick = { if (onAir) onPlay() else onToggleReminder() },
-    ) { GroupIcon(AppIcons.Guide) }
+    ) {
+        GroupIcon(
+            when {
+                onAir -> AppIcons.Play
+                reminded -> AppIcons.Bell
+                else -> AppIcons.Guide
+            },
+        )
+    }
+}
+
+/** Naslov emisije iznad njenih termina, da se ne ponavlja u svakom redu. */
+@Composable
+internal fun MobileProgramTitle(title: String, count: Int, sidePadding: Dp = 16.dp) {
+    Text(
+        text = if (count > 1) "$title  ·  $count" else title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = sidePadding, end = sidePadding, top = 10.dp, bottom = 2.dp),
+    )
 }
 
 /** Naslov grupe sa brojem pogodaka, kao naslov nad kanalima u Uživo. */

@@ -114,6 +114,13 @@ fun MobileMultiViewScreen(
                 tile = tile,
                 showInfo = state.showInfo,
                 active = state.active == index,
+                // Traka izabranog kanala stoji u dnu njegove slike, da se zna na koji kanal se odnosi.
+                bar = controls && state.active == index,
+                onChange = {
+                    touches++
+                    viewModel.openPicker(index)
+                },
+                onFullscreen = { tile.channel?.let { onOpen(it.id) } },
                 modifier = modifier,
                 onClick = {
                     touches++
@@ -196,32 +203,6 @@ fun MobileMultiViewScreen(
                     }
                 }
             }
-            val activeChannel = state.tiles[state.active].channel
-            if (activeChannel != null) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = activeChannel.name,
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = { viewModel.openPicker(state.active) }) {
-                        Text(stringResource(R.string.multiview_change), color = Color.White)
-                    }
-                    TextButton(onClick = { onOpen(activeChannel.id) }) {
-                        Text(stringResource(R.string.multiview_fullscreen), color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-            }
         }
     }
 }
@@ -234,6 +215,9 @@ private fun Tile(
     tile: MultiTile,
     showInfo: Boolean,
     active: Boolean,
+    bar: Boolean,
+    onChange: () -> Unit,
+    onFullscreen: () -> Unit,
     modifier: Modifier,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -253,17 +237,43 @@ private fun Tile(
     ) {
         if (tile.channel != null && player != null) {
             VideoSurface(player = player, aspectMode = AspectMode.FIT, modifier = Modifier.fillMaxSize())
-            Text(
-                text = (if (active) "🔊 " else "") + tile.channel.name,
-                color = Color.White,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
-            )
+            if (bar) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.75f))
+                        .padding(start = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "🔊 " + tile.channel.name,
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onChange) {
+                        Text(stringResource(R.string.multiview_change), color = Color.White, maxLines = 1)
+                    }
+                    TextButton(onClick = onFullscreen) {
+                        Text(stringResource(R.string.multiview_fullscreen), color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    }
+                }
+            } else {
+                Text(
+                    text = (if (active) "🔊 " else "") + tile.channel.name,
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
             val info = if (showInfo) tile.video.label() else null
             if (info != null) {
                 Text(
@@ -318,10 +328,12 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
             )
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 if (picker.categoryId == null) {
-                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija.
-                    item(key = ChannelGroups.FAVORITES) {
-                        PickerRow(favoritesName, favoriteCount.toString()) {
-                            viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija; prazni Omiljeni se ne nude.
+                    if (favoriteCount > 0) {
+                        item(key = ChannelGroups.FAVORITES) {
+                            PickerRow(favoritesName, favoriteCount.toString()) {
+                                viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+                            }
                         }
                     }
                     items(favoriteLists, key = { it.groupId }) { list ->
@@ -332,8 +344,9 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
                     }
                 } else {
                     items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
+                        // Isti red kao na Uživo: broj, logo, naziv i šta je sada na programu.
                         val channel = channels[index]
-                        PickerRow(channel?.name.orEmpty(), null) { channel?.let(viewModel::pickChannel) }
+                        MobileChannelRow(channel = channel, onClick = { channel?.let(viewModel::pickChannel) })
                     }
                 }
             }

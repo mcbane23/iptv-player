@@ -1,20 +1,19 @@
 package com.bane23.iptvplayer.ui.mobile
 
-import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
-import androidx.compose.foundation.layout.Column
-import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,9 +31,12 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.bane23.iptvplayer.R
+import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
+import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
 import com.bane23.iptvplayer.ui.common.SearchViewModel
-import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
+import com.bane23.iptvplayer.ui.common.groupProgramHits
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
+import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
 
 /** Pretraga u Uživo na telefonu: po nazivu kanala i po nazivu emisije u vodiču. */
 @Composable
@@ -107,16 +109,18 @@ fun MobileSearchScreen(
                     item(key = "h-programs") {
                         MobileSearchGroupTitle(stringResource(R.string.search_group_programs), programs.size)
                     }
-                    items(count = programs.size, key = { "p${programs[it].channelId}-${programs[it].startMs}" }) { index ->
-                        val hit = programs[index]
-                        MobileProgramHitRow(
-                            hit = hit,
-                            now = now,
-                            reminded = hit.key in reminders,
-                            onPlay = { onPlay(hit.channelId) },
-                            onToggleReminder = { viewModel.toggleReminder(hit) },
-                            sidePadding = 0.dp,
-                        )
+                    groupProgramHits(programs, now).forEach { group ->
+                        item(key = "t-${group.title}") { MobileProgramTitle(group.title, group.hits.size, sidePadding = 0.dp) }
+                        items(group.hits, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
+                            MobileProgramHitRow(
+                                hit = hit,
+                                now = now,
+                                reminded = hit.key in reminders,
+                                onPlay = { onPlay(hit.channelId) },
+                                onToggleReminder = { viewModel.toggleReminder(hit) },
+                                sidePadding = 0.dp,
+                            )
+                        }
                     }
                 }
             }

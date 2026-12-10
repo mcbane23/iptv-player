@@ -123,7 +123,7 @@ private const val ALL_CHANNELS = ChannelGroups.ALL
 @Composable
 fun MobileLiveTvScreen(
     onPlay: (channelId: Long, categoryId: Long?) -> Unit,
-    onManagePlaylists: () -> Unit,
+    onAddPlaylist: () -> Unit,
     onRestore: (() -> Unit)? = null,
     onSearch: () -> Unit,
     onGuide: (playlistId: Long, categoryId: Long?) -> Unit,
@@ -298,7 +298,7 @@ fun MobileLiveTvScreen(
                     text = stringResource(R.string.playlists_empty),
                     actionLabel = stringResource(R.string.action_add_playlist),
                     actionIcon = AppIcons.Add,
-                    onAction = onManagePlaylists,
+                    onAction = onAddPlaylist,
                     secondaryLabel = stringResource(R.string.backup_restore_from_file),
                     secondaryIcon = AppIcons.Download,
                     onSecondary = onRestore,

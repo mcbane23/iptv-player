@@ -2,6 +2,7 @@ package com.bane23.iptvplayer
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bane23.iptvplayer.data.lan.TransferTarget
 import com.bane23.iptvplayer.ui.common.AppLocale
+import com.bane23.iptvplayer.ui.common.AppLocaleConfiguration
 import com.bane23.iptvplayer.ui.common.DeviceType
 import com.bane23.iptvplayer.ui.common.AppMessageHost
 import com.bane23.iptvplayer.ui.common.AppMessages
@@ -80,6 +82,12 @@ class MainActivity : ComponentActivity() {
     /** Jezik izabran u podešavanjima važi za sve tekstove aktivnosti. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Okretanje ne pravi aktivnost iznova, a Android tada vrati jezik uređaja kao podrazumevani.
+        AppLocale.reapplyDefault(this)
     }
 
     /** Pri svakom povratku u aplikaciju preuzima se ono što je u međuvremenu gledano na drugom uređaju. */
@@ -170,7 +178,7 @@ class MainActivity : ComponentActivity() {
                 settingsStore.setDisclaimerAccepted(it)
             }
         }
-        setContent {
+        setContent { AppLocaleConfiguration {
             val accent by settingsStore.accentColor.collectAsStateWithLifecycle(initialValue = savedAccent)
             val scale by settingsStore.uiScale.collectAsStateWithLifecycle(initialValue = savedScale)
             val black by settingsStore.blackTheme.collectAsStateWithLifecycle(initialValue = savedBlack)
@@ -225,7 +233,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
+        } }
     }
 
     /** Aplikacija je zatvorena (npr. drugim „Nazad”): poruka ne sme da sačeka sledeće otvaranje. */

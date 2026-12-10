@@ -238,22 +238,22 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_large">Large</string>
     <string name="settings_decoder">Decoder</string>
-    <string name="settings_decoder_summary">Hardware is fastest and saves battery. If the picture is black or green, try software. If the picture freezes while sound continues, try \"Hardware (direct)\".</string>
+    <string name="settings_decoder_summary">Hardware is fastest. Black or green picture: try software. Picture freezes while sound plays: try \"Hardware (direct)\".</string>
     <string name="decoder_auto">Hardware</string>
     <string name="decoder_software">Software</string>
     <string name="decoder_tunnel">Hardware (direct)</string>
     <string name="settings_audio_language_1">First audio language</string>
     <string name="settings_audio_language_2">Second audio language</string>
     <string name="settings_audio_language_3">Third audio language</string>
-    <string name="settings_audio_language_summary">When a stream has more than one audio track, the first available of these three languages plays. A choice in the player only applies to what you are watching.</string>
+    <string name="settings_audio_language_summary">The first available of these three languages plays. A choice in the player only applies to what you are watching.</string>
     <string name="settings_loudness">Volume leveling</string>
-    <string name="settings_loudness_summary">Evens out the volume of channels, movies and series. Strong also tames loud scenes in a movie. Dolby is then not passed through to a receiver.</string>
+    <string name="settings_loudness_summary">Evens out the volume of channels, movies and series; Strong also tames loud scenes. Dolby is then not passed through to a receiver.</string>
     <string name="loudness_light">Light</string>
     <string name="loudness_strong">Strong</string>
     <string name="settings_subtitle_language_1">First subtitle language</string>
     <string name="settings_subtitle_language_2">Second subtitle language</string>
     <string name="settings_subtitle_language_3">Third subtitle language</string>
-    <string name="settings_subtitle_language_summary">The first available subtitle of these three languages turns on by itself. If none is there, subtitles stay off. A choice in the player only applies to what you are watching.</string>
+    <string name="settings_subtitle_language_summary">The first available of these three languages turns on, otherwise subtitles stay off. A choice in the player only applies to what you are watching.</string>
     <string name="settings_subtitle_languages">Subtitle languages</string>
     <string name="settings_audio_languages">Audio languages</string>
     <string name="settings_language_change">Change</string>
@@ -330,16 +330,16 @@
     <string name="settings_ui_scale_summary">Smaller text and items, so more fits on the screen. The change shows right away.</string>
     <string name="settings_ui_scale_tv_summary">Smaller text and items, so more fits on the screen. Press OK and pick a size. The change shows right away.</string>
     <string name="settings_screensaver">Screensaver</string>
-    <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the temperature appear over a blurred poster from your favorites. Not shown in the player; any key closes it. Press OK and pick a time.</string>
+    <string name="settings_screensaver_summary">After the chosen time without a key: clock, date and temperature over a poster from your favorites. Not in the player. Press OK and pick a time.</string>
     <string name="settings_screensaver_off">Off</string>
     <string name="settings_auto_lock">Lock automatically</string>
     <string name="settings_auto_lock_summary">Locks again after this long without use, but not while something is playing.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Dimming</string>
-    <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. Also in the player\'s Settings menu. Press OK and pick how much.</string>
+    <string name="settings_screen_dim_summary">Darkens the picture and the app, for watching at night. Also in the player.</string>
     <string name="screen_dim_percent">%1$d%%</string>
     <string name="settings_screen_margin">Screen margins</string>
-    <string name="settings_screen_margin_summary">If the TV cuts off the edges of the picture, increase this until the whole colored frame is visible in all four corners. Video in the player stays full screen. Press OK and pick how much.</string>
+    <string name="settings_screen_margin_summary">If the TV cuts off the edges, increase until the whole colored frame shows. Press OK and pick how much.</string>
     <string name="screen_margin_percent">%1$d%%</string>
     <string name="settings_weather_city">Temperature city</string>
     <string name="settings_weather_city_summary">City for the temperature on the screensaver. If empty, it is guessed from your internet connection. Weather comes from Open-Meteo.</string>
@@ -403,7 +403,7 @@
     <string name="archive_watch_live">Watch live</string>
     <string name="parental_title">Parental control</string>
     <string name="parental_intro">Set a four-digit PIN. Then choose the categories that open only after the PIN is entered.</string>
-    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app or stop using it (Settings, Lock automatically). Locked channels are never kept in recently watched.</string>
+    <string name="parental_hint">Locked categories stay visible with a padlock. Channels of a locked category are hidden everywhere until the PIN is entered; movies and series ask for the PIN when opened. A channel, movie or series locked on its own is hidden everywhere until the PIN is entered. To lock or unlock quickly, long-press a category, channel, movie or series. An entered PIN stays valid until you leave the app or stop using it (Lock automatically, below). Locked channels are never kept in recently watched.</string>
     <string name="parental_lock_again">Lock again</string>
     <string name="parental_change_pin">Change PIN</string>
     <string name="parental_remove_pin">Remove PIN and all locks</string>
@@ -704,11 +704,11 @@
         <item quantity="other">%1$d connections</item>
     </plurals>
     <string name="settings_auto_refresh">Refresh playlists automatically</string>
-    <string name="settings_auto_refresh_summary">Playlists are downloaded again once a day so channels and movies stay current. Playlists loaded from a file are not refreshed.</string>
+    <string name="settings_auto_refresh_summary">Playlists download again once a day. Playlists from a file are not refreshed.</string>
     <string name="settings_vod_cache">Keep movies and series on this device</string>
-    <string name="settings_vod_cache_summary">Movie and series lists are saved so Movies and Series open right away. New lists arrive when the playlist is refreshed, once a day or manually.</string>
+    <string name="settings_vod_cache_summary">Movies and Series open right away. New lists arrive when the playlist refreshes.</string>
     <string name="settings_vod_version_language">Version language</string>
-    <string name="settings_vod_version_language_summary">Which version opens when a movie or series exists in several languages</string>
+    <string name="settings_vod_version_language_summary">When a movie or series exists in several languages</string>
     <string name="settings_vod_version_4k">Open the 4K version</string>
     <string name="settings_vod_version_4k_summary">When both 4K and HD versions exist, the 4K one opens</string>
     <string name="vod_version">Version</string>
@@ -720,11 +720,11 @@
         <item quantity="other">%1$d versions</item>
     </plurals>
     <string name="settings_rule_hide_sd">Hide SD when HD exists</string>
-    <string name="settings_rule_hide_sd_summary">A channel marked SD, or with no quality mark, is not shown when the same channel exists in the playlist in HD, FHD or 4K. Read from the channel name. Favorite channels stay.</string>
+    <string name="settings_rule_hide_sd_summary">Hides an SD channel when the same one exists in HD, FHD or 4K (by name). Favorites stay.</string>
     <string name="settings_rule_plus_one">Hide +1 channels</string>
-    <string name="settings_rule_plus_one_summary">Channels that play the same program an hour later (with \"+1\" in the name) are not shown. Favorite channels stay.</string>
+    <string name="settings_rule_plus_one_summary">Hides channels with \"+1\" in the name. Favorites stay.</string>
     <string name="settings_rule_same_name">Merge channels with the same name</string>
-    <string name="settings_rule_same_name_summary">A channel that repeats in one playlist under exactly the same name is shown once. Favorite channels stay.</string>
+    <string name="settings_rule_same_name_summary">A channel with exactly the same name is shown once. Favorites stay.</string>
     <string name="vod_loading_movies">Loading movies…</string>
     <string name="vod_loading_series">Loading series…</string>
     <string name="vod_loading_hint">Loading can take a while.</string>
@@ -747,7 +747,9 @@
     <string name="settings_watch_next">Continue watching on the TV home screen</string>
     <string name="settings_watch_next_summary">Started movies and series appear in the \"Continue watching\" row on the Android TV and Google TV home screen.</string>
     <string name="settings_speed_test">Connection speed</string>
-    <string name="settings_speed_test_summary">Measures the speed to the active list\'s server with a short download, because that is the path the picture takes. Does not run while something is playing. Press OK to measure.</string>
+    <string name="settings_speed_test_summary">Measures the speed to the active list\'s server. Does not run while something is playing. Press OK to measure.</string>
+    <string name="settings_last_measure">Last measured: %1$s</string>
+    <string name="settings_speed_test_summary_phone">Measures the speed to the active list\'s server. Does not run while something is playing.</string>
     <string name="speed_measure">Measure</string>
     <string name="speed_running">Measuring…</string>
     <string name="speed_title">Connection speed</string>
@@ -763,7 +765,7 @@
     <string name="speed_busy">Measuring skipped while something is playing</string>
     <string name="speed_failed">The list\'s server sent no data. Check the list in Lists.</string>
     <string name="settings_match_frame_rate">Match TV refresh rate to video</string>
-    <string name="settings_match_frame_rate_summary">The TV switches to a refresh rate that fits the video (50 Hz for channels, 24 Hz for films), so motion is smooth. The screen goes black for a moment when it switches.</string>
+    <string name="settings_match_frame_rate_summary">The TV switches to 50 Hz for channels and 24 Hz for films, for smooth motion. The screen goes black for a moment.</string>
     <string name="search_all_hint">Channel, programme, film or series</string>
     <string name="search_all_intro">Searches channels, the TV guide, films and series at once.</string>
     <string name="search_all_searching">Searching…</string>
@@ -790,7 +792,7 @@
     <string name="epg_time_left">%1$s · %2$d min left</string>
     <string name="settings_playlists_summary">Add, edit and delete playlists</string>
     <string name="settings_categories_summary">Hide categories and change their order</string>
-    <string name="settings_parental_summary">Lock categories, channels, movies and series with a PIN</string>
+    <string name="settings_parental_summary">PIN for categories, channels, movies and series, and automatic locking</string>
     <string name="settings_trakt_summary">Watched movies and episodes are synced with your Trakt account</string>
     <string name="settings_opensubtitles_summary">Account for more online subtitle downloads</string>
     <string name="settings_recordings_summary">Recorded channels and scheduled recordings</string>
@@ -817,7 +819,7 @@
     <string name="tv_rail_collapse">Icons only</string>
     <string name="tv_rail_expand">Show menu names</string>
     <string name="settings_black_theme">Black theme</string>
-    <string name="settings_black_theme_summary">The background is pure black instead of the chosen theme color, with no glow in the corner. Easier on the eyes in a dark room and gentler on OLED screens.</string>
+    <string name="settings_black_theme_summary">Pure black background, no glow. Easier in the dark and gentler on OLED screens.</string>
     <string name="settings_classic_look">Classic look</string>
     <string name="settings_classic_look_summary">No glass effects: solid tiles and a flat background, the layout stays the same. Faster on weaker devices.</string>
     <string name="epg_link_action">Link guide</string>
@@ -877,7 +879,7 @@
     <string name="radio_resume">Resume</string>
     <string name="radio_stop">Stop</string>
     <string name="playlist_stat_radio">Radio stations</string>
-    <string name="settings_pause_info_summary">After 10 seconds of pause the controls give way to the title, description, time left and a clock. When off, the picture just dims. The first key or touch brings the controls back.</string>
+    <string name="settings_pause_info_summary">After 10 s of pause: title, description, time left and a clock. When off, the picture just dims.</string>
     <string name="settings_auto_next">Play the next episode automatically</string>
     <string name="settings_auto_next_summary">When an episode ends, the next one starts by itself. When off, the card at the end of the episode only offers it.</string>
     <string name="downloads_title">Downloads</string>
@@ -905,9 +907,9 @@
     <string name="settings_download_mobile">Download over mobile data</string>
     <string name="settings_download_mobile_summary">While off, movies and episodes download over Wi-Fi only, and wait when there is none.</string>
     <string name="settings_data_saver">Save mobile data</string>
-    <string name="settings_data_saver_summary">On mobile internet, plays a channel\'s 720p version when there is one, and the channel preview has no picture. You can pick a better version in the player, under “Sources”.</string>
+    <string name="settings_data_saver_summary">On mobile internet, plays 720p when there is one, and the channel preview has no picture. Better version: in the player, under “Sources”.</string>
     <string name="settings_quality_scan">Measure quality of favorite channels</string>
-    <string name="settings_quality_scan_summary">On Wi-Fi, briefly opens every version of your favorite channels and remembers its real resolution, so the saver knows which one to play. Other channels are remembered as you watch them.</string>
+    <string name="settings_quality_scan_summary">On Wi-Fi, checks the real resolution of your favorite channels, so the saver knows which version to play.</string>
     <string name="settings_quality_scan_start">Measure</string>
     <string name="settings_quality_scan_running">%1$d of %2$d · Stop</string>
     <string name="quality_scan_done">Measuring finished. Channel versions measured: %1$d of %2$d.</string>
@@ -970,7 +972,7 @@
     <string name="hidden_channels_title">Hidden channels</string>
     <string name="hidden_channels_summary">Channels you hid with a long press. Tap a channel to bring it back to the lists.</string>
     <string name="hidden_channels_summary_tv">Channels you hid with a long press on OK. Press OK on a channel to bring it back to the lists.</string>
-    <string name="hidden_channels_empty">No hidden channels</string>
+    <string name="hidden_channels_empty">No hidden channels. Long press a channel in the channel list to hide it.</string>
     <string name="backup_title">Export and import</string>
     <string name="settings_backup_summary">Save all playlists, favorites, accounts and settings to a file, or bring them back from one</string>
     <string name="backup_intro">The file holds everything: playlists with their sign-in details, favorites, hidden and locked content, category order, watch history and positions, reminders, accounts and all settings. Recordings and downloaded movies are not included.</string>
@@ -1076,4 +1078,11 @@
     <string name="settings_group_accounts_tv_summary">Trakt, export and import, home screen and start with the device</string>
     <string name="settings_group_picture_tv_summary">Buffer, decoder, refresh rate and connection speed</string>
     <string name="settings_group_recordings_tv_summary">Recorded channels and scheduled recordings</string>
+    <string name="settings_sub_lists">Lists</string>
+    <string name="settings_sub_refresh">Refreshing</string>
+    <string name="settings_sub_vod">Movies and series</string>
+    <string name="settings_sub_channels">Channel list</string>
+    <string name="category_column_top">To top</string>
+    <string name="category_column_visible">Visible</string>
+    <string name="edit_type_hint">Got a list link: M3U link. Got a file: M3U file. Got a server, username and password: Xtream Codes.</string>
 </resources>

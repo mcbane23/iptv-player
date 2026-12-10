@@ -72,6 +72,7 @@ fun MobilePlayerControls(
                     title = title,
                     subtitle = subtitle,
                     modifier = Modifier.weight(1f),
+                    twoLines = !landscape,
                 )
                 if (onCast != null) {
                     PlayerIconButton(AppIcons.Cast, stringResource(R.string.cast_button), onCast, backdrop = true)
@@ -115,7 +116,17 @@ fun MobilePlayerControls(
             }
         } else {
             BelowPicture(
-                corner = { if (rotation != null) RotateButton({ rotation.rotate(landscapeNow = false) }) },
+                // Okretanje je sporedna radnja: isti tamni krug kao ostala dugmad, ne u boji teme.
+                corner = {
+                    if (rotation != null) {
+                        PlayerIconButton(
+                            AppIcons.ScreenRotation,
+                            stringResource(R.string.player_rotate),
+                            { rotation.rotate(landscapeNow = false) },
+                            backdrop = true,
+                        )
+                    }
+                },
             ) {
                 Column(
                     modifier = Modifier

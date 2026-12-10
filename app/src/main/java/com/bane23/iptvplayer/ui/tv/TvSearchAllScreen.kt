@@ -5,56 +5,60 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import com.bane23.iptvplayer.ui.tv.text.Text
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.data.db.ProgramHit
 import com.bane23.iptvplayer.data.repo.VodItem
 import com.bane23.iptvplayer.ui.common.ChannelLogo
 import com.bane23.iptvplayer.ui.common.SearchAllViewModel
+import com.bane23.iptvplayer.ui.common.groupProgramHits
 import com.bane23.iptvplayer.ui.common.guide.formatDayTime
 import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
+import com.bane23.iptvplayer.ui.tv.text.Text
 
 /**
  * Jedna pretraga za sve na TV-u: polje za unos gore, ispod rezultati po grupama (kanali, emisije
@@ -236,17 +240,20 @@ fun TvSearchAllScreen(
             }
             if (state.programs.isNotEmpty()) {
                 item(key = "h-programs") { TvSearchGroupTitle(stringResource(R.string.search_group_programs), state.programs.size) }
-                items(state.programs, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
-                    val focusKey = "p${hit.channelId}-${hit.startMs}"
-                    TvProgramHitRow(
-                        hit = hit,
-                        now = now,
-                        reminded = hit.key in reminders,
-                        onPlay = { play(hit.channelId) },
-                        onToggleReminder = { viewModel.toggleReminder(hit) },
-                        onFocused = { back.focused(focusKey) },
-                        modifier = back.target(focusKey),
-                    )
+                groupProgramHits(state.programs, now).forEach { group ->
+                    item(key = "t-${group.title}") { TvProgramTitle(group.title, group.hits.size) }
+                    items(group.hits, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
+                        val focusKey = "p${hit.channelId}-${hit.startMs}"
+                        TvProgramHitRow(
+                            hit = hit,
+                            now = now,
+                            reminded = hit.key in reminders,
+                            onPlay = { play(hit.channelId) },
+                            onToggleReminder = { viewModel.toggleReminder(hit) },
+                            onFocused = { back.focused(focusKey) },
+                            modifier = back.target(focusKey),
+                        )
+                    }
                 }
             }
             if (state.movies.isNotEmpty()) {
@@ -277,8 +284,9 @@ fun TvSearchAllScreen(
 }
 
 /**
- * Emisija iz vodiča u rezultatima pretrage. OK na emisiji koja traje pušta kanal, a na budućoj
- * uključuje ili uklanja podsetnik.
+ * Termin emisije u rezultatima pretrage, ispod naslova emisije ([TvProgramTitle]): kanal je prvi, pa
+ * vreme, a desno šta OK radi. OK na emisiji koja traje pušta kanal, a na budućoj uključuje ili uklanja
+ * podsetnik.
  */
 @Composable
 internal fun TvProgramHitRow(
@@ -296,27 +304,51 @@ internal fun TvProgramHitRow(
         onFocused = onFocused,
         modifier = modifier,
     ) { color ->
-        RowIcon(AppIcons.Guide, color)
-        RowText(if (reminded) "🔔 ${hit.title}" else hit.title, color, Modifier.weight(1f))
+        RowIcon(
+            when {
+                onAir -> AppIcons.Play
+                reminded -> AppIcons.Bell
+                else -> AppIcons.Guide
+            },
+            color,
+        )
+        RowText(hit.channelName, color, Modifier.weight(1f))
         Text(
-            text = listOf(
-                hit.channelName,
-                if (onAir) stringResource(R.string.search_on_air, formatTime(hit.stopMs)) else formatDayTime(hit.startMs),
-                when {
-                    onAir -> stringResource(R.string.guide_watch)
-                    reminded -> stringResource(R.string.reminder_remove)
-                    else -> stringResource(R.string.reminder_add)
-                },
-            ).joinToString(" · "),
-            color = color,
-            style = MaterialTheme.typography.bodySmall,
+            text = if (onAir) stringResource(R.string.search_on_air, formatTime(hit.stopMs)) else formatDayTime(hit.startMs),
+            color = color.copy(alpha = 0.8f),
+            style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 12.dp),
+        )
+        Text(
+            text = when {
+                onAir -> stringResource(R.string.guide_watch)
+                reminded -> stringResource(R.string.reminder_remove)
+                else -> stringResource(R.string.reminder_add)
+            },
+            color = color,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
             modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
+                .padding(start = 16.dp)
+                .widthIn(min = 120.dp),
+            textAlign = TextAlign.End,
         )
     }
+}
+
+/** Naslov emisije iznad njenih termina, da se ne ponavlja u svakom redu. */
+@Composable
+internal fun TvProgramTitle(title: String, count: Int) {
+    Text(
+        text = if (count > 1) "$title  ·  $count" else title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 4.dp),
+    )
 }
 
 /** Naslov grupe sa brojem pogodaka, kao naslov nad kanalima u Uživo. */

@@ -9,16 +9,19 @@ import com.bane23.iptvplayer.data.repo.CheckLevel
 import com.bane23.iptvplayer.data.repo.ListCheck
 import com.bane23.iptvplayer.data.repo.ListStats
 import java.text.NumberFormat
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /** Broj sa razdvajanjem hiljada po jeziku uređaja (1.240). */
 fun formatCount(value: Int): String = NumberFormat.getIntegerInstance().format(value)
 
-/** Dan i datum, kratko (npr. „ned 6. 12.”), za kraj vodiča. */
-fun formatShortDay(timeMs: Long): String =
-    SimpleDateFormat("EEE d. M.", Locale.getDefault()).format(Date(timeMs))
+/** Datum na kartici liste, svuda isti (npr. „10. 12. 2026.”): osvežavanje, istek naloga, kraj vodiča. */
+fun formatListDate(timeMs: Long): String =
+    DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timeMs))
+
+/** Datum i vreme na kartici liste, u istom obliku datuma kao [formatListDate]. */
+fun formatListDateTime(timeMs: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(timeMs))
 
 /**
  * Pločice za karticu liste: naslov i vrednost. Filmovi i serije samo kad se znaju (Xtream, posle
@@ -33,7 +36,7 @@ fun ListStats.tiles(): List<Pair<String, String>> = buildList {
     if (until == null) {
         add(stringResource(R.string.playlist_stat_guide) to stringResource(R.string.playlist_stat_guide_none))
     } else {
-        add(stringResource(R.string.playlist_stat_guide_until) to formatShortDay(until))
+        add(stringResource(R.string.playlist_stat_guide_until) to formatListDate(until))
         add(
             stringResource(R.string.playlist_stat_guide_channels) to
                 stringResource(R.string.playlist_stat_percent, formatCount(guideChannels), guidePercent),
@@ -65,7 +68,7 @@ fun ListCheck.lines(): List<Pair<CheckLevel, String>> = buildList {
         val parts = mutableListOf(
             stringResource(if (accountLevel == CheckLevel.FAIL) R.string.check_account_fail else R.string.check_account_ok),
         )
-        accountExpiresAt?.let { parts += stringResource(R.string.check_account_until, formatShortDay(it)) }
+        accountExpiresAt?.let { parts += stringResource(R.string.check_account_until, formatListDate(it)) }
         val max = maxConnections
         val active = activeConnections
         if (max != null && active != null) parts += stringResource(R.string.check_account_connections, active, max)
@@ -83,7 +86,7 @@ fun ListCheck.lines(): List<Pair<CheckLevel, String>> = buildList {
     val guide = if (guideLevel == CheckLevel.FAIL || until == null) {
         stringResource(R.string.check_guide_none)
     } else {
-        stringResource(R.string.check_guide, formatShortDay(until), formatCount(stats.guideChannels), formatCount(stats.channels))
+        stringResource(R.string.check_guide, formatListDate(until), formatCount(stats.guideChannels), formatCount(stats.channels))
     }
     add(guideLevel to guide)
     // Probno puštanje

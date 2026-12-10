@@ -1050,6 +1050,16 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       promenilo (otisak ulaza u `channel-rules-done`); poruka „Pritisnite ponovo za izlaz” se više ne pojavljuje
       pri sledećem otvaranju (poruke važe od slanja, brišu se pri izlazu i novom pokretanju)
 
+- [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
+      svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);
+      telefon: traka u Više kanala stoji u izabranoj slici, izbor kanala ima isti red kao Uživo i bez praznih
+      Omiljenih; jezici zvuka i titlova na jeziku aplikacije; Dodaj listu odmah otvara formu; čipovi plejera
+      uspravno samo ikonice, položeno sa natpisima; okretanje u istom tamnom krugu; emisija u drugom redu
+      naslova uspravno; „Izmeri” kao dugme; podnaslovi u Liste i sadržaj; kraći opisi; vrednosti uvek desno;
+      jedan oblik datuma na kartici liste; nazivi kolona u Kategorijama; isto prazno stanje u Snimcima i
+      Preuzetom; strelica nazad u Prenosu na TV; uzorak boje uz temu; uputstvo za tip nove liste. Telefon i
+      TV: pretraga emisija grupisana po nazivu (kanal prvi), kolona vremena u programu kanala prati format sata
+
 ## 7. Testiranje
 
 - Unit testovi za parsere (M3U, XMLTV) i Xtream modele se pokreću u CI-ju na svaki push.

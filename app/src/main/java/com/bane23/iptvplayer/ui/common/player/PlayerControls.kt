@@ -7,13 +7,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -81,9 +84,36 @@ private val ChipHeight = 32.dp
  * određuje najveći prostor koji sme da zauzme.
  */
 @Composable
-fun PlayerTitle(title: String, subtitle: String?, modifier: Modifier = Modifier) {
+fun PlayerTitle(title: String, subtitle: String?, modifier: Modifier = Modifier, twoLines: Boolean = false) {
     Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
-        PlayerLabel(text = if (subtitle.isNullOrBlank()) title else "$title  ·  $subtitle")
+        if (twoLines && !subtitle.isNullOrBlank()) {
+            // Uzan ekran (uspravan telefon): emisija u drugom redu, da se ne izgubi iza „…”.
+            Column(
+                modifier = Modifier
+                    .heightIn(min = ChipHeight)
+                    .playerPanel(ChipShape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = ChipTextSize,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = ChipTextSize * 0.9f,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            PlayerLabel(text = if (subtitle.isNullOrBlank()) title else "$title  ·  $subtitle")
+        }
     }
 }
 

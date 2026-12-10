@@ -1,5 +1,8 @@
 package com.bane23.iptvplayer.ui.common.player
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
 import com.bane23.iptvplayer.player.TrackOption
 import java.util.Locale
 
@@ -12,6 +15,14 @@ fun TrackOption.displayLabel(locale: Locale = Locale.getDefault()): String {
     val name = languageDisplayName(code, locale) ?: return label
     return label.split(" · ").map { if (it == code) name else it }.distinct().joinToString(" · ")
 }
+
+/**
+ * Jezik aplikacije za nazive traka. Uzima se iz konfiguracije, a ne iz [Locale.getDefault], jer posle promene
+ * jezika u aplikaciji podrazumevani jezik procesa na telefonu ume da ostane jezik uređaja.
+ */
+@Composable
+@ReadOnlyComposable
+fun appLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /** Naziv jezika za kod iz strima (ISO 639-1, 639-2 ili BCP 47), ili null kad jezik nije poznat. */
 fun languageDisplayName(code: String, locale: Locale): String? {

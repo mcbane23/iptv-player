@@ -42,6 +42,7 @@ import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.guide.rememberChannelSchedule
 import com.bane23.iptvplayer.ui.common.guide.scheduleActions
 import com.bane23.iptvplayer.ui.common.guide.scheduleMark
+import com.bane23.iptvplayer.ui.common.guide.timeColumnWidth
 import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
 import com.bane23.iptvplayer.ui.common.rememberNow
 import com.bane23.iptvplayer.ui.common.theme.Glass
@@ -67,6 +68,7 @@ internal fun BoxScope.MobileChannelSchedulePanel(
     var openStart by remember(channel.id) { mutableStateOf<Long?>(null) }
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val list = programs
+    val timeWidth = maxOf(timeColumnWidth(MaterialTheme.typography.bodyMedium, gap = 6.dp), 56.dp)
     LazyColumn(
         modifier = Modifier
             .align(if (portrait) Alignment.BottomCenter else Alignment.CenterEnd)
@@ -134,7 +136,7 @@ internal fun BoxScope.MobileChannelSchedulePanel(
                         color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
-                        modifier = Modifier.width(56.dp),
+                        modifier = Modifier.width(timeWidth),
                     )
                     Text(
                         text = program.title,

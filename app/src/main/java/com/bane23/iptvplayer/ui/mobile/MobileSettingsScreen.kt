@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -58,6 +59,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,7 +171,13 @@ fun MobileSettingsScreen(
             } else if (choice.slots.isNotEmpty()) {
                 SettingsSlotsRow(choice.title, choice.summary, choice.value) { openSlots = index }
             } else {
-                SettingsValueRow(choice.title, choice.summary, choice.value, choice.options) { openChoice = index }
+                SettingsValueRow(
+                    choice.title,
+                    choice.summary,
+                    choice.value,
+                    choice.options,
+                    swatch = choice.swatches.getOrNull(choice.selected),
+                ) { openChoice = index }
             }
         }
     }
@@ -232,6 +240,7 @@ fun MobileSettingsScreen(
                     SettingsCard {
                         when (current) {
                             SettingsGroup.CONTENT -> {
+                                SettingsSubheader(stringResource(R.string.settings_sub_lists))
                                 if (onPlaylists != null) {
                                     SettingsLinkRow(
                                         AppIcons.Playlists,
@@ -262,7 +271,8 @@ fun MobileSettingsScreen(
                                         onParental,
                                     )
                                 }
-                                choiceRows(true)
+                                // Automatsko zaključavanje je u roditeljskoj zaštiti, iza PIN-a.
+                                SettingsSubheader(stringResource(R.string.settings_sub_refresh))
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_auto_refresh),
                                     summary = stringResource(R.string.settings_auto_refresh_summary),
@@ -275,7 +285,9 @@ fun MobileSettingsScreen(
                                     checked = vodLocalCache,
                                     onChange = viewModel::setVodLocalCache,
                                 )
+                                SettingsSubheader(stringResource(R.string.settings_sub_vod))
                                 choiceRows(false)
+                                SettingsSubheader(stringResource(R.string.settings_sub_channels))
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_rule_hide_sd),
                                     summary = stringResource(R.string.settings_rule_hide_sd_summary),
@@ -444,18 +456,20 @@ fun MobileSettingsScreen(
                                 val speedResult by speedViewModel.result.collectAsStateWithLifecycle()
                                 val speedMeasure = stringResource(R.string.speed_measure)
                                 val speedBusy = stringResource(R.string.speed_running)
-                                SettingsValueRow(
+                                SettingsActionRow(
                                     title = stringResource(R.string.settings_speed_test),
-                                    summary = stringResource(R.string.settings_speed_test_summary),
-                                    value = if (speedRunning) speedBusy else speedResult.shortValue() ?: speedMeasure,
-                                    options = listOf(speedMeasure, speedBusy),
+                                    summary = speedResult.shortValue()
+                                        ?.let { stringResource(R.string.settings_last_measure, it) }
+                                        ?: stringResource(R.string.settings_speed_test_summary_phone),
+                                    action = if (speedRunning) speedBusy else speedMeasure,
+                                    busy = speedRunning,
                                     onClick = speedViewModel::start,
                                 )
-                                SettingsValueRow(
+                                SettingsActionRow(
                                     title = stringResource(R.string.settings_quality_scan),
                                     summary = stringResource(R.string.settings_quality_scan_summary),
-                                    value = if (qualityScan.running) scanRunning else scanStart,
-                                    options = listOf(scanStart, scanRunning),
+                                    action = if (qualityScan.running) scanRunning else scanStart,
+                                    busy = false,
                                     onClick = viewModel::toggleQualityScan,
                                 )
                             }
@@ -513,8 +527,8 @@ fun MobileSettingsScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                         )
                     }
-                    // Napomena važi za podešavanja plejera; jezik i kvalitet verzije (Sadržaj) važe odmah.
-                    if (current != SettingsGroup.CONTENT && choices.any { it.group == current }) {
+                    // Napomena važi za podešavanja plejera; Sadržaj i Izgled (tema, položaj) važe odmah.
+                    if (current != SettingsGroup.CONTENT && current != SettingsGroup.LOOK && choices.any { it.group == current }) {
                         Text(
                             text = stringResource(R.string.settings_player_note),
                             style = MaterialTheme.typography.bodySmall,
@@ -662,6 +676,8 @@ private fun SettingsValueRow(
     summary: String,
     value: String,
     options: List<String> = emptyList(),
+    /** Uzorak boje uz vrednost (npr. tema), kao kod izbora akcentne boje. */
+    swatch: Color? = null,
     onClick: () -> Unit,
 ) {
     val valueStyle = MaterialTheme.typography.bodySmall
@@ -686,6 +702,16 @@ private fun SettingsValueRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        if (swatch != null) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(swatch)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            )
+        }
         Text(
             text = value,
             style = valueStyle,
@@ -694,7 +720,7 @@ private fun SettingsValueRow(
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.End,
             modifier = Modifier
-                .padding(start = 12.dp)
+                .padding(start = if (swatch != null) 8.dp else 12.dp)
                 .widthIn(min = valueWidth, max = VALUE_MAX_WIDTH),
         )
     }
@@ -703,30 +729,55 @@ private fun SettingsValueRow(
 /** Najveća širina vrednosti u redu podešavanja; duža vrednost se skraćuje, da ne istisne naziv i opis. */
 private val VALUE_MAX_WIDTH = 160.dp
 
-/** Podešavanje sa više vrednosti po redu (npr. jezici): naziv, opis i ispod njih izabrane vrednosti. Dodir otvara podekran. */
+/** Podešavanje sa više vrednosti po redu (npr. jezici): izabrane vrednosti desno, kao kod ostalih izbora. Dodir otvara podekran. */
 @Composable
 private fun SettingsSlotsRow(title: String, summary: String, value: String, onClick: () -> Unit) {
-    Column(
+    SettingsValueRow(title, summary, value, listOf(value), onClick = onClick)
+}
+
+/**
+ * Radnja (npr. merenje brzine): naziv i opis levo, dugme sa ivicom desno, da se ne čita kao vrednost.
+ * Ceo red je i dalje dodirljiv.
+ */
+@Composable
+private fun SettingsActionRow(title: String, summary: String, action: String, busy: Boolean, onClick: () -> Unit) {
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = !busy, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleSmall)
-        Text(
-            text = summary,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        OutlinedButton(
+            onClick = onClick,
+            enabled = !busy,
+            modifier = Modifier.padding(start = 12.dp).widthIn(max = VALUE_MAX_WIDTH),
+        ) {
+            Text(text = action, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
+}
+
+/** Podnaslov unutar grupe podešavanja, da se duga grupa lakše pregleda. */
+@Composable
+private fun SettingsSubheader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+            .semantics { heading() },
+    )
 }
 
 /** Prekidač: naziv, opis ispod njega i prekidač desno. */

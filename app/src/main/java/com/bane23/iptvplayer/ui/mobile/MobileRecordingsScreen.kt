@@ -94,11 +94,9 @@ fun MobileRecordingsScreen(
             when {
                 list == null -> Unit
 
-                list.isEmpty() -> Text(
+                list.isEmpty() -> EmptyState(
+                    icon = AppIcons.Record,
                     text = stringResource(R.string.recordings_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
 
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {

@@ -83,18 +83,18 @@ fun MobileSendToTvScreen(
     }
 
     AppScaffold { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        SectionTopBar(
+            title = stringResource(if (discovery) R.string.transfer_all_title else R.string.transfer_title),
+            onBack = onClose,
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(
-                text = stringResource(if (discovery) R.string.transfer_all_title else R.string.transfer_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
             when {
                 state.loading -> CircularProgressIndicator()
 
@@ -226,6 +226,7 @@ fun MobileSendToTvScreen(
                     Text(stringResource(if (canSend) R.string.action_cancel else R.string.action_close))
                 }
             }
+        }
         }
     }
 }
