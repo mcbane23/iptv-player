@@ -457,7 +457,7 @@ private fun HeroBackdrop(viewModel: TvStartViewModel, modifier: Modifier = Modif
 }
 
 /**
- * Veliki prikaz stavke u fokusu, iznad redova: odakle je (naziv reda), veliki naslov, godina, ocena i
+ * Veliki prikaz stavke u fokusu, iznad redova: veliki naslov, godina, ocena i
  * žanr, opis, a za započet film ili seriju i koliko je ostalo; za kanal logo, emisija koja traje i šta
  * je posle nje. Visina je stalna, a tekst stoji uz donju ivicu, pa redovi ispod ne skaču dok opis stiže.
  * Dok prva stavka ne stigne, umesto teksta su sivi obrisi.
@@ -478,13 +478,8 @@ private fun StartHero(viewModel: TvStartViewModel, nowMs: Long, skeleton: Boolea
                 if (skeleton) HeroSkeleton()
                 return@Column
             }
-            Text(
-                text = stringResource(heroSection(shown)).uppercase(),
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp, fontWeight = FontWeight.Bold),
-                color = colors.primary,
-                maxLines = 1,
-            )
-            Row(modifier = Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Naziv reda se ne ponavlja iznad naslova: red sa fokusom stoji odmah ispod, sa svojim nazivom.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 if (shown.channel) {
                     ChannelLogo(url = shown.image, name = shown.title, size = 56.dp)
                     Spacer(modifier = Modifier.width(16.dp))
@@ -578,21 +573,12 @@ private fun StartHero(viewModel: TvStartViewModel, nowMs: Long, skeleton: Boolea
     }
 }
 
-/** Naziv reda iz kog je stavka u velikom prikazu. */
-private fun heroSection(preview: StartPreview): Int = when {
-    preview.channel -> R.string.home_now_on_tv
-    preview.progress != null -> R.string.vod_continue_watching
-    preview.key.startsWith("s") -> R.string.home_added_series
-    else -> R.string.home_added_movies
-}
-
-/** Sivi obrisi velikog prikaza dok prva stavka ne stigne: naziv reda, naslov, podaci i opis. */
+/** Sivi obrisi velikog prikaza dok prva stavka ne stigne: naslov, podaci i opis. */
 @Composable
 private fun HeroSkeleton() {
     val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = SKELETON_ALPHA)
     val shape = RoundedCornerShape(6.dp)
-    Box(modifier = Modifier.width(120.dp).height(12.dp).clip(shape).background(shade))
-    Box(modifier = Modifier.padding(top = 12.dp).width(340.dp).height(34.dp).clip(shape).background(shade))
+    Box(modifier = Modifier.width(340.dp).height(34.dp).clip(shape).background(shade))
     Box(modifier = Modifier.padding(top = 12.dp).width(220.dp).height(16.dp).clip(shape).background(shade))
     Box(modifier = Modifier.padding(top = 12.dp).fillMaxWidth(0.9f).height(14.dp).clip(shape).background(shade))
     Box(modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.6f).height(14.dp).clip(shape).background(shade))
@@ -916,7 +902,7 @@ private fun Modifier.hidePassedItems(state: LazyListState): Modifier = drawWithC
 // Manji posteri nego na Filmovima: gornji deo ekrana pripada velikom prikazu, a red sa fokusom staje ceo
 // ispod njega, uz naslov sledećeg reda.
 private val POSTER_WIDTH = 112.dp
-private val HERO_HEIGHT = 250.dp
+private val HERO_HEIGHT = 280.dp
 private const val HERO_TEXT_WIDTH = 0.58f
 private val HERO_BAR_WIDTH = 180.dp
 private const val BACKDROP_WIDTH = 0.72f
