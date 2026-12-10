@@ -1,9 +1,21 @@
-id: pv1
+id: pv2
+tapt Settings
+wait 2
+tapt Live
+wait 2
+has All_channels
+tapt Movies
+wait 2
+tapt Live
+wait 2
+has All_channels
+shot pv02-live-kept
 tapt Northwind_News
 wait 4
-tapt Don't_show_again
+tap 540 1300
+wait 0.5
+tap 376 2320
 wait 1
-key BACK
-wait 2
-shot pv01-after-back
-nodes live
+has English
+has Serbian
+shot pv03-audio
