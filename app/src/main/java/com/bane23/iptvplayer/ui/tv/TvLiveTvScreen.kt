@@ -1342,8 +1342,10 @@ private fun ChannelPreviewPane(
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             },
         ) {
-            // Bez kanala u fokusu (npr. prazni Omiljeni) nema ni programa: ranije je ostajao program prethodnog kanala.
-            val program = nowNext.now.takeIf { channel != null }
+            // Kad pregled ne pušta ništa i nijedan kanal nije u fokusu (npr. prazni Omiljeni), nema ni programa:
+            // ranije je ostajao program prethodnog kanala. Dok pregled pušta, program ostaje i kad fokus ode levo.
+            val showProgram = channel != null || player != null
+            val program = nowNext.now.takeIf { showProgram }
             if (program != null) {
                 Text(
                     text = program.title,
@@ -1382,7 +1384,7 @@ private fun ChannelPreviewPane(
             // Program za naredne sate: vreme i naziv, po jedan red.
             val timeWidth = timeColumnWidth(MaterialTheme.typography.bodyMedium, gap = 10.dp)
             Column(modifier = Modifier.padding(top = 12.dp)) {
-                later.takeIf { channel != null }.orEmpty().forEach { next ->
+                later.takeIf { showProgram }.orEmpty().forEach { next ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
