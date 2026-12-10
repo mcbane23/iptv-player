@@ -1,8 +1,13 @@
-id: rt20
-until Movies_&_Drama DPAD_DOWN
-key DPAD_RIGHT
-until Classic DPAD_DOWN 4
-longkey DPAD_CENTER
+id: rt21
+key DPAD_CENTER
 wait 1
-probe t72-longpress-locked-ch
-nodes menu
+probe t73-fav-added
+nodes after
+key BACK
+wait 1
+focus f1
+key DPAD_LEFT
+until Favorites DPAD_UP 12
+wait 2
+probe t74-favorites-group
+nodes favgroup
