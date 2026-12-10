@@ -732,7 +732,7 @@ private val VALUE_MAX_WIDTH = 160.dp
 /** Podešavanje sa više vrednosti po redu (npr. jezici): izabrane vrednosti desno, kao kod ostalih izbora. Dodir otvara podekran. */
 @Composable
 private fun SettingsSlotsRow(title: String, summary: String, value: String, onClick: () -> Unit) {
-    SettingsValueRow(title, summary, value, listOf(value), onClick)
+    SettingsValueRow(title, summary, value, listOf(value), onClick = onClick)
 }
 
 /**
