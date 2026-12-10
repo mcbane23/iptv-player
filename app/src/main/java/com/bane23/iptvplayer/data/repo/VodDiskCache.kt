@@ -74,6 +74,25 @@ class VodDiskCache internal constructor(private val root: File) {
      * Red „Šta je sada na TV-u” sa „Početne” kakav je bio pri poslednjem prikazu, da se posle pokretanja
      * prikaže odmah, dok se pravi red čita iz baze. [locks] opisuje zaključane kanale u času upisa.
      */
+    /**
+     * Osvežavanje liste ([lastRefreshedAt]) posle kojeg su redovi „nedavno dodato” poslednji put provereni
+     * nad celim spiskom; null kad provere nije bilo (ili je sačuvano obrisano).
+     */
+    fun readAddedCheckedAt(playlistId: Long): Long? =
+        runCatching { File(File(root, playlistId.toString()), ADDED_CHECKED).readText().trim().toLong() }.getOrNull()
+
+    fun writeAddedCheckedAt(playlistId: Long, refreshedAt: Long?) {
+        val file = File(File(root, playlistId.toString()), ADDED_CHECKED)
+        runCatching {
+            if (refreshedAt == null) {
+                file.delete()
+            } else {
+                file.parentFile?.mkdirs()
+                file.writeText(refreshedAt.toString())
+            }
+        }
+    }
+
     fun readHomeChannels(playlistId: Long): VodCached<HomeChannels>? =
         read(File(File(root, playlistId.toString()), HOME_CHANNELS)) { input -> decodeHomeChannels(input, playlistId) }
 
@@ -138,6 +157,7 @@ class VodDiskCache internal constructor(private val root: File) {
         const val ADDED = "added"
         const val VERSIONS = "continue-versions"
         const val HOME_CHANNELS = "home-channels"
+        const val ADDED_CHECKED = "added-checked"
 
         /** Menja se kad se promeni zapis, pa se stari fajlovi samo zanemare. */
         const val VERSION = 1

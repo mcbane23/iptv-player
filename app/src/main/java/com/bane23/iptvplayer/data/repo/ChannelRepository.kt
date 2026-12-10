@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -151,6 +152,10 @@ class ChannelRepository @Inject constructor(
     /** Da li je lista Xtream nalog (takve liste imaju i filmove i serije). */
     fun observeIsXtream(playlistId: Long): Flow<Boolean> =
         playlistDao.observeById(playlistId).map { it?.type == PlaylistType.XTREAM }
+
+    /** Kada je lista poslednji put osvežena (dnevno ili ručno); menja se samo pri osvežavanju. */
+    fun observeRefreshedAt(playlistId: Long): Flow<Long?> =
+        playlistDao.observeById(playlistId).map { it?.lastRefreshedAt }.distinctUntilChanged()
 
     fun observeChannelCount(playlistId: Long): Flow<Int> = channelDao.observeVisibleCount(playlistId)
 
