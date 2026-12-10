@@ -1,63 +1,42 @@
-id: uK
-key BACK
-wait 6
+id: uL
+key DPAD_LEFT*6
+until Uživo DPAD_DOWN 6
+key DPAD_CENTER
+wait 3
+key DPAD_RIGHT
+wait 1
+focus live
+key DPAD_CENTER
+wait 3
+focus prev
+key DPAD_CENTER
+wait 5
+key DPAD_CENTER
+wait 1
+focus ctrl
 key DPAD_DOWN
 wait 1
-key DPAD_DOWN
-until Program DPAD_RIGHT 7
+focus chips
+until Podešavanja DPAD_RIGHT 6
 key DPAD_CENTER
 wait 2
-probe m_Program
+probe m_set
 key BACK
 wait 1
-focus after_Program
-key BACK
-wait 6
-key DPAD_DOWN
-wait 1
-key DPAD_DOWN
-until Zvuk DPAD_RIGHT 7
+focus back1
+until Zvuk DPAD_LEFT 4
 key DPAD_CENTER
 wait 2
-probe m_Zvuk
+probe m_zvuk
 key BACK
 wait 1
-focus after_Zvuk
-key BACK
-wait 6
-key DPAD_DOWN
-wait 1
-key DPAD_DOWN
-until Podešavanja DPAD_RIGHT 7
+until Favoriti DPAD_RIGHT 6
 key DPAD_CENTER
 wait 2
-probe m_Podešavanja
+probe m_fav
 key BACK
 wait 1
-focus after_Podešavanja
-key BACK
-wait 6
-key DPAD_DOWN
-wait 1
-key DPAD_DOWN
-until Favoriti DPAD_RIGHT 7
+until Informacije DPAD_LEFT 3
 key DPAD_CENTER
 wait 2
-probe m_Favoriti
-key BACK
-wait 1
-focus after_Favoriti
-key BACK
-wait 6
-key DPAD_DOWN
-wait 1
-key DPAD_DOWN
-until Informacije DPAD_RIGHT 7
-key DPAD_CENTER
-wait 2
-probe m_Informacije
-key BACK
-wait 1
-focus after_Informacije
-key BACK
-wait 6
+probe m_info
