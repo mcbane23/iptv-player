@@ -275,10 +275,12 @@ fun TvSettingsScreen(
             onClose = { hiddenOpen = false },
         )
     }
+    val autoLockTitle = stringResource(R.string.settings_auto_lock)
+    val contentChoices = choiceItems(SettingsGroup.CONTENT).partition { it.text == autoLockTitle }
     val items: List<TvItem> = when (currentGroup) {
         null -> emptyList()
 
-        SettingsGroup.CONTENT -> listOfNotNull(
+        SettingsGroup.CONTENT -> (listOfNotNull(
             onCategories?.let { TvItem(CATEGORIES_ROW, stringResource(R.string.categories_manage_title), "›", onClick = it) },
             TvItem(HIDDEN_CHANNELS_ROW, stringResource(R.string.hidden_channels_title), hiddenChannels.size.toString()) {
                 if (hiddenChannels.isEmpty()) {
@@ -288,13 +290,15 @@ fun TvSettingsScreen(
                 }
             },
             onParental?.let { TvItem(PARENTAL_ROW, stringResource(R.string.parental_title), "›", onClick = it) },
+        // Automatsko zaključavanje stoji odmah ispod roditeljske zaštite, ostali izbori grupe niže.
+        ) + contentChoices.first + listOf(
             TvItem(AUTO_REFRESH_ROW, stringResource(R.string.settings_auto_refresh), checked = autoRefreshPlaylists) {
                 viewModel.setAutoRefreshPlaylists(!autoRefreshPlaylists)
             },
             TvItem(VOD_CACHE_ROW, stringResource(R.string.settings_vod_cache), checked = vodLocalCache) {
                 viewModel.setVodLocalCache(!vodLocalCache)
             },
-        ) + choiceItems(SettingsGroup.CONTENT) + listOf(
+        )) + contentChoices.second + listOf(
             TvItem(RULE_SD_ROW, stringResource(R.string.settings_rule_hide_sd), checked = channelRules.hideSd) {
                 viewModel.setRuleHideSd(!channelRules.hideSd)
             },
