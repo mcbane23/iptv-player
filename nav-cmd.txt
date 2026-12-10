@@ -1,6 +1,10 @@
-id: x7tv1
+id: y8tv2
+key BACK
+wait 2
+key BACK
+wait 2
 shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 5
+wait 4
 key BACK
 wait 1
 until Settings DPAD_DOWN 10
