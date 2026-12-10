@@ -1,8 +1,2 @@
-id: pv3
-tap 376 2320
-wait 0.5
-tap 376 2320
+id: w0
 wait 1
-has English
-has Serbian
-shot pv04-audio
