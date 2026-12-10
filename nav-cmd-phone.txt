@@ -1,14 +1,5 @@
-id: rp13
-tap 540 696
-wait 1
-text 1111
-wait 1
-shot p23-pin1
-key ENTER
-wait 1
-text 1111
-wait 1
-key ENTER
+id: rp14
+tapt Parental_control
 wait 2
-shot p24-after-pin
+shot p25-parental-again
 nodes par
