@@ -1533,6 +1533,7 @@ private suspend fun focusWatchedChannel(
     setTarget: (Long?) -> Unit,
     position: suspend (Long) -> Int?,
 ): Boolean {
+    android.util.Log.d("GlowboxFocus", "enter watched=$watched")
     if (watched == null) return false
     setTarget(watched)
     var waited = 0
@@ -1542,8 +1543,10 @@ private suspend fun focusWatchedChannel(
     }
     var known: Int? = null
     var asked = false
-    repeat(FOCUS_RESTORE_ATTEMPTS * 2) {
-        if (focus.tryRequestFocus()) return true
+    repeat(FOCUS_RESTORE_ATTEMPTS * 2) { attempt ->
+        val ok = focus.tryRequestFocus()
+        android.util.Log.d("GlowboxFocus", "watched=$watched attempt=$attempt ok=$ok count=${channels.itemCount} row=${channels.itemSnapshotList.indexOfFirst { it?.id == watched }}")
+        if (ok) return true
         val row = channels.itemSnapshotList.indexOfFirst { it?.id == watched }
         val target = if (row >= 0) {
             row
