@@ -1,11 +1,11 @@
-id: rt12
-auto on
-key BACK BACK
-auto off
-probe t54
-key DPAD_LEFT
-until Settings DPAD_DOWN
+id: rt13
+key DPAD_RIGHT
+until Parental DPAD_DOWN
 key DPAD_CENTER
-wait 2
-probe t55-settings
-nodes settings
+wait 1
+probe t56-parental
+nodes parental
+key DPAD_CENTER
+wait 1
+probe t57-after-ok
+nodes pin
