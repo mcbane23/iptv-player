@@ -1,8 +1,7 @@
-id: rp3
-tapt Northwind_News
-wait 5
-shot p02-player
-tap 540 1100
+id: rp4
+tapt Don't_show_again
 wait 1
-shot p03-controls
+tap 540 1200
+wait 1
+shot p04-controls
 nodes pc
