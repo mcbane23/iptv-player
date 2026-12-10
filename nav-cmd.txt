@@ -1,11 +1,8 @@
-id: rt13
-key DPAD_RIGHT
-until Parental DPAD_DOWN
-key DPAD_CENTER
+id: rt14
+key DPAD_CENTER*3
 wait 1
-probe t56-parental
-nodes parental
-key DPAD_CENTER
+probe t58-confirm
+key DPAD_CENTER*4
 wait 1
-probe t57-after-ok
-nodes pin
+probe t59-parental-main
+nodes parental-main
