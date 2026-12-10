@@ -1,8 +1,14 @@
-id: rt14
-key DPAD_CENTER*3
+id: rt15
+until Movies_&_Drama DPAD_DOWN
+key DPAD_CENTER
 wait 1
-probe t58-confirm
-key DPAD_CENTER*4
+focus after-lock-live
+until Comedy DPAD_DOWN 40
+key DPAD_CENTER
 wait 1
-probe t59-parental-main
-nodes parental-main
+focus after-lock-comedy
+until Crime DPAD_DOWN 40
+key DPAD_CENTER
+wait 1
+probe t60-locked
+nodes locked
