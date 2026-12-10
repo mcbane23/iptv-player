@@ -1,8 +1,7 @@
-id: u2
-until Settings DPAD_DOWN 10
-key DPAD_CENTER
-wait 2
-probe s0
+id: u3
+key DPAD_LEFT
+wait 1
+until Language DPAD_UP 4
 key DPAD_CENTER
 wait 1
 probe lang
