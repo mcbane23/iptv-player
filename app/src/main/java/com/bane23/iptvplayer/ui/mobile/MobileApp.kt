@@ -169,6 +169,8 @@ fun MobileApp(
                     onTransfer = { backStack.push(TransferToTv) },
                     onBackup = { backStack.push(BackupRestore) },
                     onRestore = { backStack.push(RestoreFromFile) },
+                    // Prazno Uživo: odmah forma za novu listu, bez praznog ekrana Liste između.
+                    onAddPlaylist = { backStack.push(EditPlaylist()) },
                     onOpenSubtitles = { backStack.push(OpenSubtitlesAccount) },
                     onRecordings = { backStack.push(Recordings) },
                     onDownloads = { backStack.push(Downloads) },

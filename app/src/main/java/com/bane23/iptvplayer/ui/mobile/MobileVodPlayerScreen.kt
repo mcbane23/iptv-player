@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import androidx.activity.compose.BackHandler
+import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -365,7 +366,7 @@ fun MobileVodPlayerScreen(
                 VodPanel.SUBTITLES -> PlayerMenuBubble(anchors[PlayerMenu.SUBTITLES], MobileTrackMenuWidth) {
                     MobileChoiceMenu(
                         options = listOf(stringResource(R.string.player_subtitles_off) to !playback.textEnabled) +
-                            playback.textTracks.map { it.displayLabel() to it.selected },
+                            playback.textTracks.let { tracks -> val locale = appLocale(); tracks.map { it.displayLabel(locale) to it.selected } },
                         onSelect = { index ->
                             viewModel.selectText(if (index == 0) null else playback.textTracks[index - 1])
                             panel = VodPanel.NONE
@@ -384,7 +385,7 @@ fun MobileVodPlayerScreen(
 
                 VodPanel.AUDIO -> PlayerMenuBubble(anchors[PlayerMenu.AUDIO], MobileTrackMenuWidth) {
                     MobileChoiceMenu(
-                        options = playback.audioTracks.map { it.displayLabel() to it.selected },
+                        options = playback.audioTracks.let { tracks -> val locale = appLocale(); tracks.map { it.displayLabel(locale) to it.selected } },
                         onSelect = { index ->
                             viewModel.selectAudio(playback.audioTracks[index])
                             panel = VodPanel.NONE

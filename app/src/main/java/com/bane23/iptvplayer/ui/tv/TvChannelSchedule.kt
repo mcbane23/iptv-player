@@ -34,6 +34,7 @@ import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.guide.rememberChannelSchedule
 import com.bane23.iptvplayer.ui.common.guide.scheduleActions
 import com.bane23.iptvplayer.ui.common.guide.scheduleMark
+import com.bane23.iptvplayer.ui.common.guide.timeColumnWidth
 import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
 import com.bane23.iptvplayer.ui.common.rememberNow
 import kotlinx.coroutines.delay
@@ -81,6 +82,7 @@ fun TvChannelSchedulePanel(
 
     val list = programs
     val hasArchive = channel.archiveDays != null
+    val timeWidth = maxOf(timeColumnWidth(MaterialTheme.typography.bodyMedium, gap = 6.dp), 64.dp)
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
@@ -135,7 +137,7 @@ fun TvChannelSchedulePanel(
                     color = color.copy(alpha = 0.75f),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
-                    modifier = Modifier.width(64.dp),
+                    modifier = Modifier.width(timeWidth),
                 )
                 Text(
                     text = program.title,

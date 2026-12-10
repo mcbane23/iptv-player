@@ -9,14 +9,12 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -144,26 +142,6 @@ internal fun PlayerOrientation() {
         }
         if (listener.canDetectOrientation()) listener.enable()
         onDispose { listener.disable() }
-    }
-}
-
-/** Dugme za okretanje u uglu slike dok je telefon uspravno: u boji aplikacije, da se odmah vidi. */
-@Composable
-internal fun RotateButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = AppIcons.ScreenRotation,
-            contentDescription = stringResource(R.string.player_rotate),
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(22.dp),
-        )
     }
 }
 

@@ -1,13 +1,13 @@
 package com.bane23.iptvplayer.ui.tv
 
 import androidx.compose.foundation.background
-import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -27,13 +27,15 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.tv.material3.MaterialTheme
-import com.bane23.iptvplayer.ui.tv.text.Text
 import com.bane23.iptvplayer.R
-import com.bane23.iptvplayer.ui.common.theme.glowBackground
-import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.ChannelLogo
+import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
 import com.bane23.iptvplayer.ui.common.SearchViewModel
+import com.bane23.iptvplayer.ui.common.groupProgramHits
+import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.recording.RecordingNotices
+import com.bane23.iptvplayer.ui.common.theme.glowBackground
+import com.bane23.iptvplayer.ui.tv.text.Text
 
 /**
  * Pretraga u Uživo na TV-u, po nazivu kanala i po nazivu emisije u vodiču: polje za unos gore,
@@ -129,18 +131,20 @@ fun TvSearchScreen(
                 item(key = "h-programs") {
                     TvSearchGroupTitle(stringResource(R.string.search_group_programs), programs.size)
                 }
-                items(count = programs.size, key = { "p${programs[it].channelId}-${programs[it].startMs}" }) { index ->
-                    val hit = programs[index]
-                    val focusKey = "p${hit.channelId}-${hit.startMs}"
-                    TvProgramHitRow(
-                        hit = hit,
-                        now = now,
-                        reminded = hit.key in reminders,
-                        onPlay = { play(hit.channelId) },
-                        onToggleReminder = { viewModel.toggleReminder(hit) },
-                        onFocused = { back.focused(focusKey) },
-                        modifier = back.target(focusKey),
-                    )
+                groupProgramHits(programs, now).forEach { group ->
+                    item(key = "t-${group.title}") { TvProgramTitle(group.title, group.hits.size) }
+                    items(group.hits, key = { "p${it.channelId}-${it.startMs}" }) { hit ->
+                        val focusKey = "p${hit.channelId}-${hit.startMs}"
+                        TvProgramHitRow(
+                            hit = hit,
+                            now = now,
+                            reminded = hit.key in reminders,
+                            onPlay = { play(hit.channelId) },
+                            onToggleReminder = { viewModel.toggleReminder(hit) },
+                            onFocused = { back.focused(focusKey) },
+                            modifier = back.target(focusKey),
+                        )
+                    }
                 }
             }
         }

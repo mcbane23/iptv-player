@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -186,11 +187,12 @@ fun TvTrackPanel(
     steps: List<StepChoice> = emptyList(),
 ) {
     val selectedFocus = remember { FocusRequester() }
+    val locale = appLocale()
     // Za titlove je prva stavka „Isključeno”, pa se ostale pomeraju za jedan.
     val rows: List<Pair<String, Boolean>> = when (kind) {
-        TvTrackKind.AUDIO -> playback.audioTracks.map { it.displayLabel() to it.selected }
+        TvTrackKind.AUDIO -> playback.audioTracks.map { it.displayLabel(locale) to it.selected }
         TvTrackKind.SUBTITLES -> listOf(stringResource(R.string.player_subtitles_off) to !playback.textEnabled) +
-            playback.textTracks.map { it.displayLabel() to it.selected }
+            playback.textTracks.map { it.displayLabel(locale) to it.selected }
     }
     val focusIndex = rows.indexOfFirst { it.second }.coerceAtLeast(0)
 
