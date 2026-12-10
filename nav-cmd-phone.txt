@@ -1,15 +1,10 @@
-id: rp15
-tap 969 1883
+id: rp16
+tap 885 360
 wait 1
-shot p26-locked
-tapt Lock_again
+shot p29-dropdown
+nodes dd
+tapt All_channels
 wait 2
-tapt Live
-wait 3
-shot p27-live-locked
+shot p30-allch
 has Lumen
-has All_channels
-tapt Movies_&_Drama
-wait 2
-shot p28-locked-cat
-nodes lc
+has Classic
