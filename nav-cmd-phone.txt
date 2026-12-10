@@ -1,13 +1,10 @@
-id: v3
-tapt Ne_prikazuj
-wait 1
+id: v4
+wait 2
 tap 540 1100
 wait 1
-shot pl2
-rotate 1
-wait 3
+shot q0
+tap 974 1586
+wait 4
 tap 1200 540
 wait 1
-shot pl3
-rotate 0
-wait 3
+shot q1
