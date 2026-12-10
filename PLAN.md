@@ -1073,6 +1073,7 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       (posle koraka same sekcije) otvara bočni meni; samo Podešavanja, Vodič, Pretraga i Liste prvo vraćaju u
       sekciju iz koje su otvoreni; iz menija dva
       pritiska u roku od 3 s izlaze iz aplikacije, kao na Početnoj.
+- [x] TV „Početna”: prvi red je „Nastavi gledanje”, ispod njega „Na TV-u sada” (Bane, 10. 12. 2026).
 
 ## 7. Testiranje
 
