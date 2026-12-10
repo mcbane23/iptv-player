@@ -1,21 +1,18 @@
-id: uB
-shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+id: uC
+tapt News
+wait 2
+probe mv3
+tapt Northwind_News
 wait 5
-tapt Settings
-wait 2
-tapt Language
-wait 1
-tapt Srpski
-wait 3
-tapt Uživo
-wait 2
-tapt Multi-view
-wait 1
-tapt Više_kanala
-wait 3
-probe mv1
-nodes mv1
+shot mv4
 tapt Dodaj
 wait 2
-probe mv2
-nodes mv2
+tapt Sports
+wait 2
+tapt Bluefield_Sports
+wait 6
+shot mv5
+tap 540 600
+wait 1
+shot mv6
+nodes mv6
