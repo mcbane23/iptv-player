@@ -1,10 +1,13 @@
-id: v4
+id: v5
+rotate 0
+wait 3
+shell settings put system accelerometer_rotation 1
 wait 2
 tap 540 1100
 wait 1
-shot q0
+shot r0
 tap 974 1586
 wait 4
 tap 1200 540
 wait 1
-shot q1
+shot r1
