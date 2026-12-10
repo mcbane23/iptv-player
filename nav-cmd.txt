@@ -1,27 +1,15 @@
-id: rt34
-key BACK
-wait 2
-focus back-from-details
-key DPAD_LEFT
-until Home DPAD_UP 8
-key DPAD_CENTER
-wait 3
-probe t99-home-continue
-nodes home
-key DPAD_LEFT
-until Movies DPAD_DOWN 8
-key DPAD_CENTER
-wait 2
-key DPAD_RIGHT
-focus movie1
-key DPAD_CENTER
-wait 2
-key DPAD_CENTER
-wait 25
-key BACK
-wait 2
-probe t100-movie-details-after
-nodes md
+id: rt35
 key BACK
 wait 1
-focus back-to-grid
+focus b1
+key BACK
+wait 1
+focus b2
+key BACK
+wait 0.3
+shot t101-exit-toast
+focus b3
+wait 3
+key DPAD_RIGHT
+focus right
+applog
