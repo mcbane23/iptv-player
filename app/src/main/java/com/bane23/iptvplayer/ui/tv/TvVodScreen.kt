@@ -947,12 +947,14 @@ private fun CategoryStrip() {
 internal fun PinnedRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    subtitle: String,
+    subtitle: String?,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onFocused: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    // Broj desno u istom redu (kao kod kategorija), umesto podnaslova u drugom redu.
+    trailing: String? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     TvListRow(
@@ -961,11 +963,11 @@ internal fun PinnedRow(
         onFocused = onFocused,
         onLongClick = onLongClick,
         modifier = modifier,
-        description = "$title, $subtitle",
+        description = listOfNotNull(title, subtitle, trailing).joinToString(", "),
     ) { color ->
         // Ikonica je u akcentnoj boji, kao na telefonu; na fokusiranom redu prati boju teksta.
         Icon(icon, contentDescription = null, tint = if (color == colors.onPrimary) color else colors.primary, modifier = Modifier.size(22.dp))
-        Column(modifier = Modifier.padding(start = 12.dp)) {
+        Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
             Text(
                 text = title,
                 color = color,
@@ -973,11 +975,22 @@ internal fun PinnedRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    color = color.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (trailing != null) {
             Text(
-                text = subtitle,
+                text = trailing,
                 color = color.copy(alpha = 0.7f),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
+                modifier = Modifier.padding(start = 12.dp),
             )
         }
     }
