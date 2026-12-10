@@ -1,13 +1,13 @@
-id: y8tv9
-key DPAD_LEFT*3
-wait 1
-until Podešavanja DPAD_DOWN 12
-key DPAD_CENTER
+id: y8tv10
+tap 840 379
+tap 960 379
+tap 1080 379
+tap 840 451
 wait 2
-key DPAD_RIGHT
-wait 1
-until Roditeljska DPAD_DOWN 8
-key DPAD_CENTER
+tap 840 379
+tap 960 379
+tap 1080 379
+tap 840 451
 wait 3
-shot r1
-nodes r1
+shot r2
+nodes r2
