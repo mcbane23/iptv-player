@@ -75,7 +75,6 @@ import com.bane23.iptvplayer.ui.common.player.playerMenuAnchor
 import com.bane23.iptvplayer.ui.common.player.playerMenuBar
 import com.bane23.iptvplayer.ui.common.player.rememberPlayerMenuAnchors
 import com.bane23.iptvplayer.ui.common.player.PlayerProgress
-import com.bane23.iptvplayer.ui.common.player.PlayerResolution
 import com.bane23.iptvplayer.ui.common.player.PlayerTransportBar
 import com.bane23.iptvplayer.domain.REMOTE_LONG_PRESS_MS
 import com.bane23.iptvplayer.domain.RemoteAction
@@ -650,7 +649,6 @@ private fun LiveControls(
                         }
                     },
                     trailing = {
-                        PlayerResolution(viewModel.player, modifier = Modifier.padding(horizontal = 8.dp))
                         if (buttons) {
                             PlayerIconButton(
                                 icon = AppIcons.Next,

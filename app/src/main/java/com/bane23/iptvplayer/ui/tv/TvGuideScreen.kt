@@ -6,6 +6,11 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
+import androidx.tv.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import com.bane23.iptvplayer.ui.common.ChannelLogo
+import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -343,8 +348,11 @@ private fun GuideRow(
     ) {
         val hasArchive = channel.archiveDays != null
         GuideBox(
-            text = if (hasArchive) "↺ ${channel.name}" else channel.name,
+            text = channel.name,
             highlighted = false,
+            channelCell = true,
+            channelLogo = channel.logo,
+            archive = hasArchive,
             onFocused = {
                 onFocused(null)
                 viewModel.select(channel, null)
@@ -427,6 +435,10 @@ private fun GuideBox(
     onLongClick: (() -> Unit)? = null,
     // Prigušen tekst (natpis da kanal nema program); u fokusu je uobičajene boje.
     muted: Boolean = false,
+    // Polje kanala: logo levo od imena (kao u Uživo) i ikonica arhive desno, umesto znaka „↺” u tekstu.
+    channelCell: Boolean = false,
+    channelLogo: String? = null,
+    archive: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -451,17 +463,41 @@ private fun GuideBox(
             .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text = text,
-            color = when {
-                focused -> colors.onPrimary
-                muted -> colors.onSurfaceVariant
-                else -> colors.onSurface
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        val textColor = when {
+            focused -> colors.onPrimary
+            muted -> colors.onSurfaceVariant
+            else -> colors.onSurface
+        }
+        if (!channelCell) {
+            Text(
+                text = text,
+                color = textColor,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ChannelLogo(url = channelLogo, name = text, size = 32.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = text,
+                    color = textColor,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (archive) {
+                    Icon(
+                        imageVector = AppIcons.Archive,
+                        contentDescription = stringResource(R.string.archive_title),
+                        tint = if (focused) colors.onPrimary else colors.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp).size(18.dp),
+                    )
+                }
+            }
+        }
     }
 }
 

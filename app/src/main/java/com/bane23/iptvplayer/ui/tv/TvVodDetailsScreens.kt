@@ -58,6 +58,7 @@ import com.bane23.iptvplayer.data.xtream.Episode
 import com.bane23.iptvplayer.data.xtream.XtreamVodParser
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.player.formatDuration
+import com.bane23.iptvplayer.ui.common.player.formatLength
 import com.bane23.iptvplayer.ui.common.vod.MovieViewModel
 import com.bane23.iptvplayer.ui.common.vod.Poster
 import com.bane23.iptvplayer.ui.common.vod.SeriesViewModel
@@ -661,7 +662,7 @@ private fun EpisodeRow(
                 .weight(1f)
                 .padding(horizontal = 16.dp),
         )
-        (progress?.statusText() ?: episode.durationSeconds?.takeIf { it > 0 }?.let { formatDuration(it * 1000) })?.let {
+        (progress?.statusText() ?: episode.durationSeconds?.takeIf { it > 0 }?.let { formatLength(it * 1000) })?.let {
             if (progress?.finished == true) {
                 Icon(
                     imageVector = AppIcons.Check,

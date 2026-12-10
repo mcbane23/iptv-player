@@ -111,14 +111,14 @@ fun programMinutes(startMs: Long, stopMs: Long, now: Long): Pair<Int, Int>? {
 }
 
 /**
- * Tekst ispod trake emisije u plejeru: „Prošlo 25 min, još 35 min”, a u drugom redu „Sledeće: …”.
- * Null kad nema nijednog od ta dva podatka.
+ * Jedan red ispod trake emisije u plejeru: „još 35 min · Sledeće 12:30: …”. Početak i kraj emisije
+ * već stoje na traci, pa se ovde ne ponavlja koliko je prošlo. Null kad nema nijednog podatka.
  */
 @Composable
 fun NowNext.infoLines(nowMs: Long): String? {
-    val progress = now?.let { programMinutes(it.startMs, it.stopMs, nowMs) }
-        ?.let { (elapsed, left) -> stringResource(R.string.epg_progress, elapsed, left) }
-    return listOfNotNull(progress, nextLine()).takeIf { it.isNotEmpty() }?.joinToString("\n")
+    val left = now?.let { programMinutes(it.startMs, it.stopMs, nowMs) }
+        ?.let { (_, minutes) -> stringResource(R.string.home_now_left, minutes) }
+    return listOfNotNull(left, nextLine()).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
 /** Poruka o stanju vodiča koja se prikazuje ispod naslova ekrana. */

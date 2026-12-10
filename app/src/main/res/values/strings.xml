@@ -166,7 +166,6 @@
     <string name="guide_not_loaded">The guide has not been loaded yet.</string>
     <string name="epg_now">Now %1$s: %2$s</string>
     <string name="epg_next">Next %1$s: %2$s</string>
-    <string name="epg_progress">%1$d min in, %2$d min left</string>
     <string name="action_close">Close</string>
     <string name="field_epg_url">EPG link (optional)</string>
     <string name="field_epg_url_hint">Leave empty to use the guide that comes with the playlist</string>

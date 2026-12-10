@@ -56,3 +56,19 @@ fun formatDuration(timeMs: Long): String {
         "%d:%02d".format(java.util.Locale.ROOT, minutes, seconds)
     }
 }
+
+/**
+ * Dužina filma, epizode ili snimka za čitanje, ne za sat u plejeru: „1 h 58 min”, „45 min”, a ispod
+ * minuta „45 s”. Oznake h, min i s su iste na srpskom i engleskom. Minuti se zaokružuju naniže.
+ */
+fun formatLength(timeMs: Long): String {
+    val totalSeconds = (timeMs / 1000).coerceAtLeast(0)
+    val hours = totalSeconds / 3600
+    val minutes = totalSeconds % 3600 / 60
+    return when {
+        hours > 0 && minutes > 0 -> "$hours h $minutes min"
+        hours > 0 -> "$hours h"
+        minutes > 0 -> "$minutes min"
+        else -> "$totalSeconds s"
+    }
+}

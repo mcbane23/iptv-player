@@ -55,6 +55,7 @@ import com.bane23.iptvplayer.data.xtream.MovieDetails
 import com.bane23.iptvplayer.data.xtream.SeriesDetails
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.player.formatDuration
+import com.bane23.iptvplayer.ui.common.player.formatLength
 import com.bane23.iptvplayer.ui.common.theme.Glass
 
 /**
@@ -170,7 +171,7 @@ private val WATCHED_BADGE = Color(0xE02E7D32)
 fun MovieDetails.metaLine(): String = listOfNotNull(
     rating?.toDoubleOrNull()?.takeIf { it > 0 }?.let { "★ $it" },
     releaseDate?.take(4)?.takeIf { year -> year.all { it.isDigit() } },
-    durationSeconds?.let { formatDuration(it * 1000) },
+    durationSeconds?.let { formatLength(it * 1000) },
 ).joinToString(" · ")
 
 fun SeriesDetails.metaLine(): String = listOfNotNull(

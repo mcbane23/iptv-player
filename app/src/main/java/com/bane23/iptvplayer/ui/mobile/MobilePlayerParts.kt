@@ -1,5 +1,13 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,8 +93,11 @@ fun MobilePlayerControls(
 
         val bottomContent: @Composable ColumnScope.() -> Unit = {
             bottom()
+            val chipScroll = rememberScrollState()
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .scrollEdgeFade(chipScroll)
+                    .horizontalScroll(chipScroll),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 content = chips,
             )
@@ -183,3 +194,31 @@ fun BoxScope.LockedOverlay(visible: Boolean, onUnlock: () -> Unit) {
             .padding(top = 24.dp),
     )
 }
+
+/**
+ * Red dugmića koji ne staje ceo bledi na ivici na kojoj ima još dugmića, da se vidi da se pomera.
+ * Kad sve stane, ništa se ne menja.
+ */
+private fun Modifier.scrollEdgeFade(state: ScrollState, width: Dp = 32.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = width.toPx().coerceAtMost(size.width / 2)
+        if (state.canScrollForward) {
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0f to Color.Black,
+                    1f to Color.Transparent,
+                    startX = size.width - fade,
+                    endX = size.width,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (state.canScrollBackward) {
+            drawRect(
+                brush = Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
