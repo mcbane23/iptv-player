@@ -1,14 +1,19 @@
-id: rt15
-until Movies_&_Drama DPAD_DOWN
-key DPAD_CENTER
+id: rt16
+key BACK
 wait 1
-focus after-lock-live
-until Comedy DPAD_DOWN 40
+key DPAD_LEFT
+until Home DPAD_UP
 key DPAD_CENTER
-wait 1
-focus after-lock-comedy
-until Crime DPAD_DOWN 40
+wait 3
+probe t61-home-locked
+has Paper_Moons
+has Saltmarsh_Summer
+has Copperfield
+key DPAD_LEFT
+until Live DPAD_DOWN
 key DPAD_CENTER
-wait 1
-probe t60-locked
-nodes locked
+wait 2
+probe t62-live-locked
+nodes live
+has Lumen
+has Classic_Reel
