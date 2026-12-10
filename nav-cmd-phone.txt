@@ -1,7 +1,25 @@
-id: rp4
-tapt Don't_show_again
+id: rp5
+tapt Audio
+wait 1
+shot p05-audio
+nodes audio
+tapt hbs-srp
+wait 2
+tap 540 1200
+wait 1
+tapt Audio
+wait 1
+shot p06-audio-after
+tap 540 400
 wait 1
 tap 540 1200
 wait 1
-shot p04-controls
-nodes pc
+tapt Next
+wait 3
+shot p07-next
+tap 540 1200
+wait 1
+tapt Settings
+wait 1
+shot p08-settings
+nodes settings
