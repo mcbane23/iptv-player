@@ -279,6 +279,16 @@ interface ChannelDao {
     @Query("UPDATE channels SET ruleHidden = 0 WHERE ruleHidden = 1")
     suspend fun clearRuleHidden()
 
+    /**
+     * Svi omiljeni kanali (i oni u imenovanim listama omiljenih) kao „lista|ključ”, sortirano. Mali spisak:
+     * po njemu se pri pokretanju vidi da li su se omiljeni menjali od poslednjeg računanja pravila.
+     */
+    @Query(
+        "SELECT k FROM (SELECT playlistId || '|' || channelKey AS k FROM favorites " +
+            "UNION ALL SELECT listId || '|' || playlistId || '|' || channelKey AS k FROM favorite_list_items) ORDER BY k",
+    )
+    suspend fun favoriteKeys(): List<String>
+
     /** Kanali kojima kvalitet i zemlja još nisu izračunati (posle uvoza ili osvežavanja liste). */
     @Query(
         "SELECT ch.id AS id, ch.name AS name, (SELECT c.name FROM categories c WHERE c.id = ch.categoryId) AS category " +

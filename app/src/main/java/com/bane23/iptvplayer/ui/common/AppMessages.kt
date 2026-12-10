@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.common
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -45,8 +46,14 @@ import kotlinx.coroutines.flow.asStateFlow
  * dnu ekrana, isto na telefonu i na TV-u. Nova poruka zamenjuje prethodnu.
  */
 object AppMessages {
-    /** Poruka na ekranu. [id] razlikuje dve iste poruke zaredom, da se vreme prikaza računa iznova. */
-    data class Message(val id: Long, val text: String, val durationMs: Long)
+    /**
+     * Poruka na ekranu. [id] razlikuje dve iste poruke zaredom, da se vreme prikaza računa iznova.
+     * [postedAt] je trenutak slanja ([SystemClock.elapsedRealtime]): poruka važi samo [durationMs] od tada,
+     * i kad je ekran u međuvremenu bio zatvoren.
+     */
+    data class Message(val id: Long, val text: String, val durationMs: Long, val postedAt: Long = SystemClock.elapsedRealtime()) {
+        val remainingMs: Long get() = durationMs - (SystemClock.elapsedRealtime() - postedAt)
+    }
 
     const val SHORT_MS = 3_000L
     const val LONG_MS = 5_000L
@@ -63,6 +70,14 @@ object AppMessages {
     }
 
     fun show(context: Context, @StringRes text: Int, long: Boolean = false) = show(context.getString(text), long)
+
+    /**
+     * Sklanja svaku poruku. Poziva se kad se aplikacija zatvori i pri novom pokretanju: poruka poslata
+     * pred izlaz („Pritisnite ponovo za izlaz”) ne sme da se pojavi pri sledećem otvaranju.
+     */
+    fun clear() {
+        _current.value = null
+    }
 
     /** Sklanja poruku kad joj istekne vreme, ako je u međuvremenu nije zamenila novija. */
     fun dismiss(message: Message) {
@@ -83,13 +98,16 @@ private val MessageText = TextStyle(
 /** Crta poruke iz [AppMessages] preko celog sadržaja aplikacije. Stavlja se jednom, u korenu. */
 @Composable
 fun AppMessageHost() {
-    val current by AppMessages.current.collectAsStateWithLifecycle()
+    val latest by AppMessages.current.collectAsStateWithLifecycle()
+    // Poruka kojoj je vreme isteklo dok ekran nije bio prikazan (aplikacija u pozadini) se ne prikazuje.
+    val current = latest?.takeIf { it.remainingMs > 0 }
     // Tekst ostaje zapamćen i dok pločica nestaje, da se ne isprazni pre kraja animacije.
     var shown by remember { mutableStateOf<AppMessages.Message?>(null) }
     current?.let { shown = it }
-    LaunchedEffect(current) {
-        val message = current ?: return@LaunchedEffect
-        delay(message.durationMs)
+    LaunchedEffect(latest) {
+        val message = latest ?: return@LaunchedEffect
+        // Odbrojava se od slanja, ne od prikaza: zakočen ili zaustavljen ekran ne produžava poruku.
+        delay(message.remainingMs.coerceAtLeast(0))
         AppMessages.dismiss(message)
     }
     Box(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 40.dp)) {

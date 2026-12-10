@@ -17,6 +17,7 @@ import com.bane23.iptvplayer.data.lan.TransferTarget
 import com.bane23.iptvplayer.ui.common.AppLocale
 import com.bane23.iptvplayer.ui.common.DeviceType
 import com.bane23.iptvplayer.ui.common.AppMessageHost
+import com.bane23.iptvplayer.ui.common.AppMessages
 import com.bane23.iptvplayer.ui.common.CrashReportPrompt
 import com.bane23.iptvplayer.ui.common.DisclaimerDialog
 import com.bane23.iptvplayer.ui.common.installedBefore
@@ -139,6 +140,8 @@ class MainActivity : ComponentActivity() {
         if (!isTv) enableEdgeToEdge()
         // Posle obnavljanja aktivnosti link je već obrađen i ekran je na steku.
         if (savedInstanceState == null) {
+            // Novo pokretanje: poruke prethodnog (npr. „Pritisnite ponovo za izlaz”) ne važe.
+            AppMessages.clear()
             sendTarget = sendTargetOf(intent)
             watchLink = WatchNextLink.of(intent)
             openCastRemote = castRemoteRequested(intent)
@@ -223,6 +226,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Aplikacija je zatvorena (npr. drugim „Nazad”): poruka ne sme da sačeka sledeće otvaranje. */
+    override fun onDestroy() {
+        if (isFinishing) AppMessages.clear()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

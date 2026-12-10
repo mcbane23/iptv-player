@@ -10,6 +10,9 @@ import com.bane23.iptvplayer.data.prefs.SettingsStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -51,6 +54,10 @@ class AppUpdater @Inject constructor(
     val enabled: Boolean = true
 
     private var job: Job? = null
+
+    /** Poslednja instalacija je išla sa profilom koda (vidi [dexMetadata]). */
+    @Volatile private var installedWithProfile = false
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
     private var checkedOnStart = false
 
     private val apkFile: File get() = File(File(context.cacheDir, "update"), "update.apk")
@@ -148,6 +155,17 @@ class AppUpdater @Inject constructor(
 
     /** Sistemski instaler je odbio ili je korisnik otkazao. */
     fun onInstallFailed() {
+        // Ako je instaler odbio profil koda, isti APK se odmah instalira ponovo bez njega, i profil se
+        // na ovom uređaju više ne šalje: ažuriranje nikad ne sme da zapne zbog ubrzanja.
+        if (installedWithProfile) {
+            installedWithProfile = false
+            prefs.edit().putBoolean(KEY_NO_PROFILE, true).apply()
+            val file = apkFile
+            if (file.exists()) {
+                scope.launch { runCatching { install(file) }.onFailure { onInstallFailed() } }
+                return
+            }
+        }
         UpdateRelaunch.clear(context)
         _state.value = UpdateState.Failed(UpdateError.INSTALL)
     }
@@ -216,6 +234,27 @@ class AppUpdater @Inject constructor(
         return digest.digest().joinToString("") { "%02x".format(it) } == expected
     }
 
+    /**
+     * Pravi „dex metadata” (.dm) iz profila koji build stavlja u APK (assets/dexopt): zip sa `primary.prof`
+     * i `primary.profm`. Null kad APK nema profil (debug build).
+     */
+    private fun dexMetadata(apk: File): ByteArray? = ZipFile(apk).use { zip ->
+        val prof = zip.getEntry(DEXOPT_PROFILE) ?: return null
+        val profm = zip.getEntry(DEXOPT_PROFILE_META)
+        val out = java.io.ByteArrayOutputStream()
+        ZipOutputStream(out).use { dm ->
+            dm.putNextEntry(ZipEntry("primary.prof"))
+            zip.getInputStream(prof).use { it.copyTo(dm) }
+            dm.closeEntry()
+            if (profm != null) {
+                dm.putNextEntry(ZipEntry("primary.profm"))
+                zip.getInputStream(profm).use { it.copyTo(dm) }
+                dm.closeEntry()
+            }
+        }
+        out.toByteArray()
+    }
+
     private fun install(file: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
@@ -234,6 +273,19 @@ class AppUpdater @Inject constructor(
                     session.fsync(output)
                 }
             }
+            // Uz APK ide i profil koda (kao kod instalacije sa Play-a): Android tada prevede aplikaciju već
+            // pri instalaciji, pa nova verzija od prvog pokretanja radi punom brzinom. Bez njega se prevodi
+            // tek kad uređaj neko vreme miruje, a do tada je na slabom TV-u osetno sporija.
+            installedWithProfile = false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !prefs.getBoolean(KEY_NO_PROFILE, false)) {
+                runCatching { dexMetadata(file) }.getOrNull()?.let { dm ->
+                    installedWithProfile = true
+                    session.openWrite("app.dm", 0, dm.size.toLong()).use { output ->
+                        output.write(dm)
+                        session.fsync(output)
+                    }
+                }
+            }
             val intent = Intent(context, InstallResultReceiver::class.java).setPackage(context.packageName)
             // Sistem dopisuje status u intent, zato mora biti promenljiv (intent je eksplicitan).
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or
@@ -243,5 +295,12 @@ class AppUpdater @Inject constructor(
             UpdateRelaunch.mark(context)
             session.commit(pending.intentSender)
         }
+    }
+
+    private companion object {
+        const val DEXOPT_PROFILE = "assets/dexopt/baseline.prof"
+        const val DEXOPT_PROFILE_META = "assets/dexopt/baseline.profm"
+        const val PREFS = "app-updater"
+        const val KEY_NO_PROFILE = "no-profile"
     }
 }
