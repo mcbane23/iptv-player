@@ -328,10 +328,12 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
             )
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 if (picker.categoryId == null) {
-                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija.
-                    item(key = ChannelGroups.FAVORITES) {
-                        PickerRow(favoritesName, favoriteCount.toString()) {
-                            viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija; prazni Omiljeni se ne nude.
+                    if (favoriteCount > 0) {
+                        item(key = ChannelGroups.FAVORITES) {
+                            PickerRow(favoritesName, favoriteCount.toString()) {
+                                viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+                            }
                         }
                     }
                     items(favoriteLists, key = { it.groupId }) { list ->
@@ -342,8 +344,9 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
                     }
                 } else {
                     items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
+                        // Isti red kao na Uživo: broj, logo, naziv i šta je sada na programu.
                         val channel = channels[index]
-                        PickerRow(channel?.name.orEmpty(), null) { channel?.let(viewModel::pickChannel) }
+                        MobileChannelRow(channel = channel, onClick = { channel?.let(viewModel::pickChannel) })
                     }
                 }
             }

@@ -8,8 +8,6 @@ import com.bane23.iptvplayer.domain.Playlist
 import com.bane23.iptvplayer.domain.PlaylistError
 import com.bane23.iptvplayer.domain.PlaylistError.Kind
 import com.bane23.iptvplayer.domain.PlaylistType
-import java.text.DateFormat
-import java.util.Date
 
 /** Poruka o grešci uz ime liste na koju se odnosi. */
 @Composable
@@ -54,7 +52,7 @@ fun PlaylistType.label(): String = when (this) {
 fun Playlist.summary(): String {
     val channels = pluralStringResource(R.plurals.channel_count, channelCount, channelCount)
     val refreshed = lastRefreshedAt?.let {
-        val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it))
+        val time = formatListDateTime(it)
         stringResource(R.string.playlist_refreshed_at, time)
     }
     return listOfNotNull(type.label(), channels, refreshed).joinToString(" · ")
@@ -83,7 +81,7 @@ fun Playlist.accountExpiresSoon(now: Long = System.currentTimeMillis()): Boolean
 fun Playlist.accountLine(): String? {
     val daysLeft = accountDaysLeft()
     val expires = accountExpiresAt?.let {
-        val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it))
+        val date = formatListDate(it)
         val valid = stringResource(R.string.playlist_account_valid_until, date)
         when {
             accountExpired() -> stringResource(R.string.playlist_account_expired_on, date)

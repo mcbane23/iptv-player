@@ -648,7 +648,9 @@ internal fun TrackDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            // Prazan spisak nema šta da se otkaže: samo potvrda da je poruka pročitana.
+            val label = if (options.isEmpty() && extra == null) R.string.action_ok else R.string.action_cancel
+            TextButton(onClick = onDismiss) { Text(stringResource(label)) }
         },
     )
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,8 +43,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.domain.Pin
-import androidx.compose.ui.platform.LocalContext
 import com.bane23.iptvplayer.ui.common.AppMessages
+import com.bane23.iptvplayer.ui.common.SettingsViewModel
+import com.bane23.iptvplayer.ui.common.autoLockChoice
+import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.lock.GateStatus
 import com.bane23.iptvplayer.ui.common.lock.LockItem
 import com.bane23.iptvplayer.ui.common.lock.LockTarget
@@ -51,7 +54,6 @@ import com.bane23.iptvplayer.ui.common.lock.ParentalError
 import com.bane23.iptvplayer.ui.common.lock.ParentalStep
 import com.bane23.iptvplayer.ui.common.lock.ParentalViewModel
 import com.bane23.iptvplayer.ui.common.lock.PinGateViewModel
-import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.vod.VodSearch
 
 /** Unos PIN-a od četiri cifre; četvrta cifra ga odmah šalje. */
@@ -134,8 +136,16 @@ fun MobilePinGate(
 
 /** Roditeljska zaštita na telefonu: PIN i izbor zaključanih kategorija. */
 @Composable
-fun MobileParentalScreen(onBack: () -> Unit, viewModel: ParentalViewModel = hiltViewModel()) {
+fun MobileParentalScreen(
+    onBack: () -> Unit,
+    viewModel: ParentalViewModel = hiltViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Automatsko zaključavanje je ovde, iza PIN-a, a ne u Podešavanjima: bez PIN-a ne može da se isključi.
+    val autoLockMinutes by settingsViewModel.autoLockMinutes.collectAsStateWithLifecycle()
+    val autoLock = autoLockChoice(autoLockMinutes, settingsViewModel)
+    var autoLockOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
     // Posle zaključavanja ekran se zatvara: PIN se traži tek pri sledećem ulasku. Dok se zatvara, ostaje
     // spisak, da unos PIN-a ne sevne na trenutak.
@@ -145,6 +155,15 @@ fun MobileParentalScreen(onBack: () -> Unit, viewModel: ParentalViewModel = hilt
         viewModel.lockAgain()
         AppMessages.show(context, R.string.parental_locked)
         onBack()
+    }
+    if (autoLockOpen) {
+        TrackDialog(
+            title = autoLock.title,
+            options = autoLock.options.mapIndexed { option, label -> label to (option == autoLock.selected) },
+            emptyText = null,
+            onSelect = autoLock.onSelect,
+            onDismiss = { autoLockOpen = false },
+        )
     }
     AppScaffold { padding ->
         Column(
@@ -193,6 +212,31 @@ fun MobileParentalScreen(onBack: () -> Unit, viewModel: ParentalViewModel = hilt
                                 OutlinedButton(onClick = viewModel::removePin, modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(R.string.parental_remove_pin))
                                 }
+                            }
+                        }
+                        item(key = "auto-lock") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { autoLockOpen = true }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(text = autoLock.title, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        text = autoLock.summary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    text = autoLock.value,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(start = 12.dp),
+                                )
                             }
                         }
                         item(key = "search") {

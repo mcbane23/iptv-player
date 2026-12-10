@@ -5,6 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,10 +42,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -164,7 +168,9 @@ fun MobileCategoriesScreen(
                     text = stringResource(R.string.search_empty_categories),
                 )
 
-                else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
+                else -> Column {
+                CategoryColumnsHeader()
+                LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
                     itemsIndexed(shown, key = { _, category -> category.key }) { index, category ->
                         val dragging = drag.draggedKey == category.key
                         CategoryRow(
@@ -187,8 +193,45 @@ fun MobileCategoriesScreen(
                         )
                     }
                 }
+                }
             }
         }
+    }
+}
+
+/** Nazivi kolona iznad spiska: šta radi dugme sa strelicom i šta prekidač, poravnati sa njima. */
+@Composable
+private fun CategoryColumnsHeader() {
+    val style = MaterialTheme.typography.labelSmall
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(end = 12.dp)
+            .clearAndSetSemantics { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.category_column_top),
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(40.dp),
+        )
+        Text(
+            text = stringResource(R.string.category_column_visible),
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(start = 4.dp)
+                .width(52.dp),
+        )
     }
 }
 

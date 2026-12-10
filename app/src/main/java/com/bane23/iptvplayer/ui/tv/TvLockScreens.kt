@@ -28,17 +28,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
-import com.bane23.iptvplayer.ui.tv.text.Text
 import com.bane23.iptvplayer.R
-import com.bane23.iptvplayer.ui.common.theme.glowBackground
 import com.bane23.iptvplayer.domain.Pin
-import androidx.compose.ui.platform.LocalContext
 import com.bane23.iptvplayer.ui.common.AppMessages
+import com.bane23.iptvplayer.ui.common.SettingsViewModel
+import com.bane23.iptvplayer.ui.common.autoLockChoice
 import com.bane23.iptvplayer.ui.common.lock.GateStatus
 import com.bane23.iptvplayer.ui.common.lock.LockItem
 import com.bane23.iptvplayer.ui.common.lock.LockTarget
@@ -46,7 +46,9 @@ import com.bane23.iptvplayer.ui.common.lock.ParentalError
 import com.bane23.iptvplayer.ui.common.lock.ParentalStep
 import com.bane23.iptvplayer.ui.common.lock.ParentalViewModel
 import com.bane23.iptvplayer.ui.common.lock.PinGateViewModel
+import com.bane23.iptvplayer.ui.common.theme.glowBackground
 import com.bane23.iptvplayer.ui.common.vod.VodSearch
+import com.bane23.iptvplayer.ui.tv.text.Text
 
 private const val DELETE_KEY = "⌫"
 
@@ -178,7 +180,14 @@ fun TvPinGate(
 
 /** Roditeljska zaštita na TV-u: PIN i izbor zaključanih kategorija. */
 @Composable
-fun TvParentalScreen(onBack: () -> Unit, viewModel: ParentalViewModel = hiltViewModel()) {
+fun TvParentalScreen(
+    onBack: () -> Unit,
+    viewModel: ParentalViewModel = hiltViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+) {
+    // Automatsko zaključavanje je ovde, iza PIN-a, a ne u Podešavanjima: bez PIN-a ne može da se isključi.
+    val autoLockMinutes by settingsViewModel.autoLockMinutes.collectAsStateWithLifecycle()
+    val autoLock = autoLockChoice(autoLockMinutes, settingsViewModel)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Posle zaključavanja ekran se zatvara: PIN se traži tek pri sledećem ulasku. Dok se zatvara, ostaje
@@ -247,6 +256,14 @@ fun TvParentalScreen(onBack: () -> Unit, viewModel: ParentalViewModel = hiltView
                     }
                     item(key = "remove-pin") {
                         TvTextRow(text = stringResource(R.string.parental_remove_pin), onClick = viewModel::removePin)
+                    }
+                    item(key = "auto-lock") {
+                        // OK prelazi na sledeću vrednost, kao u menijima plejera.
+                        TvTextRow(
+                            text = autoLock.title,
+                            trailing = autoLock.value,
+                            onClick = { autoLock.onSelect((autoLock.selected + 1) % autoLock.options.size) },
+                        )
                     }
                     item(key = "search") {
                         TvFilterField(

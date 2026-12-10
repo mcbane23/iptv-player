@@ -73,6 +73,12 @@ fun MobileEditPlaylistScreen(
                         )
                     }
                 }
+                // Koji tip izabrati, po onome što je stiglo od dobavljača.
+                Text(
+                    text = stringResource(R.string.edit_type_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
 
             PlaylistFormFields(

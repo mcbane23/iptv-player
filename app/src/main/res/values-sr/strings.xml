@@ -2,7 +2,7 @@
 <resources>
     <!-- Spisak lista -->
     <string name="playlists_title">Liste</string>
-    <string name="playlists_empty">Još nema lista. Dodajte svoju listu (M3U link, M3U fajl ili Xtream Codes nalog) da biste počeli.</string>
+    <string name="playlists_empty">Još nema lista. Za početak dodaj svoju listu (M3U link, M3U fajl ili Xtream Codes nalog).</string>
     <string name="playlist_active">Aktivna</string>
     <string name="playlist_refreshed_at">osveženo %1$s</string>
     <string name="playlist_refreshing">Osvežavanje…</string>
@@ -41,27 +41,27 @@
     <string name="field_server">Adresa servera</string>
     <string name="field_username">Korisničko ime</string>
     <string name="field_password">Lozinka</string>
-    <string name="field_password_keep">Ostavite prazno da zadržite postojeću lozinku</string>
+    <string name="field_password_keep">Ostavi prazno da zadržiš postojeću lozinku</string>
     <string name="file_not_selected">Fajl nije izabran</string>
     <string name="file_selected">Izabrano: %1$s</string>
 
     <!-- Greške -->
     <string name="error_title">Greška</string>
-    <string name="error_missing_fields">Popunite sva polja.</string>
-    <string name="error_invalid_url">Adresa nije ispravna. Proverite link i pokušajte ponovo.</string>
-    <string name="error_no_network">Povezivanje nije uspelo. Proverite internet vezu i adresu.</string>
-    <string name="error_host_not_found">Adresa servera nije pronađena. Proverite da li je link tačno unet i da li imate internet.</string>
+    <string name="error_missing_fields">Popuni sva polja.</string>
+    <string name="error_invalid_url">Adresa nije ispravna. Proveri link i pokušaj ponovo.</string>
+    <string name="error_no_network">Povezivanje nije uspelo. Proveri internet vezu i adresu.</string>
+    <string name="error_host_not_found">Adresa servera nije pronađena. Proveri da li je link tačno unet i da li imaš internet.</string>
     <string name="error_ssl">Bezbedna veza sa serverom nije uspostavljena. Ako link počinje sa https, probajte http.</string>
-    <string name="error_timeout">Server predugo ne odgovara. Pokušajte kasnije.</string>
-    <string name="error_http">Server je vratio grešku (%1$d). Proverite link.</string>
+    <string name="error_timeout">Server predugo ne odgovara. Pokušaj kasnije.</string>
+    <string name="error_http">Server je vratio grešku (%1$d). Proveri link.</string>
     <string name="error_empty_playlist">Nije pronađen nijedan kanal. Link ili fajl nije ispravna M3U lista.</string>
-    <string name="error_file_unreadable">Fajl ne može da se otvori. Izaberite fajl ponovo.</string>
-    <string name="error_auth_failed">Prijava nije uspela. Proverite adresu servera, korisničko ime i lozinku.</string>
-    <string name="error_account_expired">Ovaj nalog je istekao. Obratite se svom provajderu.</string>
-    <string name="error_account_disabled">Ovaj nalog je isključen. Obratite se svom provajderu.</string>
+    <string name="error_file_unreadable">Fajl ne može da se otvori. Izaberi fajl ponovo.</string>
+    <string name="error_auth_failed">Prijava nije uspela. Proveri adresu servera, korisničko ime i lozinku.</string>
+    <string name="error_account_expired">Ovaj nalog je istekao. Obrati se svom provajderu.</string>
+    <string name="error_account_disabled">Ovaj nalog je isključen. Obrati se svom provajderu.</string>
     <string name="error_bad_response">Server je poslao odgovor koji aplikacija ne razume.</string>
-    <string name="error_credentials_unreadable">Sačuvana lozinka više ne može da se pročita. Izmenite listu i unesite lozinku ponovo.</string>
-    <string name="error_unknown">Nešto nije u redu. Pokušajte ponovo.</string>
+    <string name="error_credentials_unreadable">Sačuvana lozinka više ne može da se pročita. Izmeni listu i unesi lozinku ponovo.</string>
+    <string name="error_unknown">Nešto nije u redu. Pokušaj ponovo.</string>
 
     <!-- Live TV -->
     <string name="live_tv_title">TV uživo</string>
@@ -98,17 +98,17 @@
     <string name="player_unlock">Otključaj</string>
     <string name="playback_loading">Učitavanje…</string>
     <string name="playback_retrying">Veza je prekinuta, pokušavam ponovo…</string>
-    <string name="playback_error_network">Kanal ne može da se pusti. Proverite internet vezu.</string>
+    <string name="playback_error_network">Kanal ne može da se pusti. Proveri internet vezu.</string>
     <string name="playback_error_not_found">Ovaj kanal trenutno nije dostupan.</string>
     <string name="playback_error_forbidden">Server je odbio pristup kanalu. Nalog se možda koristi na drugom uređaju ili je istekao.</string>
     <string name="playback_error_unsupported">Ovaj uređaj ne može da pusti format ovog snimka.</string>
     <string name="playback_error_unknown">Kanal ne može da se pusti.</string>
-    <string name="playback_error_source">Adresa kanala ne može da se sastavi. Izmenite listu i unesite lozinku ponovo.</string>
-    <string name="vod_error_network">Film ili epizoda ne može da se pusti. Proverite internet vezu.</string>
+    <string name="playback_error_source">Adresa kanala ne može da se sastavi. Izmeni listu i unesi lozinku ponovo.</string>
+    <string name="vod_error_network">Film ili epizoda ne može da se pusti. Proveri internet vezu.</string>
     <string name="vod_error_not_found">Ovaj film ili epizoda trenutno nije dostupna.</string>
     <string name="vod_error_forbidden">Server je odbio pristup. Nalog se možda koristi na drugom uređaju ili je istekao.</string>
     <string name="vod_error_unknown">Film ili epizoda ne može da se pusti.</string>
-    <string name="vod_error_source">Adresa ne može da se sastavi. Izmenite listu i unesite lozinku ponovo.</string>
+    <string name="vod_error_source">Adresa ne može da se sastavi. Izmeni listu i unesi lozinku ponovo.</string>
 
     <string name="field_user_agent">User-Agent (opciono)</string>
     <string name="field_user_agent_hint">Potrebno samo ako provajder to zahteva</string>
@@ -125,8 +125,8 @@
     <string name="category_chip_more">Kategorije</string>
     <string name="favorite_add">Dodaj u favorite</string>
     <string name="favorite_remove">Ukloni iz favorita</string>
-    <string name="favorite_tv_hint">Držite OK na kanalu da ga dodate u favorite ili da ga sakrijete</string>
-    <string name="favorites_empty">Još nema favorita. Dodirnite zvezdicu pored kanala da ga dodate.</string>
+    <string name="favorite_tv_hint">Drži OK na kanalu da ga dodaš u favorite ili da ga sakriješ</string>
+    <string name="favorites_empty">Još nema favorita. Dodirni zvezdicu pored kanala da ga dodaš.</string>
     <string name="favorites_empty_tv">Još nema favorita. Dugo pritisni OK na kanalu i izaberi „Favoriti”.</string>
     <string name="channels_empty">Ovde nema kanala.</string>
     <string name="action_search">Pretraga</string>
@@ -137,7 +137,7 @@
 
     <!-- Kategorije -->
     <string name="categories_manage_title">Kategorije</string>
-    <string name="categories_manage_hint">Sakrijte kategorije koje ne gledate i promenite im redosled. Kanali sakrivenih kategorija ne izlaze ni u „Svi kanali” ni u pretrazi. Ovo ostaje i posle osvežavanja liste.</string>
+    <string name="categories_manage_hint">Sakrij kategorije koje ne gledaš i promeni im redosled. Kanali sakrivenih kategorija ne izlaze ni u „Svi kanali” ni u pretrazi. Ovo ostaje i posle osvežavanja liste.</string>
     <string name="category_move_up">Pomeri gore</string>
     <string name="category_move_down">Pomeri dole</string>
     <string name="category_shown">Prikaži kategoriju</string>
@@ -147,7 +147,7 @@
     <!-- Podešavanja -->
     <string name="settings_title">Podešavanja</string>
     <string name="settings_resume_last">Pusti poslednji kanal pri startu</string>
-    <string name="settings_resume_last_summary">Kad se aplikacija otvori, odmah kreće kanal koji ste poslednji gledali.</string>
+    <string name="settings_resume_last_summary">Kad se aplikacija otvori, odmah kreće poslednji gledani kanal.</string>
     <string name="setting_on">Uključeno</string>
     <string name="setting_off">Isključeno</string>
 
@@ -159,7 +159,7 @@
     <string name="guide_watch">Gledaj</string>
     <string name="guide_no_data">Nema podataka u vodiču</string>
     <string name="guide_loading">Vodič se učitava. Za velike liste to može da potraje nekoliko minuta.</string>
-    <string name="guide_no_source">Ova lista nema vodič. EPG link možete uneti pri izmeni liste.</string>
+    <string name="guide_no_source">Ova lista nema vodič. EPG link možeš da uneseš pri izmeni liste.</string>
     <string name="guide_failed">Vodič nije mogao da se učita (%1$s).</string>
     <string name="guide_refreshed_at">Vodič osvežen %1$s</string>
     <string name="guide_not_loaded">Vodič još nije učitan.</string>
@@ -167,7 +167,7 @@
     <string name="epg_next">Sledeće %1$s: %2$s</string>
     <string name="action_close">Zatvori</string>
     <string name="field_epg_url">EPG link (opciono)</string>
-    <string name="field_epg_url_hint">Ostavite prazno da se koristi vodič koji dolazi uz listu</string>
+    <string name="field_epg_url_hint">Ostavi prazno da se koristi vodič koji dolazi uz listu</string>
     <string name="field_epg_shift">Pomak vodiča u satima (opciono)</string>
     <string name="field_epg_shift_hint">Na primer 1 ili -2, ako vremena emisija u vodiču nisu tačna</string>
 
@@ -176,8 +176,8 @@
     <string name="vod_series">Serije</string>
     <string name="vod_loading">Učitavanje…</string>
     <string name="vod_empty">Ovde nema ničega</string>
-    <string name="vod_load_failed">Učitavanje nije uspelo. Proverite internet vezu.</string>
-    <string name="vod_pick_category">Izaberite kategoriju levo</string>
+    <string name="vod_load_failed">Učitavanje nije uspelo. Proveri internet vezu.</string>
+    <string name="vod_pick_category">Izaberi kategoriju levo</string>
     <string name="vod_play">Pusti</string>
     <string name="vod_resume_from">Nastavi od %1$s</string>
     <string name="vod_start_over">Od početka</string>
@@ -201,7 +201,7 @@
     <string name="vod_seek_back">−%1$d s</string>
     <string name="vod_seek_forward">+%1$d s</string>
     <string name="next_card_countdown">Sledeća epizoda za %1$d s</string>
-    <string name="next_card_still_watching">Još gledate?</string>
+    <string name="next_card_still_watching">Još gledaš?</string>
     <string name="next_card_title">Sledeća epizoda</string>
     <string name="next_card_play_now">Pusti odmah</string>
     <string name="next_card_continue">Da, nastavi</string>
@@ -212,9 +212,9 @@
     <!-- Dodavanje liste sa telefona -->
     <string name="action_add_from_phone">Dodaj preko telefona</string>
     <string name="pairing_title">Dodavanje liste preko telefona</string>
-    <string name="pairing_step_scan">1. Povežite telefon na isti Wi-Fi kao TV i skenirajte kod kamerom.</string>
-    <string name="pairing_step_fill">2. Na stranici koja se otvori unesite podatke liste i pošaljite ih.</string>
-    <string name="pairing_manual_address">Ili u pregledač na telefonu ukucajte adresu: %1$s</string>
+    <string name="pairing_step_scan">1. Poveži telefon na isti Wi-Fi kao TV i skeniraj kod kamerom.</string>
+    <string name="pairing_step_fill">2. Na stranici koja se otvori unesi podatke liste i pošalji ih.</string>
+    <string name="pairing_manual_address">Ili u pregledač na telefonu ukucaj adresu: %1$s</string>
     <string name="pairing_unavailable">TV nije povezan na lokalnu mrežu, pa telefon ne može da ga nađe.</string>
     <string name="pairing_working">Podaci su stigli, lista se učitava…</string>
     <string name="pairing_added">Lista je dodata: %1$s</string>
@@ -222,12 +222,12 @@
     <string name="pairing_default_name">Moja lista</string>
     <string name="pairing_field_name">Naziv (nije obavezno)</string>
     <string name="pairing_page_title">Dodavanje liste na TV</string>
-    <string name="pairing_page_intro">Popunite jednu od dve forme. Podaci idu pravo na vaš TV kroz kućnu mrežu.</string>
+    <string name="pairing_page_intro">Popuni jednu od dve forme. Podaci idu pravo na tvoj TV kroz kućnu mrežu.</string>
     <string name="pairing_page_submit">Pošalji na TV</string>
-    <string name="pairing_page_wait">Posle slanja sačekajte trenutak dok TV učita listu.</string>
+    <string name="pairing_page_wait">Posle slanja sačekaj trenutak dok TV učita listu.</string>
     <string name="pairing_page_done_title">Lista je dodata</string>
-    <string name="pairing_page_done_text">Možete da nastavite na TV-u. Ovu stranicu možete da zatvorite.</string>
-    <string name="pairing_page_not_found">Ova adresa više ne važi. Ponovo skenirajte kod sa TV-a.</string>
+    <string name="pairing_page_done_text">Možeš da nastaviš na TV-u. Ovu stranicu možeš da zatvoriš.</string>
+    <string name="pairing_page_not_found">Ova adresa više ne važi. Ponovo skeniraj kod sa TV-a.</string>
 
     <!-- Podešavanja plejera -->
     <string name="settings_player_note">Izmene važe od sledećeg puštanja.</string>
@@ -237,27 +237,27 @@
     <string name="buffer_normal">Običan</string>
     <string name="buffer_large">Veliki</string>
     <string name="settings_decoder">Dekoder</string>
-    <string name="settings_decoder_summary">Hardverski je najbrži i štedi bateriju. Ako je slika crna ili zelena, probajte softverski. Ako slika zakoči dok zvuk ide, probajte „Hardverski (direktan)”.</string>
+    <string name="settings_decoder_summary">Hardverski je najbrži. Crna ili zelena slika: probaj softverski. Slika staje, a zvuk ide: probaj „Hardverski (direktan)”.</string>
     <string name="decoder_auto">Hardverski</string>
     <string name="decoder_software">Softverski</string>
     <string name="decoder_tunnel">Hardverski (direktan)</string>
     <string name="settings_audio_language_1">Prvi jezik zvuka</string>
     <string name="settings_audio_language_2">Drugi jezik zvuka</string>
     <string name="settings_audio_language_3">Treći jezik zvuka</string>
-    <string name="settings_audio_language_summary">Kad strim ima više zvučnih zapisa, pušta se prvi dostupan od ova tri jezika. Izbor u plejeru važi samo za ono što gledate.</string>
+    <string name="settings_audio_language_summary">Pušta se prvi dostupan od ova tri jezika. Izbor u plejeru važi samo za ono što gledaš.</string>
     <string name="settings_loudness">Izjednačavanje jačine zvuka</string>
-    <string name="settings_loudness_summary">Ujednačava jačinu zvuka kanala, filmova i serija. Jako stišava i glasne scene u filmu. Dolby se tada ne šalje risiveru neraspakovan.</string>
+    <string name="settings_loudness_summary">Ujednačava jačinu kanala, filmova i serija; Jako stišava i glasne scene. Dolby tada ne ide risiveru neraspakovan.</string>
     <string name="loudness_light">Blago</string>
     <string name="loudness_strong">Jako</string>
     <string name="settings_subtitle_language_1">Prvi jezik titla</string>
     <string name="settings_subtitle_language_2">Drugi jezik titla</string>
     <string name="settings_subtitle_language_3">Treći jezik titla</string>
-    <string name="settings_subtitle_language_summary">Sam se uključuje prvi dostupan titl od ova tri jezika. Ako nijednog nema, titl ostaje isključen. Izbor u plejeru važi samo za ono što gledate.</string>
+    <string name="settings_subtitle_language_summary">Uključuje se prvi dostupan od ova tri jezika, inače titl ostaje isključen. Izbor u plejeru važi samo za ono što gledaš.</string>
     <string name="settings_subtitle_languages">Jezici titlova</string>
     <string name="settings_audio_languages">Jezici zvuka</string>
     <string name="settings_language_change">Promeni</string>
     <string name="language_not_chosen">Nije izabran</string>
-    <string name="pairing_step_app">Već imate ovu aplikaciju sa listama na telefonu? Na toj stranici izaberite „Otvori aplikaciju” i pošaljite sve odjednom.</string>
+    <string name="pairing_step_app">Već imaš ovu aplikaciju sa listama na telefonu? Na toj stranici izaberi „Otvori aplikaciju” i pošalji sve odjednom.</string>
     <string name="pairing_page_app_heading">Pošalji sve iz aplikacije</string>
     <string name="pairing_page_app_text">Ako je ova aplikacija instalirana na ovom telefonu, može odjednom da pošalje sve svoje liste, omiljene kanale i podešavanja na TV.</string>
     <string name="pairing_page_app_button">Otvori aplikaciju</string>
@@ -286,26 +286,26 @@
     <string name="transfer_part_settings_desc">Jezici, titl, plejer, boja i spajanje lista</string>
     <string name="transfer_part_opensubtitles">OpenSubtitles nalog</string>
     <string name="transfer_skipped_files">Liste koje ne mogu da se pošalju (učitane iz fajla na ovom telefonu ili sa nečitljivom lozinkom): %1$d</string>
-    <string name="transfer_warning">Šalju se i lozinke naloga, pravo na TV kroz kućnu mrežu. Pošaljite samo ako je ovo vaš TV i na njegovom ekranu je QR kod.</string>
+    <string name="transfer_warning">Šalju se i lozinke naloga, pravo na TV kroz kućnu mrežu. Pošalji samo ako je ovo tvoj TV i na njegovom ekranu je QR kod.</string>
     <string name="transfer_send">Pošalji na TV</string>
     <string name="transfer_sending">Slanje… Ovo traje nekoliko sekundi.</string>
     <string name="transfer_summary">Nove liste: %1$d · već postoje na TV-u: %2$d · neuspešno: %3$d</string>
     <string name="transfer_tv_loading">TV je primio sve. Nove liste (%1$d) sada učitava sam, a napredak i ishod se vide na TV-u.</string>
     <string name="transfer_tv_accepted">TV je primio sve. Liste, omiljene i podešavanja sada primenjuje sam, a napredak i ishod se vide na TV-u.</string>
-    <string name="transfer_done_hint">Možete da nastavite na TV-u.</string>
+    <string name="transfer_done_hint">Možeš da nastaviš na TV-u.</string>
     <string name="transfer_nothing">Na ovom telefonu nema lista koje mogu da se pošalju.</string>
-    <string name="transfer_bad_target">Ovaj link nije ispravan. Ponovo skenirajte kod sa TV-a.</string>
-    <string name="transfer_unreachable">TV se ne javlja. Proverite da li je na TV-u i dalje otvoren ekran sa QR kodom i da li je telefon na istom Wi-Fi-ju.</string>
-    <string name="transfer_permission_needed">Dozvolite aplikaciji pristup uređajima u kućnoj mreži, pa ponovo pošaljite. Bez te dozvole telefon ne može da se obrati TV-u.</string>
+    <string name="transfer_bad_target">Ovaj link nije ispravan. Ponovo skeniraj kod sa TV-a.</string>
+    <string name="transfer_unreachable">TV se ne javlja. Proveri da li je na TV-u i dalje otvoren ekran sa QR kodom i da li je telefon na istom Wi-Fi-ju.</string>
+    <string name="transfer_permission_needed">Dozvoli aplikaciji pristup uređajima u kućnoj mreži, pa ponovo pošalji. Bez te dozvole telefon ne može da se obrati TV-u.</string>
     <string name="transfer_open_settings">Otvori podešavanja aplikacije</string>
     <string name="transfer_error_detail">Tehnički detalj: %1$s</string>
-    <string name="transfer_refused">TV nije prihvatio liste. Ponovo skenirajte kod sa TV-a; ako ne pomogne, ažurirajte aplikaciju na TV-u.</string>
+    <string name="transfer_refused">TV nije prihvatio liste. Ponovo skeniraj kod sa TV-a; ako ne pomogne, ažuriraj aplikaciju na TV-u.</string>
     <string name="transfer_tv_working">Liste su stigle sa telefona, učitava se %1$d od %2$d…</string>
     <string name="transfer_trakt_add">Dodaj i Trakt nalog</string>
-    <string name="transfer_trakt_waiting">Na Trakt stranici potvrdite kod %1$s, pa se vratite ovde. TV tako dobija svoju prijavu.</string>
+    <string name="transfer_trakt_waiting">Na Trakt stranici potvrdi kod %1$s, pa se vrati ovde. TV tako dobija svoju prijavu.</string>
     <string name="transfer_trakt_ready">Trakt prijava za TV je spremna i šalje se uz ostalo.</string>
     <string name="transfer_opensubtitles_ok">OpenSubtitles nalog je prijavljen na TV-u.</string>
-    <string name="transfer_opensubtitles_failed">OpenSubtitles nalog nije prijavljen na TV-u. Prijavite se tamo ručno.</string>
+    <string name="transfer_opensubtitles_failed">OpenSubtitles nalog nije prijavljen na TV-u. Prijavi se tamo ručno.</string>
     <string name="transfer_trakt_ok">Trakt nalog je povezan na TV-u.</string>
     <string name="transfer_all_title">Prenos na TV</string>
     <string name="settings_transfer_summary">Slanje lista, naloga, omiljenih, kategorija i podešavanja na aplikaciju na TV-u</string>
@@ -317,7 +317,7 @@
     <string name="transfer_all_refused">TV nije prihvatio prenos. Ažuriraj aplikaciju na TV-u, pa pokušaj ponovo.</string>
     <string name="transfer_tv_title">Prenos sa telefona</string>
     <string name="transfer_tv_applying">Primenjuje se ono što je telefon poslao…</string>
-    <string name="transfer_trakt_failed">Trakt nalog nije povezan na TV-u. Povežite ga tamo ručno.</string>
+    <string name="transfer_trakt_failed">Trakt nalog nije povezan na TV-u. Poveži ga tamo ručno.</string>
 
     <!-- Novi izgled: navigacija -->
     <string name="settings_language">Jezik</string>
@@ -329,16 +329,16 @@
     <string name="settings_ui_scale_summary">Sitniji tekst i stavke, da više stane na ekran. Promena se vidi odmah.</string>
     <string name="settings_ui_scale_tv_summary">Sitniji tekst i stavke, da više stane na ekran. Pritisni OK i izaberi veličinu. Promena se vidi odmah.</string>
     <string name="settings_screensaver">Čuvar ekrana</string>
-    <string name="settings_screensaver_summary">Kad izabrano vreme ne pritisneš nijedan taster, vide se sat, datum i temperatura preko zamućenog postera iz omiljenih. Ne pali se u plejeru; bilo koji taster ga gasi. Pritisni OK i izaberi vreme.</string>
+    <string name="settings_screensaver_summary">Posle izabranog vremena bez tastera: sat, datum i temperatura preko postera iz omiljenih. Ne pali se u plejeru. Pritisni OK i izaberi vreme.</string>
     <string name="settings_screensaver_off">Isključeno</string>
     <string name="settings_auto_lock">Automatsko zaključavanje</string>
     <string name="settings_auto_lock_summary">Ponovo zaključava posle ovoliko vremena bez korišćenja, ali ne dok nešto ide.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Zatamnjenje</string>
-    <string name="settings_screen_dim_summary">Zatamnjuje sliku i celu aplikaciju, za gledanje uveče. Menja se i u plejeru, u meniju Podešavanja. Pritisni OK i izaberi koliko.</string>
+    <string name="settings_screen_dim_summary">Zatamnjuje sliku i aplikaciju, za gledanje uveče. Ima ga i u plejeru.</string>
     <string name="screen_dim_percent">%1$d%%</string>
     <string name="settings_screen_margin">Margine ekrana</string>
-    <string name="settings_screen_margin_summary">Ako TV odseca ivice slike, povećaj dok se ceo okvir u boji ne vidi na sva četiri ugla. Video u plejeru ostaje preko celog ekrana. Pritisni OK i izaberi koliko.</string>
+    <string name="settings_screen_margin_summary">Ako TV odseca ivice, povećaj dok se ceo okvir u boji ne vidi. Pritisni OK i izaberi koliko.</string>
     <string name="screen_margin_percent">%1$d%%</string>
     <string name="settings_weather_city">Grad za temperaturu</string>
     <string name="settings_weather_city_summary">Grad za temperaturu na čuvaru ekrana. Ako je prazno, grad se pogađa po internet vezi. Vreme stiže sa Open-Meteo.</string>
@@ -361,7 +361,7 @@
     <string name="home_hero_left">još %1$s</string>
     <string name="home_added_movies">Nedavno dodati filmovi</string>
     <string name="home_added_series">Nedavno dodate serije</string>
-    <string name="home_empty">Ovde će stajati omiljeni kanali i ono što ste počeli da gledate.</string>
+    <string name="home_empty">Ovde će stajati omiljeni kanali i ono što gledaš.</string>
     <string name="nav_live">Uživo</string>
     <string name="search_channels">Kanali i emisije</string>
     <string name="settings_tv_preview">Pregled kanala</string>
@@ -392,8 +392,8 @@
     <string name="vod_category">Kategorija</string>
     <string name="settings_autostart">Pokreni pri paljenju uređaja</string>
     <string name="settings_autostart_summary">Aplikacija se sama otvara kad se TV box upali.</string>
-    <string name="settings_autostart_permission">Još jedan korak: u sistemskim podešavanjima dozvolite ovoj aplikaciji „Prikaz preko drugih aplikacija”. Bez toga Android ne da aplikaciji da se sama otvori.</string>
-    <string name="settings_autostart_manual">Ručno dozvolite ovoj aplikaciji „Prikaz preko drugih aplikacija”: sistemska Podešavanja, Aplikacije, Poseban pristup. Bez toga Android ne da aplikaciji da se sama otvori.</string>
+    <string name="settings_autostart_permission">Još jedan korak: u sistemskim podešavanjima dozvoli ovoj aplikaciji „Prikaz preko drugih aplikacija”. Bez toga Android ne da aplikaciji da se sama otvori.</string>
+    <string name="settings_autostart_manual">Ručno dozvoli ovoj aplikaciji „Prikaz preko drugih aplikacija”: sistemska Podešavanja, Aplikacije, Poseban pristup. Bez toga Android ne da aplikaciji da se sama otvori.</string>
     <string name="archive_title">Arhiva</string>
     <string name="archive_empty">Za ovaj kanal još nema prošlih emisija. Spisak arhive se pravi iz TV vodiča.</string>
     <string name="archive_failed">Spisak arhive nije mogao da se učita.</string>
@@ -402,7 +402,7 @@
     <string name="archive_watch_live">Gledaj uživo</string>
     <string name="parental_title">Roditeljska zaštita</string>
     <string name="parental_intro">Postavi PIN od četiri cifre. Posle toga biraš kategorije koje se otvaraju tek posle unosa PIN-a.</string>
-    <string name="parental_hint">Zaključane kategorije ostaju vidljive sa katancem. Kanali zaključane kategorije se ne vide nigde dok se ne unese PIN, a filmovi i serije traže PIN pri otvaranju. Pojedinačno zaključan kanal, film ili serija se ne vidi nigde dok se ne unese PIN. Za brzo zaključavanje i otključavanje dugo pritisni kategoriju, kanal, film ili seriju. Unet PIN važi dok ne izađeš iz aplikacije ili je ne koristiš neko vreme (Podešavanja, Automatsko zaključavanje). Zaključani kanali se ne pamte među nedavno gledanim.</string>
+    <string name="parental_hint">Zaključane kategorije ostaju vidljive sa katancem. Kanali zaključane kategorije se ne vide nigde dok se ne unese PIN, a filmovi i serije traže PIN pri otvaranju. Pojedinačno zaključan kanal, film ili serija se ne vidi nigde dok se ne unese PIN. Za brzo zaključavanje i otključavanje dugo pritisni kategoriju, kanal, film ili seriju. Unet PIN važi dok ne izađeš iz aplikacije ili je ne koristiš neko vreme (Automatsko zaključavanje, ispod). Zaključani kanali se ne pamte među nedavno gledanim.</string>
     <string name="parental_lock_again">Zaključaj ponovo</string>
     <string name="parental_change_pin">Promeni PIN</string>
     <string name="parental_remove_pin">Ukloni PIN i sva zaključavanja</string>
@@ -440,15 +440,15 @@
     <string name="update_current_version">Instalirana verzija: %1$s</string>
     <string name="update_title">Ažuriranje aplikacije</string>
     <string name="update_checking">Proveravam da li postoji nova verzija…</string>
-    <string name="update_up_to_date">Imate najnoviju verziju (%1$s).</string>
+    <string name="update_up_to_date">Imaš najnoviju verziju (%1$s).</string>
     <string name="update_available_title">Nova verzija</string>
     <string name="update_available_text">Dostupna je verzija %1$s (instalirana: %2$s). %3$s Liste i omiljeni ostaju.</string>
     <string name="update_whats_new">Šta je novo</string>
     <string name="update_reopen_auto">Posle ažuriranja aplikacija se sama ponovo otvara.</string>
-    <string name="update_reopen_manual">Posle ažuriranja aplikacija se zatvara. Ako se ne otvori sama, otvorite je ponovo.</string>
+    <string name="update_reopen_manual">Posle ažuriranja aplikacija se zatvara. Ako se ne otvori sama, otvori je ponovo.</string>
     <string name="settings_reopen_after_update">Otvori posle ažuriranja</string>
     <string name="settings_reopen_after_update_summary">Posle ažuriranja iz aplikacije, aplikacija se sama ponovo otvara.</string>
-    <string name="settings_reopen_after_update_permission">Potrebna je dozvola „Prikaz preko drugih aplikacija”. Pritisnite OK da otvorite sistemski ekran za nju. Bez toga Android ne da aplikaciji da se sama otvori.</string>
+    <string name="settings_reopen_after_update_permission">Potrebna je dozvola „Prikaz preko drugih aplikacija”. Pritisni OK da otvoriš sistemski ekran za nju. Bez toga Android ne da aplikaciji da se sama otvori.</string>
     <string name="update_done">Aplikacija je ažurirana na verziju %1$s.</string>
     <string name="update_install">Ažuriraj</string>
     <string name="update_later">Kasnije</string>
@@ -456,17 +456,17 @@
     <string name="update_downloading_percent">Preuzimam… %1$d%%</string>
     <string name="update_installing">Instaliram…</string>
     <string name="update_permission_title">Potrebna dozvola</string>
-    <string name="update_permission_text">Da bi se ažuriranje instaliralo, dozvolite ovoj aplikaciji da instalira aplikacije (Instaliranje nepoznatih aplikacija). Kad se vratite, instalacija kreće.</string>
+    <string name="update_permission_text">Da bi se ažuriranje instaliralo, dozvoli ovoj aplikaciji da instalira aplikacije (Instaliranje nepoznatih aplikacija). Kad se vratiš, instalacija kreće.</string>
     <string name="update_open_settings">Otvori podešavanja</string>
     <string name="update_cancel">Otkaži</string>
     <string name="update_close">Zatvori</string>
     <string name="update_ok">U redu</string>
-    <string name="update_error_network">Server za ažuriranje nije dostupan. Proverite internet vezu i pokušajte ponovo.</string>
-    <string name="update_error_file">Preuzeti fajl je oštećen. Pokušajte ponovo.</string>
+    <string name="update_error_network">Server za ažuriranje nije dostupan. Proveri internet vezu i pokušaj ponovo.</string>
+    <string name="update_error_file">Preuzeti fajl je oštećen. Pokušaj ponovo.</string>
     <string name="update_error_install">Ažuriranje nije instalirano.</string>
     <string name="multiview_fullscreen">Ceo ekran</string>
     <string name="multiview_change">Promeni kanal</string>
-    <string name="exit_press_again">Pritisnite Nazad još jednom za izlaz</string>
+    <string name="exit_press_again">Pritisni Nazad još jednom za izlaz</string>
     <string name="settings_seek_step">Korak premotavanja</string>
     <string name="settings_seek_step_summary">Za koliko dugmad napred i nazad premotaju film ili epizodu.</string>
     <string name="seek_step_seconds">%1$d s</string>
@@ -504,7 +504,7 @@
     <string name="subtitle_position_high">Visoko</string>
     <!-- Trakt -->
     <string name="trakt_title">Trakt</string>
-    <string name="trakt_summary">Filmovi i epizode koje odgledaš označavaju se na tvom Trakt nalogu, a ono što si gledao drugde označava se ovde. Serije koje si započeo dodaju se u omiljene.</string>
+    <string name="trakt_summary">Filmovi i epizode koje odgledaš označavaju se na tvom Trakt nalogu, a ono što je odgledano drugde označava se ovde. Započete serije dodaju se u omiljene.</string>
     <string name="trakt_note">Prepoznaju se samo filmovi i serije za koje provajder šalje TMDB broj.</string>
     <string name="trakt_connect">Poveži Trakt nalog</string>
     <string name="trakt_connect_steps">Na telefonu ili računaru otvori %1$s (ili skeniraj kod) i unesi:</string>
@@ -612,19 +612,19 @@
     <string name="subtitles_hearing">za osobe oštećenog sluha</string>
     <string name="subtitles_applied">Titl je uključen.</string>
     <string name="subtitles_applied_remaining">Titl je uključen. Preostalo preuzimanja danas: %1$d</string>
-    <string name="subtitles_error_network">OpenSubtitles nije dostupan. Proverite internet vezu.</string>
-    <string name="subtitles_error_quota">Današnja preuzimanja su potrošena. Prijavite se na OpenSubtitles nalog u Podešavanjima ili probajte sutra.</string>
+    <string name="subtitles_error_network">OpenSubtitles nije dostupan. Proveri internet vezu.</string>
+    <string name="subtitles_error_quota">Današnja preuzimanja su potrošena. Prijavi se na OpenSubtitles nalog u Podešavanjima ili probaj sutra.</string>
     <string name="subtitles_error_failed">Titl nije mogao da se učita. Probajte ponovo.</string>
     <string name="subtitles_error_login">Korisničko ime ili lozinka nisu tačni.</string>
     <string name="opensubtitles_title">OpenSubtitles</string>
     <string name="opensubtitles_summary">Titlovi sa interneta rade i bez naloga, ali sa svega nekoliko preuzimanja dnevno. Sa besplatnim nalogom sa opensubtitles.com dobijate više.</string>
     <string name="opensubtitles_sign_in">Prijavi se</string>
     <string name="opensubtitles_signing_in">Prijavljujem…</string>
-    <string name="opensubtitles_signed_in_as">Prijavljeni ste kao %1$s</string>
+    <string name="opensubtitles_signed_in_as">Prijavljen nalog: %1$s</string>
     <string name="opensubtitles_sign_out">Odjavi se</string>
-    <string name="opensubtitles_qr_hint">Lakše je preko telefona: povežite ga na isti Wi-Fi kao TV, skenirajte kod kamerom i unesite podatke tamo.</string>
+    <string name="opensubtitles_qr_hint">Lakše je preko telefona: poveži ga na isti Wi-Fi kao TV, skeniraj kod kamerom i unesi podatke tamo.</string>
     <string name="opensubtitles_page_title">Prijava na OpenSubtitles</string>
-    <string name="opensubtitles_page_intro">Unesite korisničko ime i lozinku naloga sa opensubtitles.com. Podaci idu pravo na vaš TV kroz kućnu mrežu.</string>
+    <string name="opensubtitles_page_intro">Unesi korisničko ime i lozinku naloga sa opensubtitles.com. Podaci idu pravo na tvoj TV kroz kućnu mrežu.</string>
     <string name="opensubtitles_page_submit">Prijavi TV</string>
     <string name="opensubtitles_page_done_title">TV je prijavljen</string>
     <string name="action_more">Još</string>
@@ -638,11 +638,11 @@
     <string name="category_drag">Prevuci za promenu redosleda</string>
     <string name="category_move">Premesti</string>
     <string name="category_move_done">Gotovo</string>
-    <string name="categories_move_hint">Strelice gore i dole pomeraju kategoriju „%1$s”; držite strelicu za brže pomeranje. OK ili Nazad kad je na svom mestu.</string>
+    <string name="categories_move_hint">Strelice gore i dole pomeraju kategoriju „%1$s”; drži strelicu za brže pomeranje. OK ili Nazad kad je na svom mestu.</string>
     <string name="playlists_merge">Spoji kanale svih lista</string>
     <string name="playlists_merge_summary">Uživo, vodič i pretraga prikazuju kanale svih lista zajedno. Isključeno: samo aktivna lista. Filmovi i serije su uvek iz aktivne liste.</string>
     <string name="playlists_tv_hint">OK bira listu. Drži OK na listi za opcije: osveži, izmeni, obriši.</string>
-    <string name="playlists_select_hint">Dodirnite listu da je izaberete kao aktivnu.</string>
+    <string name="playlists_select_hint">Dodirni listu da je izabereš kao aktivnu.</string>
     <string name="playlist_advanced_show">Napredna podešavanja</string>
     <string name="playlist_advanced_hide">Sakrij napredna podešavanja</string>
 
@@ -708,11 +708,11 @@
         <item quantity="other">%1$d veza</item>
     </plurals>
     <string name="settings_auto_refresh">Automatsko osvežavanje lista</string>
-    <string name="settings_auto_refresh_summary">Liste se jednom dnevno same preuzimaju iznova, da kanali i filmovi budu sveži. Liste iz fajla se ne osvežavaju.</string>
+    <string name="settings_auto_refresh_summary">Liste se same preuzimaju jednom dnevno. Liste iz fajla se ne osvežavaju.</string>
     <string name="settings_vod_cache">Čuvaj filmove i serije na uređaju</string>
-    <string name="settings_vod_cache_summary">Spiskovi filmova i serija se pamte, pa se Filmovi i Serije otvaraju odmah. Novi spiskovi stižu kad se lista osveži, jednom dnevno ili ručno.</string>
+    <string name="settings_vod_cache_summary">Filmovi i Serije se otvaraju odmah. Novi spiskovi stižu kad se lista osveži.</string>
     <string name="settings_vod_version_language">Jezik verzije</string>
-    <string name="settings_vod_version_language_summary">Koja verzija filma ili serije se otvara kad postoji na više jezika</string>
+    <string name="settings_vod_version_language_summary">Kad film ili serija postoji na više jezika</string>
     <string name="settings_vod_version_4k">Otvaraj 4K verziju</string>
     <string name="settings_vod_version_4k_summary">Kad postoje i 4K i HD verzija, otvara se 4K</string>
     <string name="vod_version">Verzija</string>
@@ -722,11 +722,11 @@
         <item quantity="other">%1$d verzija</item>
     </plurals>
     <string name="settings_rule_hide_sd">Sakrij SD kad postoji HD</string>
-    <string name="settings_rule_hide_sd_summary">Kanal sa oznakom SD ili bez oznake kvaliteta se ne prikazuje kad isti kanal u listi postoji u HD, FHD ili 4K. Čita se iz naziva kanala. Omiljeni kanali ostaju.</string>
+    <string name="settings_rule_hide_sd_summary">Ne prikazuje SD kanal kad isti postoji u HD, FHD ili 4K (po nazivu). Omiljeni ostaju.</string>
     <string name="settings_rule_plus_one">Sakrij kanale +1</string>
-    <string name="settings_rule_plus_one_summary">Kanali koji isti program puštaju sat kasnije (u nazivu imaju „+1”) se ne prikazuju. Omiljeni kanali ostaju.</string>
+    <string name="settings_rule_plus_one_summary">Ne prikazuje kanale sa „+1” u nazivu. Omiljeni ostaju.</string>
     <string name="settings_rule_same_name">Spoji istoimene kanale</string>
-    <string name="settings_rule_same_name_summary">Kanal koji se u jednoj listi ponavlja sa potpuno istim nazivom prikazuje se jednom. Omiljeni kanali ostaju.</string>
+    <string name="settings_rule_same_name_summary">Kanal sa potpuno istim nazivom prikazuje se jednom. Omiljeni ostaju.</string>
     <string name="vod_loading_movies">Učitavam filmove…</string>
     <string name="vod_loading_series">Učitavam serije…</string>
     <string name="vod_loading_hint">Učitavanje može da potraje.</string>
@@ -749,7 +749,9 @@
     <string name="settings_watch_next">Nastavak gledanja na početnom ekranu TV-a</string>
     <string name="settings_watch_next_summary">Započeti filmovi i serije se vide u redu „Nastavite sa gledanjem” na početnom ekranu Android TV-a i Google TV-a.</string>
     <string name="settings_speed_test">Brzina veze</string>
-    <string name="settings_speed_test_summary">Meri brzinu do servera aktivne liste kratkim preuzimanjem, jer tim putem ide slika. Ne pokreće se dok nešto gleda. Pritisni OK za merenje.</string>
+    <string name="settings_speed_test_summary">Meri brzinu do servera aktivne liste. Ne pokreće se dok nešto ide. Pritisni OK za merenje.</string>
+    <string name="settings_last_measure">Poslednje merenje: %1$s</string>
+    <string name="settings_speed_test_summary_phone">Meri brzinu do servera aktivne liste. Ne pokreće se dok nešto ide.</string>
     <string name="speed_measure">Izmeri</string>
     <string name="speed_running">Merim…</string>
     <string name="speed_title">Brzina veze</string>
@@ -765,7 +767,7 @@
     <string name="speed_busy">Merenje je preskočeno dok se nešto gleda</string>
     <string name="speed_failed">Server liste nije poslao podatke. Proveri listu u Listama.</string>
     <string name="settings_match_frame_rate">Uskladi osvežavanje TV-a sa snimkom</string>
-    <string name="settings_match_frame_rate_summary">TV prelazi na osvežavanje koje odgovara snimku (50 Hz za kanale, 24 Hz za filmove), pa je kretanje glatko. Pri prelazu se ekran na trenutak zacrni.</string>
+    <string name="settings_match_frame_rate_summary">TV prelazi na 50 Hz za kanale i 24 Hz za filmove, za glatko kretanje. Ekran se tada na trenutak zacrni.</string>
     <string name="search_all_hint">Kanal, emisija, film ili serija</string>
     <string name="search_all_intro">Traži odjednom kroz kanale, TV vodič, filmove i serije.</string>
     <string name="search_all_searching">Tražim…</string>
@@ -792,7 +794,7 @@
     <string name="epg_time_left">%1$s · još %2$d min</string>
     <string name="settings_playlists_summary">Dodavanje, izmena i brisanje lista</string>
     <string name="settings_categories_summary">Sakrivanje kategorija i promena njihovog redosleda</string>
-    <string name="settings_parental_summary">Zaključavanje kategorija, kanala, filmova i serija PIN-om</string>
+    <string name="settings_parental_summary">PIN za kategorije, kanale, filmove i serije i automatsko zaključavanje</string>
     <string name="settings_trakt_summary">Odgledani filmovi i epizode se usklađuju sa Trakt nalogom</string>
     <string name="settings_opensubtitles_summary">Nalog za više preuzimanja titlova sa interneta</string>
     <string name="settings_recordings_summary">Snimljeni kanali i zakazana snimanja</string>
@@ -819,7 +821,7 @@
     <string name="tv_rail_collapse">Samo ikonice</string>
     <string name="tv_rail_expand">Prikaži nazive u meniju</string>
     <string name="settings_black_theme">Crna tema</string>
-    <string name="settings_black_theme_summary">Pozadina je potpuno crna umesto boje izabrane teme, bez sjaja u uglu. Prijatnije u mračnoj sobi i štedi OLED ekran.</string>
+    <string name="settings_black_theme_summary">Potpuno crna pozadina, bez sjaja. Prijatnije u mraku i štedi OLED ekran.</string>
     <string name="settings_classic_look">Klasičan izgled</string>
     <string name="settings_classic_look_summary">Bez staklenih efekata: neprovidne pločice i ravna pozadina, raspored ostaje isti. Brže na slabijim uređajima.</string>
     <string name="epg_link_action">Poveži program</string>
@@ -880,7 +882,7 @@
     <string name="radio_resume">Nastavi</string>
     <string name="radio_stop">Zaustavi</string>
     <string name="playlist_stat_radio">Radio stanice</string>
-    <string name="settings_pause_info_summary">Posle 10 sekundi pauze umesto kontrola se vide naslov, opis, koliko je ostalo i sat. Kad je isključeno, slika se samo zatamni. Prvi taster ili dodir vraća kontrole.</string>
+    <string name="settings_pause_info_summary">Posle 10 s pauze vide se naslov, opis, preostalo vreme i sat. Isključeno: slika se samo zatamni.</string>
     <string name="settings_auto_next">Automatski pusti sledeću epizodu</string>
     <string name="settings_auto_next_summary">Kad se epizoda završi, sledeća kreće sama. Kad je isključeno, kartica na kraju epizode je samo nudi.</string>
     <string name="downloads_title">Preuzeto</string>
@@ -908,9 +910,9 @@
     <string name="settings_download_mobile">Preuzimanje preko mobilnih podataka</string>
     <string name="settings_download_mobile_summary">Dok je isključeno, filmovi i epizode se preuzimaju samo preko Wi-Fi mreže, a bez nje preuzimanje čeka.</string>
     <string name="settings_data_saver">Štedi mobilne podatke</string>
-    <string name="settings_data_saver_summary">Na mobilnom internetu pušta verziju kanala od 720p kad postoji, a pregled kanala je bez slike. Bolju verziju možeš da izabereš u plejeru, pod „Izvori”.</string>
+    <string name="settings_data_saver_summary">Na mobilnom internetu pušta 720p kad postoji, a pregled kanala je bez slike. Bolja verzija: u plejeru, pod „Izvori”.</string>
     <string name="settings_quality_scan">Izmeri kvalitet omiljenih kanala</string>
-    <string name="settings_quality_scan_summary">Na Wi-Fi mreži nakratko otvori svaku verziju omiljenih kanala i zapamti njenu stvarnu rezoluciju, da štednja zna koju da pusti. Ostali kanali se pamte dok ih gledaš.</string>
+    <string name="settings_quality_scan_summary">Na Wi-Fi mreži proverava stvarnu rezoluciju omiljenih kanala, da štednja zna koju verziju da pusti.</string>
     <string name="settings_quality_scan_start">Izmeri</string>
     <string name="settings_quality_scan_running">%1$d od %2$d · Prekini</string>
     <string name="quality_scan_done">Merenje je završeno. Izmereno verzija kanala: %1$d od %2$d.</string>
@@ -960,20 +962,20 @@
     <string name="crash_report_saved">Izveštaj je sačuvan: %1$s</string>
     <string name="crash_report_failed">Izveštaj nije mogao da se preda</string>
     <string name="crash_prompt_title">Aplikacija se prošli put neočekivano zatvorila</string>
-    <string name="crash_prompt_text">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možete da podelite izveštaj, a ostaje i u Podešavanja → O aplikaciji.</string>
-    <string name="crash_prompt_text_tv">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možete da je sačuvate kao fajl u Downloads/Glowbox, a ostaje i u Podešavanja → O aplikaciji.</string>
+    <string name="crash_prompt_text">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možeš da podeliš izveštaj, a ostaje i u Podešavanja → O aplikaciji.</string>
+    <string name="crash_prompt_text_tv">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možeš da je sačuvaš kao fajl u Downloads/Glowbox, a ostaje i u Podešavanja → O aplikaciji.</string>
     <string name="crash_prompt_share">Podeli izveštaj</string>
     <string name="crash_prompt_save">Sačuvaj izveštaj</string>
     <string name="crash_prompt_later">Ne sada</string>
     <string name="category_locked">Ova kategorija je zaključana. Kanali se vide posle unosa PIN-a.</string>
-    <string name="category_locked_tv">Ova kategorija je zaključana. Pritisnite OK na njoj i unesite PIN.</string>
+    <string name="category_locked_tv">Ova kategorija je zaključana. Pritisni OK na njoj i unesi PIN.</string>
     <string name="category_unlock">Unesi PIN</string>
     <string name="channel_hide">Sakrij kanal</string>
     <string name="channel_hidden">Kanal je sakriven. Vraća se iz Podešavanja, stavka „Sakriveni kanali”.</string>
     <string name="hidden_channels_title">Sakriveni kanali</string>
-    <string name="hidden_channels_summary">Kanali koje ste sakrili dugim pritiskom. Dodir na kanal ga vraća u spiskove.</string>
-    <string name="hidden_channels_summary_tv">Kanali koje ste sakrili dugim pritiskom na OK. OK na kanalu ga vraća u spiskove.</string>
-    <string name="hidden_channels_empty">Nema sakrivenih kanala</string>
+    <string name="hidden_channels_summary">Kanali sakriveni dugim pritiskom. Dodir na kanal ga vraća u spiskove.</string>
+    <string name="hidden_channels_summary_tv">Kanali sakriveni dugim pritiskom na OK. OK na kanalu ga vraća u spiskove.</string>
+    <string name="hidden_channels_empty">Nema sakrivenih kanala. Kanal sakrivaš dugim pritiskom na njega u spisku kanala.</string>
     <string name="backup_title">Izvoz i uvoz</string>
     <string name="settings_backup_summary">Čuvanje svih lista, omiljenih, naloga i podešavanja u fajl i vraćanje iz njega</string>
     <string name="backup_intro">U fajl ide sve: liste sa podacima za prijavu, omiljeni, sakriven i zaključan sadržaj, redosled kategorija, istorija i pozicije gledanja, podsetnici, nalozi i sva podešavanja. Snimci i preuzeti filmovi ne ulaze.</string>
@@ -1069,7 +1071,7 @@
     <string name="filter_search">Pretraži</string>
     <string name="filter_back">Nazad na filter</string>
     <string name="disclaimer_title">Pre početka</string>
-    <string name="disclaimer_text">Glowbox je samo plejer. Ne nudi i ne sadrži nikakve TV kanale, filmove, serije ni drugi sadržaj. Da biste ga koristili, dodajte svoju listu od svog dobavljača. Vi ste odgovorni da imate pravo da pristupate tom sadržaju i da ga gledate.</string>
+    <string name="disclaimer_text">Glowbox je samo plejer. Ne nudi i ne sadrži nikakve TV kanale, filmove, serije ni drugi sadržaj. Za korišćenje dodaj svoju listu od svog dobavljača. Na tebi je odgovornost da imaš pravo da pristupaš tom sadržaju i da ga gledaš.</string>
     <string name="disclaimer_accept">Prihvatam</string>
     <string name="disclaimer_close">Zatvori aplikaciju</string>
     <string name="settings_disclaimer">Napomena o sadržaju</string>
@@ -1078,4 +1080,11 @@
     <string name="settings_group_accounts_tv_summary">Trakt, izvoz i uvoz, početni ekran i pokretanje sa uređajem</string>
     <string name="settings_group_picture_tv_summary">Bafer, dekoder, osvežavanje slike i brzina veze</string>
     <string name="settings_group_recordings_tv_summary">Snimljeni kanali i zakazana snimanja</string>
+    <string name="settings_sub_lists">Liste</string>
+    <string name="settings_sub_refresh">Osvežavanje</string>
+    <string name="settings_sub_vod">Filmovi i serije</string>
+    <string name="settings_sub_channels">Spisak kanala</string>
+    <string name="category_column_top">Na vrh</string>
+    <string name="category_column_visible">Vidljivo</string>
+    <string name="edit_type_hint">Imaš link liste: M3U link. Imaš fajl: M3U fajl. Imaš server, korisničko ime i lozinku: Xtream Codes.</string>
 </resources>

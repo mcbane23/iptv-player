@@ -72,6 +72,7 @@ fun MobilePlayerControls(
                     title = title,
                     subtitle = subtitle,
                     modifier = Modifier.weight(1f),
+                    twoLines = !landscape,
                 )
                 if (onCast != null) {
                     PlayerIconButton(AppIcons.Cast, stringResource(R.string.cast_button), onCast, backdrop = true)

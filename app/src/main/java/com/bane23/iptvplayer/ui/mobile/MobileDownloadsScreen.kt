@@ -68,11 +68,9 @@ fun MobileDownloadsScreen(
             when {
                 list == null -> Unit
 
-                list.isEmpty() -> Text(
+                list.isEmpty() -> EmptyState(
+                    icon = AppIcons.Download,
                     text = stringResource(R.string.downloads_empty),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
 
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
