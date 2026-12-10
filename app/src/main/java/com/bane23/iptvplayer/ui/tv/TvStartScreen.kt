@@ -436,7 +436,7 @@ private fun StartHero(preview: StartPreview?, nowMs: Long) {
                     ),
             )
         }
-        TvClock(modifier = Modifier.align(Alignment.TopEnd).padding(top = 27.dp, end = 48.dp))
+        TvClock(modifier = Modifier.align(Alignment.TopEnd).padding(top = 27.dp, end = 48.dp), overImage = true)
         if (preview == null) {
             Text(
                 text = stringResource(R.string.nav_home),

@@ -282,13 +282,6 @@ fun MobileLiveTvScreen(
                     ToolbarIcon(AppIcons.MultiView, stringResource(R.string.multiview_title), onMultiView)
                     if (withSearch) ToolbarIcon(AppIcons.Search, stringResource(R.string.action_search), onSearch)
                     MobileCastButton()
-                    FilterButton(
-                        title = stringResource(R.string.filter_title_channels),
-                        count = liveFilter.count,
-                        choices = liveFilterChoices(liveFilter, filterCountries, viewModel::setLiveFilter),
-                        onReset = { viewModel.setLiveFilter(ChannelFilter()) },
-                        onOpen = viewModel::loadFilterCountries,
-                    )
                 }
             }
             // Položen telefon sa učitanom listom nema zaglavlje: visina ide kanalima, kao na TV-u.
@@ -625,6 +618,19 @@ fun MobileLiveTvScreen(
                                 radioOpen = false
                                 pickerOpen = true
                             },
+                            // Filter menja listu ispod, pa stoji uz kategoriju, kao u Filmovima i Serijama.
+                            trailing = {
+                                if (!radioShown) {
+                                    FilterButton(
+                                        title = stringResource(R.string.filter_title_channels),
+                                        count = liveFilter.count,
+                                        choices = liveFilterChoices(liveFilter, filterCountries, viewModel::setLiveFilter),
+                                        onReset = { viewModel.setLiveFilter(ChannelFilter()) },
+                                        onOpen = viewModel::loadFilterCountries,
+                                        compact = true,
+                                    )
+                                }
+                            },
                         )
                         if (!radioShown) favoriteTabs(Modifier.padding(horizontal = 16.dp))
                         }
@@ -728,6 +734,8 @@ private fun QuickGroupChips(
     onRadio: () -> Unit,
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
+    // Alatke koje menjaju listu (Filter), desno od kategorije.
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = Modifier
@@ -770,6 +778,7 @@ private fun QuickGroupChips(
             onClick = onMore,
             modifier = Modifier.weight(1f),
         )
+        trailing()
     }
 }
 

@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,8 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.media3.common.Player
-import androidx.media3.common.VideoSize
 
 /*
  * Delovi kontrola plejera koje dele telefon i TV, da bi oba plejera izgledala isto: gore nazad i
@@ -449,26 +446,3 @@ private fun TimeLabel(text: String?, small: Boolean, modifier: Modifier = Modifi
     )
 }
 
-/** Rezolucija slike koja se trenutno pušta (npr. 1920×1080), ili ništa dok se ne zna. */
-@Composable
-fun PlayerResolution(player: Player, modifier: Modifier = Modifier) {
-    var size by remember(player) { mutableStateOf(player.videoSize) }
-    DisposableEffect(player) {
-        val listener = object : Player.Listener {
-            override fun onVideoSizeChanged(videoSize: VideoSize) {
-                size = videoSize
-            }
-        }
-        player.addListener(listener)
-        onDispose { player.removeListener(listener) }
-    }
-    if (size.width <= 0 || size.height <= 0) return
-    Text(
-        text = "${size.width}×${size.height}",
-        color = Color.White,
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-        modifier = modifier,
-    )
-}

@@ -165,7 +165,6 @@
     <string name="guide_not_loaded">Vodič još nije učitan.</string>
     <string name="epg_now">Sada %1$s: %2$s</string>
     <string name="epg_next">Sledeće %1$s: %2$s</string>
-    <string name="epg_progress">Prošlo %1$d min, još %2$d min</string>
     <string name="action_close">Zatvori</string>
     <string name="field_epg_url">EPG link (opciono)</string>
     <string name="field_epg_url_hint">Ostavite prazno da se koristi vodič koji dolazi uz listu</string>

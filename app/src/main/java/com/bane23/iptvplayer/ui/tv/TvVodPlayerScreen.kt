@@ -52,7 +52,6 @@ import com.bane23.iptvplayer.ui.common.player.HideControlsAfterPauseScreen
 import com.bane23.iptvplayer.ui.common.player.PlayerChip
 import com.bane23.iptvplayer.ui.common.player.PlayerIconButton
 import com.bane23.iptvplayer.ui.common.player.PlayerSeekBar
-import com.bane23.iptvplayer.ui.common.player.PlayerResolution
 import com.bane23.iptvplayer.ui.common.player.PlayerTransportBar
 import com.bane23.iptvplayer.ui.common.player.formatDuration
 import com.bane23.iptvplayer.ui.common.player.PlayerClock
@@ -446,7 +445,6 @@ fun TvVodPlayerScreen(
                                 )
                             },
                             trailing = {
-                                PlayerResolution(viewModel.player, modifier = Modifier.padding(horizontal = 8.dp))
                                 PlayerIconButton(
                                     icon = AppIcons.FastForward,
                                     description = stringResource(R.string.vod_seek_forward, (viewModel.seekStepMs / 1_000).toInt()),

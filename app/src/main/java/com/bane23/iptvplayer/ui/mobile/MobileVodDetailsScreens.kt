@@ -66,6 +66,7 @@ import com.bane23.iptvplayer.ui.common.download.rememberDownloadStart
 import com.bane23.iptvplayer.ui.common.download.shortLabel
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.player.formatDuration
+import com.bane23.iptvplayer.ui.common.player.formatLength
 import com.bane23.iptvplayer.ui.common.vod.MovieViewModel
 import com.bane23.iptvplayer.ui.common.vod.Poster
 import com.bane23.iptvplayer.ui.common.vod.SeriesViewModel
@@ -608,7 +609,7 @@ private fun EpisodeRow(
                 overflow = TextOverflow.Ellipsis,
             )
             val status = progress?.statusText()
-            val duration = episode.durationSeconds?.takeIf { it > 0 }?.let { formatDuration(it * 1000) }
+            val duration = episode.durationSeconds?.takeIf { it > 0 }?.let { formatLength(it * 1000) }
             (status ?: duration)?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                     if (progress?.finished == true) {

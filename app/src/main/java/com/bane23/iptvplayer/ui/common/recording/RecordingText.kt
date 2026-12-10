@@ -18,7 +18,7 @@ import com.bane23.iptvplayer.data.recording.RecordingLocation
 import com.bane23.iptvplayer.data.storage.PublicFolder
 import com.bane23.iptvplayer.data.recording.RecordingStorage
 import com.bane23.iptvplayer.ui.common.guide.formatTime
-import com.bane23.iptvplayer.ui.common.player.formatDuration
+import com.bane23.iptvplayer.ui.common.player.formatLength
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +41,7 @@ fun RecordingEntity.details(): String {
             stopAtMs?.let { parts += stringResource(R.string.recording_until, formatTime(it)) }
         }
         else -> {
-            endedAt?.let { parts += formatDuration(it - startedAt) }
+            endedAt?.let { parts += formatLength(it - startedAt) }
             parts += Formatter.formatShortFileSize(context, sizeBytes)
             if (error != null) parts += stringResource(errorText())
         }

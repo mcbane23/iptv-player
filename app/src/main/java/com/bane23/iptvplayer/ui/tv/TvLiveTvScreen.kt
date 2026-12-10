@@ -102,7 +102,6 @@ import com.bane23.iptvplayer.ui.common.guide.nowUntil
 import com.bane23.iptvplayer.ui.common.guide.timeRangeLeft
 import com.bane23.iptvplayer.ui.common.guide.timeColumnWidth
 import androidx.compose.foundation.border
-import androidx.compose.ui.res.pluralStringResource
 import com.bane23.iptvplayer.ui.common.player.AspectMode
 import com.bane23.iptvplayer.ui.common.player.VideoSurface
 import com.bane23.iptvplayer.ui.common.player.statusMessage
@@ -648,7 +647,8 @@ fun TvLiveTvScreen(
                     PinnedRow(
                         icon = AppIcons.Star,
                         title = stringResource(R.string.category_favorites),
-                        subtitle = stringResource(R.string.vod_total, state.favoriteCount),
+                        subtitle = null,
+                        trailing = state.favoriteCount.toString(),
                         selected = inFavorites,
                         onFocused = {
                             lastChannelId = null
@@ -679,7 +679,8 @@ fun TvLiveTvScreen(
                         PinnedRow(
                             icon = AppIcons.History,
                             title = stringResource(R.string.category_recent),
-                            subtitle = stringResource(R.string.vod_total, state.recentCount),
+                            subtitle = null,
+                            trailing = state.recentCount.toString(),
                             selected = selectedCategory == ChannelGroups.RECENT,
                             onFocused = {
                                 lastChannelId = null
@@ -694,7 +695,8 @@ fun TvLiveTvScreen(
                     PinnedRow(
                         icon = AppIcons.LiveTv,
                         title = stringResource(R.string.category_all),
-                        subtitle = stringResource(R.string.vod_total, state.totalChannels),
+                        subtitle = null,
+                        trailing = state.totalChannels.toString(),
                         selected = selectedCategory == ALL_CHANNELS,
                         onFocused = {
                             lastChannelId = null
@@ -707,6 +709,14 @@ fun TvLiveTvScreen(
                             .then(leftRow.mark(ALL_CHANNELS)),
                     )
                     }
+                    // Tanka linija odvaja stalne grupe (omiljeni, nedavno, svi) od kategorija liste.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                            .height(1.dp)
+                            .background(Color.White.copy(alpha = 0.14f)),
+                    )
                     TvFilterField(
                         value = categoryFilter,
                         onChange = { categoryFilter = it },
@@ -765,12 +775,6 @@ fun TvLiveTvScreen(
                         ChannelGroups.RECENT -> stringResource(R.string.category_recent)
                         ALL_CHANNELS -> stringResource(R.string.category_all)
                         else -> state.categories.firstOrNull { it.id == selectedCategory }?.name.orEmpty()
-                    },
-                    count = when (selectedCategory) {
-                        ChannelGroups.FAVORITES -> state.favoriteCount
-                        ChannelGroups.RECENT -> state.recentCount
-                        ALL_CHANNELS -> state.totalChannels
-                        else -> state.categories.firstOrNull { it.id == selectedCategory }?.channelCount ?: 0
                     },
                 )
                 TvFavoriteHint()
@@ -1415,34 +1419,19 @@ private fun ChannelPreviewPane(
     }
 }
 
-/** Naslov nad spiskom kanala: izabrana kategorija i koliko kanala ima. */
+/** Naslov nad spiskom kanala: izabrana kategorija. Broj kanala piše uz nju u spisku levo. */
 @Composable
-private fun ChannelsHeading(title: String, count: Int) {
-    Row(
+private fun ChannelsHeading(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        Text(
-            text = pluralStringResource(R.plurals.channel_count, count, count),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier
-                .padding(start = 12.dp)
-                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-        )
-    }
+    )
 }
 
 /**
