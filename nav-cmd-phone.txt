@@ -1,5 +1,5 @@
-id: uE
-tapt Okreni
+id: uF
+tap 905 539
 wait 3
 tap 1200 540
 wait 1
