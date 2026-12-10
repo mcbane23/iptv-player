@@ -1,20 +1,22 @@
-id: cb-2
+id: cb-3
+shell getprop dalvik.vm.heapgrowthlimit
+wait 60
 key DPAD_LEFT
 wait 1
 key DPAD_DOWN*5
 wait 1
-shot rail
 key DPAD_CENTER
 wait 10
 key DPAD_RIGHT
 wait 2
-shot serije
 key DPAD_CENTER
 wait 6
 shot detalji
+gc
+mem detalji
 key DPAD_CENTER
 wait 60
 shot plejer
 gc
 mem plejer
-heap plejer
+heap plejer2
