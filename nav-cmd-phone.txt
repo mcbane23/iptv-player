@@ -1,9 +1,21 @@
-id: v8
-tapt News
+id: y8ph1
+tapt Settings
 wait 2
-shot mv3
-tapt Northwind
-wait 4
-tap 540 600
+tapt Language
 wait 1
-shot mv4
+tapt Srpski
+wait 3
+tapt Uživo
+wait 3
+tapt Northwind_News
+wait 5
+tapt Ne_prikazuj
+wait 1
+tap 540 1100
+wait 1
+shot a0
+tap 974 1586
+wait 4
+tap 1200 540
+wait 1
+shot a1
