@@ -1,29 +1,19 @@
-id: rg10
+id: rt11
+probe t50-start
+key DPAD_LEFT
+until Settings DPAD_DOWN
 key DPAD_CENTER
-wait 4
+wait 2
+probe t51-settings
+nodes settings
+until Playlists_and_content DPAD_DOWN
 key DPAD_CENTER
 wait 1
-auto on
-key DPAD_DOWN DPAD_RIGHT*3 DPAD_CENTER DPAD_DOWN*2 DPAD_CENTER
-auto off
-key BACK
-wait 1
-key BACK
-wait 1
-key BACK
-wait 1
-focus in-list
-auto on
-key DPAD_LEFT*2
-key DPAD_DOWN*3 DPAD_CENTER
-wait 3
-auto off
-probe t45-movies
-nodes movies
-auto on
-key DPAD_RIGHT*2
+probe t52-content
+nodes content
+until Parental DPAD_DOWN 25
 key DPAD_CENTER
-wait 3
-auto off
-probe t46-movie-details
-nodes details
+wait 1
+probe t53-parental
+nodes parental
+applog
