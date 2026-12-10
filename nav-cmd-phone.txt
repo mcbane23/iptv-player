@@ -1,7 +1,9 @@
-id: v6
-tap 974 1586
+id: v7
+tap 755 213
 wait 3
-key BACK
+probe mv1
+nodes mv1
+tapt Dodaj
 wait 2
-probe m0
-nodes m0
+shot mv2
+nodes mv2
