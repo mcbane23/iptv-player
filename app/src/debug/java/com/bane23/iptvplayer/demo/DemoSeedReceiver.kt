@@ -39,6 +39,7 @@ class DemoSeedReceiver : BroadcastReceiver() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 settings.setDisclaimerAccepted(true)
+                if (intent.getBooleanExtra("merge", false)) settings.setRuleMergeSameName(true)
                 val id = repository.addPlaylist(
                     PlaylistDraft(PlaylistType.XTREAM, name, server, username, password),
                 )

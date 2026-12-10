@@ -1,0 +1,8 @@
+id: en1-1
+wait 90
+probe start
+mem start
+gc
+mem start-gc
+heap en1-base
+probe end
