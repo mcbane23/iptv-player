@@ -1,0 +1,7 @@
+id: u1
+wait 5
+probe start
+key BACK
+wait 1
+probe rail
+nodes rail
