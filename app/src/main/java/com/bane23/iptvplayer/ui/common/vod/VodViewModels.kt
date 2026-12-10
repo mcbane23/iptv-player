@@ -698,7 +698,7 @@ class VodSearchViewModel @Inject constructor(
         // Promena zaključavanja menja šta sme da se nađe: spisak se čita iznova, a prikazani
         // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
         viewModelScope.launch {
-            repository.strictLockChanges.drop(1).collect {
+            repository.activeLockChanges.drop(1).collect {
                 all = null
                 if (_state.value.query.isNotBlank()) setQuery(_state.value.query)
             }
@@ -732,8 +732,8 @@ class VodSearchViewModel @Inject constructor(
             val items = all ?: try {
                 _state.update { it.copy(loading = true, failed = false) }
                 // Priprema naziva za ceo spisak traje, pa ne ide na glavnoj niti.
-                // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
-                val list = repository.hideLocked(kind, repository.allItems(kind))
+                // Zaključan sadržaj se u pretrazi nalazi samo dok je PIN unet (Bane, 10. 12. 2026).
+                val list = repository.hideLockedInSearch(kind, repository.allItems(kind))
                 withContext(Dispatchers.Default) { list.map { VodSearch.normalize(it.name) to it } }.also { all = it }
             } catch (e: CancellationException) {
                 throw e
@@ -756,7 +756,7 @@ class VodSearchViewModel @Inject constructor(
             }
             // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
             // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
-            val results = repository.hideLocked(kind, repository.oneCardPerTitle(kind, hits))
+            val results = repository.hideLockedInSearch(kind, repository.oneCardPerTitle(kind, hits))
             _state.update { it.copy(loading = false, results = results) }
         }
     }

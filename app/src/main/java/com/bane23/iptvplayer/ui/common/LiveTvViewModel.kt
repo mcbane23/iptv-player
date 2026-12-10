@@ -484,6 +484,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setScreensaverMinutes(minutes) }
     }
 
+    val autoLockMinutes: StateFlow<Int> = settings.autoLockMinutes
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.bane23.iptvplayer.data.prefs.AutoLockTimeout.DEFAULT)
+
+    fun setAutoLockMinutes(minutes: Int) {
+        viewModelScope.launch { settings.setAutoLockMinutes(minutes) }
+    }
+
     /** TV: zatamnjenje cele aplikacije u procentima. */
     val screenDim: StateFlow<Int> = settings.screenDim
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScreenDim.OFF)

@@ -95,6 +95,23 @@ class LockRepository @Inject constructor(
 
     suspend fun strictChannelLocksNow(): ChannelLocks = strictChannelLocks.first()
 
+    /**
+     * Kanali koji su sada nedostupni ([activeKeys]): za pretragu, gde se zaključano vidi kad je PIN unet
+     * (Bane, 10. 12. 2026). Početna i omiljeni i dalje koriste [strictChannelLocks].
+     */
+    val activeChannelLocks: Flow<ChannelLocks> = combine(activeKeys, db.categoryDao().observeAllLive()) { keys, categories ->
+        if (keys.isEmpty()) {
+            ChannelLocks.NONE
+        } else {
+            ChannelLocks(
+                categoryIds = categories.filter { liveKey(it.playlistId, it.name) in keys }.mapTo(HashSet()) { it.id },
+                channelKeys = keys.filterTo(HashSet()) { it.startsWith(CHANNEL_ITEM_PREFIX) },
+            )
+        }
+    }.distinctUntilChanged()
+
+    suspend fun activeChannelLocksNow(): ChannelLocks = activeChannelLocks.first()
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {

@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.autoLockChoice
 import androidx.activity.compose.BackHandler
 import com.bane23.iptvplayer.ui.common.AppMessages
 import androidx.compose.runtime.key
@@ -175,9 +176,11 @@ fun TvSettingsScreen(
     }
     val vodVersionLanguage by viewModel.vodVersionLanguage.collectAsStateWithLifecycle()
     val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
+    val autoLockMinutes by viewModel.autoLockMinutes.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
         accentChoice + scaleChoice + marginChoice + dimChoice + screensaverChoice +
-        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel)
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) +
+        autoLockChoice(autoLockMinutes, viewModel)
     // Jezik se bira sa spiska u bočnom prozoru; red jezika je u levoj koloni, van stavki grupa.
     var languageOpen by remember { mutableStateOf(false) }
     if (languageOpen) {

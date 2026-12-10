@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.common
 
+import com.bane23.iptvplayer.data.prefs.AutoLockTimeout
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -306,6 +307,22 @@ private val VERSION_LANGUAGE_ISO = mapOf(
 fun versionLanguageName(code: String): String = when (code) {
     "EXYU" -> stringResource(R.string.vod_version_language_exyu)
     else -> VERSION_LANGUAGE_ISO[code]?.let(::languageName) ?: code
+}
+
+/** Automatsko zaključavanje roditeljske zaštite (grupa Sadržaj), isto na telefonu i TV-u. */
+@Composable
+fun autoLockChoice(minutes: Int, viewModel: SettingsViewModel): SettingChoice {
+    val off = stringResource(R.string.setting_off)
+    return SettingChoice(
+        title = stringResource(R.string.settings_auto_lock),
+        summary = stringResource(R.string.settings_auto_lock_summary),
+        options = AutoLockTimeout.choices.map { value ->
+            if (value == AutoLockTimeout.OFF) off else stringResource(R.string.settings_screensaver_minutes, value)
+        },
+        selected = AutoLockTimeout.choices.indexOf(minutes).coerceAtLeast(0),
+        group = SettingsGroup.CONTENT,
+        onSelect = { index -> AutoLockTimeout.choices.getOrNull(index)?.let(viewModel::setAutoLockMinutes) },
+    )
 }
 
 /**

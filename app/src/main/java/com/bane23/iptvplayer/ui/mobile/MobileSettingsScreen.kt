@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.autoLockChoice
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,9 +136,11 @@ fun MobileSettingsScreen(
     val screenPosition by viewModel.screenPosition.collectAsStateWithLifecycle()
     val vodVersionLanguage by viewModel.vodVersionLanguage.collectAsStateWithLifecycle()
     val vodVersion4k by viewModel.vodVersion4k.collectAsStateWithLifecycle()
+    val autoLockMinutes by viewModel.autoLockMinutes.collectAsStateWithLifecycle()
     val choices = playerSettingChoices(playerSettings, viewModel) + themeChoice(appTheme, viewModel::setAppTheme) +
         screenPositionChoice(ScreenPosition.fromName(screenPosition), viewModel::setScreenPosition) +
-        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) + scaleChoice(uiScale, viewModel::setUiScale)
+        vodVersionChoices(vodVersionLanguage, vodVersion4k, viewModel) + scaleChoice(uiScale, viewModel::setUiScale) +
+        autoLockChoice(autoLockMinutes, viewModel)
     // Podešavanje čiji se spisak vrednosti trenutno bira, ili null.
     var openChoice by remember { mutableStateOf<Int?>(null) }
     val context = LocalContext.current

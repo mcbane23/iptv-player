@@ -333,6 +333,8 @@
     <string name="settings_screensaver">Screensaver</string>
     <string name="settings_screensaver_summary">When no key is pressed for the chosen time, a clock, the date and the temperature appear over a blurred poster from your favorites. Not shown in the player; any key closes it. Press OK and pick a time.</string>
     <string name="settings_screensaver_off">Off</string>
+    <string name="settings_auto_lock">Lock automatically</string>
+    <string name="settings_auto_lock_summary">Locks again after this long without use, but not while something is playing.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Dimming</string>
     <string name="settings_screen_dim_summary">Darkens the picture and the whole app, for watching at night. Also in the player\'s Settings menu. Press OK and pick how much.</string>

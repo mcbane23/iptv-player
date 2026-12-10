@@ -294,13 +294,14 @@ class ChannelRepository @Inject constructor(
         val known = exact.mapTo(HashSet()) { it.id }
         val near = nearChannels(playlistId, query, limit, favoritesOnly = exact.size >= limit)
             .filter { it.id !in known }
-        val locked = locks.strictChannelLocksNow()
+        // U pretrazi se zaključano vidi kad je PIN unet (Bane, 10. 12. 2026).
+        val locked = locks.activeChannelLocksNow()
         return SearchText.favoritesFirst(exact, near) { it.favorite }.filter { !strictlyLocked(locked, it.id) }.take(limit)
     }
 
     /** Emisije iz vodiča (u toku ili buduće) čiji naslov sadrži [query]. */
     suspend fun searchPrograms(playlistId: Long, query: String, limit: Int): List<ProgramHit> {
-        val locked = locks.strictChannelLocksNow()
+        val locked = locks.activeChannelLocksNow()
         return channelDao.searchPrograms(playlistId, likePattern(query), System.currentTimeMillis(), limit)
             .filter { !strictlyLocked(locked, it.channelId) }
     }

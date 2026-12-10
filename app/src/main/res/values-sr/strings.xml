@@ -332,6 +332,8 @@
     <string name="settings_screensaver">Čuvar ekrana</string>
     <string name="settings_screensaver_summary">Kad izabrano vreme ne pritisneš nijedan taster, vide se sat, datum i temperatura preko zamućenog postera iz omiljenih. Ne pali se u plejeru; bilo koji taster ga gasi. Pritisni OK i izaberi vreme.</string>
     <string name="settings_screensaver_off">Isključeno</string>
+    <string name="settings_auto_lock">Automatsko zaključavanje</string>
+    <string name="settings_auto_lock_summary">Ponovo zaključava posle ovoliko vremena bez korišćenja, ali ne dok nešto ide.</string>
     <string name="settings_screensaver_minutes">%1$d min</string>
     <string name="settings_screen_dim">Zatamnjenje</string>
     <string name="settings_screen_dim_summary">Zatamnjuje sliku i celu aplikaciju, za gledanje uveče. Menja se i u plejeru, u meniju Podešavanja. Pritisni OK i izaberi koliko.</string>
