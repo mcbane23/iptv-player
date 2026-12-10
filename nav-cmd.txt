@@ -1,21 +1,18 @@
-id: y8tv6
+id: y8tv7
+key DPAD_LEFT*3
+wait 1
+until Pretraga DPAD_UP 12
+key DPAD_CENTER
+wait 2
+probe s0
+key DPAD_CENTER
+wait 2
+text world
+wait 3
 key BACK
 wait 2
-key BACK
-wait 2
-shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
-wait 5
-key DPAD_LEFT*4
+shot s1
+key DPAD_DOWN*4
 wait 1
-until Settings DPAD_DOWN 10
-key DPAD_CENTER
-wait 2
-key DPAD_UP
-wait 1
-probe k0
-key DPAD_CENTER
-wait 1
-until Srpski DPAD_DOWN 4
-key DPAD_CENTER
-wait 4
-probe k1
+shot s2
+probe s3
