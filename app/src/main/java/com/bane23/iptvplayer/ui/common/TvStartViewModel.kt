@@ -276,6 +276,10 @@ class TvStartViewModel @Inject constructor(
                     send(state)
                     // Lista je osvežena (dnevno ili ručno) i noviji spisak je stigao u pozadini.
                     launch { vod.updates.collect { kind -> refresh(kind, first = false) } }
+                    // Provera da li ima novijeg sadržaja čita ceo spisak filmova i serija (desetine hiljada
+                    // stavki). Kad su sačuvani redovi već na ekranu, to sačeka da se pokretanje završi: na
+                    // slabom TV-u je inače otimalo procesor i memoriju baš dok se Početna crta.
+                    if (storedMovies != null && storedSeries != null) delay(ADDED_REFRESH_DELAY_MS)
                     refresh(VodKind.MOVIES, first = true)
                     refresh(VodKind.SERIES, first = true)
                 }
@@ -426,6 +430,8 @@ class TvStartViewModel @Inject constructor(
         const val CONTINUE_LIMIT = 20
         const val CHANNEL_LIMIT = 20
         const val ADDED_LIMIT = 20
+        /** Koliko posle prikaza sačuvanih redova „nedavno dodato” kreće provera novijeg sadržaja. */
+        const val ADDED_REFRESH_DELAY_MS = 60_000L
         const val REFRESH_MS = 60_000L
         const val PREVIEW_DELAY_MS = 350L
         const val PREVIEW_CACHE = 60

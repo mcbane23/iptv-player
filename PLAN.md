@@ -1049,6 +1049,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       APK ide ponovo bez profila); pravila i filter kanala se pri pokretanju ne računaju iznova kad se ništa nije
       promenilo (otisak ulaza u `channel-rules-done`); poruka „Pritisnite ponovo za izlaz” se više ne pojavljuje
       pri sledećem otvaranju (poruke važe od slanja, brišu se pri izlazu i novom pokretanju)
+- [x] Brži start na TV-u, deo 2 (Bane, 10. 12. 2026, po merenju na projektoru): Android 12+ ne koristi profil iz
+      APK-a u .dm-u (ostaje „verify”), pa se za njega profil prevodi u zapis uređaja (`DeviceProfileWriter` iz
+      profileinstaller-a, nad preuzetim APK-om); redovno osvežavanje vodiča i lista čeka 90 s posle pokretanja
+      procesa (`StartupQuiet`); provera novih filmova i serija za Početnu, koja čita ceo spisak, kreće minut
+      posle prikaza sačuvanih redova
 
 - [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
       svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);

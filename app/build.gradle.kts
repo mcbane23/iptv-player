@@ -155,6 +155,8 @@ androidComponents {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // Prevođenje profila za ažuriranje iz aplikacije (DeviceProfileWriter); Compose ga ionako donosi.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 

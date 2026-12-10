@@ -23,6 +23,8 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
             .fromApplication(applicationContext, Dependencies::class.java)
             .epgRepository()
         val playlistId = inputData.getLong(KEY_PLAYLIST_ID, NO_PLAYLIST)
+        // Redovno osvežavanje čeka da prođe pokretanje aplikacije; traženo za jednu listu ide odmah.
+        if (playlistId == NO_PLAYLIST) StartupQuiet.await()
         if (playlistId == NO_PLAYLIST) repository.refreshStale() else repository.refresh(playlistId)
         // Neuspeh se vidi na ekranu vodiča; sledeći redovni pokušaj je za nekoliko sati.
         return Result.success()
