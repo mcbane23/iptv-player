@@ -1,16 +1,13 @@
-id: y8tv8
-key DPAD_UP*3
-key DPAD_RIGHT
+id: y8tv9
+key DPAD_LEFT*3
 wait 1
-probe f0
+until Podešavanja DPAD_DOWN 12
 key DPAD_CENTER
 wait 2
-key DEL*10
-text world
-wait 3
-key BACK
-wait 2
-shot s1
-key DPAD_DOWN*4
+key DPAD_RIGHT
 wait 1
-shot s2
+until Roditeljska DPAD_DOWN 8
+key DPAD_CENTER
+wait 3
+shot r1
+nodes r1
