@@ -1,6 +1,17 @@
-id: uB
-key BACK
+id: uC
+until Language DPAD_UP 4
+key DPAD_CENTER
+wait 1
+until Srpski DPAD_DOWN 4
+key DPAD_CENTER
+wait 3
+key DPAD_LEFT
+wait 1
+focus rail
+until Pretraga DPAD_UP 12
+key DPAD_CENTER
 wait 2
-key BACK
+probe se0
+key DPAD_CENTER
 wait 2
-probe b0
+shot kb
