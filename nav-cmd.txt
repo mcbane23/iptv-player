@@ -1,22 +1,8 @@
-id: rt19
-key DPAD_CENTER*4
-wait 2
-probe t67-after-pin
-nodes cat
+id: rt20
+until Movies_&_Drama DPAD_DOWN
 key DPAD_RIGHT
-focus right
-key DPAD_CENTER
-wait 4
-shot t68-locked-channel-playing
-key BACK
-wait 2
-probe t69-back
-until All_channels DPAD_UP 8
+until Classic DPAD_DOWN 4
+longkey DPAD_CENTER
 wait 1
-probe t70-all-after-pin
-has Lumen
-has Classic_Reel
-key DPAD_UP
-focus fav
-probe t71-favs
-nodes favs
+probe t72-longpress-locked-ch
+nodes menu
