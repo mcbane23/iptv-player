@@ -127,6 +127,7 @@
     <string name="favorite_remove">Ukloni iz favorita</string>
     <string name="favorite_tv_hint">Držite OK na kanalu da ga dodate u favorite ili da ga sakrijete</string>
     <string name="favorites_empty">Još nema favorita. Dodirnite zvezdicu pored kanala da ga dodate.</string>
+    <string name="favorites_empty_tv">Još nema favorita. Dugo pritisni OK na kanalu i izaberi „Favoriti”.</string>
     <string name="channels_empty">Ovde nema kanala.</string>
     <string name="action_search">Pretraga</string>
     <string name="action_menu">Meni</string>

@@ -154,7 +154,21 @@ class ChannelRepository @Inject constructor(
 
     fun observeChannelCount(playlistId: Long): Flow<Int> = channelDao.observeVisibleCount(playlistId)
 
-    fun observeFavoriteCount(playlistId: Long): Flow<Int> = channelDao.observeFavoriteCount(playlistId)
+    /**
+     * Broj omiljenih kakav se vidi u spisku „Omiljeni”: bez kanala izabranih za zaključavanje, i dok je PIN
+     * unet. Ranije je brojao i njih, pa je prazan spisak imao „Ukupno: 1”.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeFavoriteCount(playlistId: Long): Flow<Int> =
+        locks.strictChannelLocks.flatMapLatest { locked ->
+            if (locked.isEmpty) {
+                channelDao.observeFavoriteCount(playlistId)
+            } else {
+                channelDao.observeFavoriteKeys(playlistId).map { rows ->
+                    rows.count { !locked.hides(it.playlistId, it.categoryId, it.stableKey) }
+                }
+            }
+        }
 
     fun observeRecentCount(playlistId: Long): Flow<Int> = channelDao.observeRecentCount(playlistId)
 
@@ -360,13 +374,26 @@ class ChannelRepository @Inject constructor(
     fun observeFavoriteLists(playlistId: Long): Flow<List<FavoriteList>> = observeFavoriteSections(playlistId).map { it.sections }
 
     /** Sekcije omiljenih i broj omiljenih kanala bez sekcije, onako kako ih spisak „Omiljeni” prikazuje. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun observeFavoriteSections(playlistId: Long): Flow<FavoriteSections> =
-        combine(favoriteListDao.observeAll(), channelDao.observeFavoriteSectionCounts(playlistId)) { lists, counts ->
-            val byId = counts.associate { it.sectionId to it.channelCount }
+        combine(favoriteListDao.observeAll(), favoriteSectionCounts(playlistId)) { lists, byId ->
             FavoriteSections(
                 unsorted = byId[null] ?: 0,
                 sections = lists.map { FavoriteList(it.id, it.name, byId[it.id] ?: 0) },
             )
+        }
+
+    /** Broj omiljenih po sekciji, bez zaključanih kanala, kao što ih spisak „Omiljeni” i prikazuje. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun favoriteSectionCounts(playlistId: Long): Flow<Map<Long?, Int>> =
+        locks.strictChannelLocks.flatMapLatest { locked ->
+            if (locked.isEmpty) {
+                channelDao.observeFavoriteSectionCounts(playlistId).map { counts -> counts.associate { it.sectionId to it.channelCount } }
+            } else {
+                channelDao.observeFavoriteKeys(playlistId).map { rows ->
+                    rows.filter { !locked.hides(it.playlistId, it.categoryId, it.stableKey) }.groupingBy { it.sectionId }.eachCount()
+                }
+            }
         }
 
     /** Kanal je među omiljenima (sa sekcijom ili bez nje). */

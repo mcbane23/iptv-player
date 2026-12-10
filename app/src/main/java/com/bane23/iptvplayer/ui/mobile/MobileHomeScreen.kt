@@ -128,16 +128,14 @@ fun MobileHomeScreen(
     // na trenutak vide tri kartice, pa tek onda svih pet.
     val shownTabs = if (liveState.loading) emptyList() else tabs
     val holder = rememberSaveableStateHolder()
-    // Podešavanja se posle povratka otvaraju na celom meniju, a Uživo na nedavno gledanim.
+    // Podešavanja se posle povratka otvaraju na celom meniju. Uživo zadržava grupu izabranu dok je aplikacija
+    // otvorena; na „Nedavno” kreće samo pri pokretanju (Bane, 10. 12. 2026).
     // Filmovi i serije se otvaraju na poslednjoj izabranoj kategoriji, ne na Favoritima ni „Nastavi gledanje” (Bane).
     LaunchedEffect(tab) {
         if (tab != MobileTab.SETTINGS) holder.removeState(MobileTab.SETTINGS.name)
         if (tab != MobileTab.MOVIES) holder.removeState(MobileTab.MOVIES.name)
         if (tab != MobileTab.SERIES) holder.removeState(MobileTab.SERIES.name)
-        if (tab != MobileTab.LIVE) {
-            holder.removeState(MobileTab.LIVE.name)
-            liveTvViewModel.startFresh()
-        }
+        if (tab != MobileTab.LIVE) holder.removeState(MobileTab.LIVE.name)
     }
     // Nazad iz druge kartice prvo vraća na Uživo, tek odatle izlazi iz aplikacije.
     BackHandler(enabled = tab != MobileTab.LIVE) { tab = MobileTab.LIVE }

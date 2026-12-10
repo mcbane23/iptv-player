@@ -111,11 +111,9 @@ class LiveTvViewModel @Inject constructor(
     /** Grupa koju je korisnik poslednju otvorio u ovom pokretanju aplikacije, po listi. */
     private val picked = MutableStateFlow<Map<Long, Long>>(emptyMap())
 
-    /** Grupa sa kojom je Uživo krenulo, po listi, dok korisnik ne izabere drugu ili ne pozove [startFresh]. */
+    /** Grupa sa kojom je Uživo krenulo, po listi, dok korisnik ne izabere drugu. */
     private val startGroups = HashMap<Long, Long>()
 
-    /** Broji pozive [startFresh], da se grupa izračuna iznova i kad izbor već bio prazan. */
-    private val freshStarts = MutableStateFlow(0)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<LiveTvUiState> = repository.activePlaylistId
@@ -156,7 +154,7 @@ class LiveTvViewModel @Inject constructor(
                     // Izbor napravljen dok je aplikacija otvorena ima prednost nad sačuvanim, da grupa
                     // ostane ista i kad se ekran iscrta iznova (npr. posle okretanja telefona).
                     emitAll(
-                        combine(loaded, picked, freshStarts) { ui, pickedGroups, _ ->
+                        combine(loaded, picked) { ui, pickedGroups ->
                             val group = pickedGroups[playlistId]?.takeIf { ui.hasGroup(it) }
                                 // Grupa sa kojom je Uživo krenulo ostaje dok je korisnik ne promeni: prvi
                                 // gledani kanal ne prebacuje spisak na „Nedavno” (Bane, test 8. 12. 2026).
@@ -191,13 +189,6 @@ class LiveTvViewModel @Inject constructor(
         picked.update { it + (playlistId to groupId) }
         val token = LastLiveCategory.token(groupId, current.categories) ?: return
         viewModelScope.launch { repository.setLastCategory(playlistId, token) }
-    }
-
-    /** Zaboravlja izbor iz ovog pokretanja, da Uživo sledeći put krene od nedavno gledanih. */
-    fun startFresh() {
-        startGroups.clear()
-        picked.value = emptyMap()
-        freshStarts.value++
     }
 
     /** Sakriva kategoriju; vraća se na ekranu „Uredi kategorije”. */

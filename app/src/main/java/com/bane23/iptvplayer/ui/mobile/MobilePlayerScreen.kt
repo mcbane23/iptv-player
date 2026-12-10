@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
+import com.bane23.iptvplayer.ui.common.player.displayLabel
 import android.app.PendingIntent
 import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
 import android.app.PictureInPictureParams
@@ -335,7 +336,7 @@ fun MobilePlayerScreen(
 
                     Panel.AUDIO -> PlayerMenuBubble(anchors[PlayerMenu.AUDIO], MobileTrackMenuWidth) {
                         MobileChoiceMenu(
-                            options = playback.audioTracks.map { it.label to it.selected },
+                            options = playback.audioTracks.map { it.displayLabel() to it.selected },
                             onSelect = { index ->
                                 viewModel.selectAudio(playback.audioTracks[index])
                                 panel = Panel.NONE

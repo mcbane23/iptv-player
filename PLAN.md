@@ -705,9 +705,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       vrstu uređaja u izvozu podešavanja
 - [x] TV Uživo: kategorija se bira tek na OK, ne dok fokus prolazi preko nje (Bane, 19. 11. 2026)
 - [x] Početni prikaz Podešavanja i Uživo (Bane, 19. 11. 2026; telefon i TV): Podešavanja se posle prelaska
-      na drugu karticu i povratka otvaraju na celom meniju, ne na poslednjoj grupi. Uživo se pri pokretanju i
-      pri svakom ulasku sa druge kartice otvara na „Nedavno”; dok nedavno gledanih nema, na grupi od prošlog
-      puta. Filmovi i serije i dalje pamte poslednju kategoriju
+      na drugu karticu i povratka otvaraju na celom meniju, ne na poslednjoj grupi. Uživo se pri pokretanju
+      otvara na „Nedavno”; dok nedavno gledanih nema, na grupi od prošlog puta. Od 10. 12. 2026 (Bane) Uživo
+      pri povratku sa druge kartice zadržava grupu izabranu dok je aplikacija otvorena. Filmovi i serije i dalje pamte poslednju kategoriju
 - [x] Ručno povezivanje kanala sa programom (Bane, 19. 11. 2026, četvrti krug predloga): za kanale kojima
       se oznaka u listi i u vodiču ne poklapaju. U Vodiču dugi OK na nazivu kanala (TV), odnosno „Poveži
       program” u detaljima kanala bez programa (telefon), nudi kanale vodiča sa najsličnijim nazivom i šta

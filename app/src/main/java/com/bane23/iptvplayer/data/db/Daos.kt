@@ -361,6 +361,16 @@ interface ChannelDao {
     )
     fun observeFavoriteSectionCounts(playlistId: Long): Flow<List<FavoriteSectionCount>>
 
+    /**
+     * Omiljeni kanali sa kategorijom i sekcijom, istim upitom kao spisak: iz ovoga se broje omiljeni bez
+     * kanala zaključanih kategorija, kojih u spisku „Omiljeni” nema.
+     */
+    @Query(
+        "SELECT ch.playlistId AS playlistId, ch.categoryId AS categoryId, ch.stableKey AS stableKey, " +
+            "fl.id AS sectionId $FAVORITE_CHANNELS",
+    )
+    fun observeFavoriteKeys(playlistId: Long): Flow<List<FavoriteKeyRow>>
+
     /** Kanali imenovane liste omiljenih [listId]. */
     @Query("SELECT ch.*, 1 AS favorite, $NOW_COLUMN $LISTED_CHANNELS")
     fun favoriteListPagingSource(playlistId: Long, listId: Long, now: Long): PagingSource<Int, ChannelWithFavorite>
