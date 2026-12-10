@@ -1,14 +1,8 @@
-id: u5
-text 12
-wait 1
-shot pin2
-key BACK
-wait 1
-key BACK
-wait 1
-key BACK
-wait 1
-shot back
+id: u6
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 4
+tapt Podešavanja
+wait 2
 tapt Snimci_i_preuzimanja
 wait 2
 tapt Snimljeni_kanali
