@@ -1,8 +1,6 @@
-id: en1-1
-wait 90
-probe start
-mem start
-gc
-mem start-gc
-heap en1-base
-probe end
+id: en1-2
+shell logcat -d -s GlowboxDemo:*
+key DPAD_LEFT
+wait 1
+probe rail
+nodes rail
