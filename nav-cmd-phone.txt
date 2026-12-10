@@ -1,3 +1,11 @@
-id: u1
-probe start
-nodes start
+id: u2
+tapt Settings
+wait 2
+probe set1
+nodes set
+swipe 540 1800 540 600 400
+wait 1
+shot set2
+swipe 540 1800 540 600 400
+wait 1
+shot set3
