@@ -1060,8 +1060,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       Preuzetom; strelica nazad u Prenosu na TV; uzorak boje uz temu; uputstvo za tip nove liste. Telefon i
       TV: pretraga emisija grupisana po nazivu (kanal prvi), kolona vremena u programu kanala prati format sata
 - [x] TV: Nazad nikad ne skače sam na „Početnu” (Bane, 10. 12. 2026): u svakoj sekciji Nazad iz sadržaja
-      (posle koraka same sekcije i povratka u sekciju iz koje je otvorena) otvara bočni meni; iz menija dva
-      pritiska izlaze iz aplikacije, kao na Početnoj.
+      (posle koraka same sekcije) otvara bočni meni; samo Podešavanja, Vodič, Pretraga i Liste prvo vraćaju u
+      sekciju iz koje su otvoreni; iz menija dva
+      pritiska u roku od 3 s izlaze iz aplikacije, kao na Početnoj.
 
 ## 7. Testiranje
 

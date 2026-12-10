@@ -80,6 +80,9 @@ import com.bane23.iptvplayer.ui.common.theme.focusHalo
 /** Sekcije koje se otvaraju u početnom ekranu, pored bočnog menija. */
 private enum class TvTab { SEARCH, HOME, LIVE, RADIO, GUIDE, MOVIES, SERIES, PLAYLISTS, SETTINGS }
 
+/** Sekcije koje se otvaraju usput: Nazad iz njih vraća u sekciju iz koje su otvorene. */
+private val ToolTabs = setOf(TvTab.SEARCH, TvTab.GUIDE, TvTab.PLAYLISTS, TvTab.SETTINGS)
+
 /** Širina skupljenog menija (samo ikonice) i raširenog (ikonice i nazivi). */
 private val RailCollapsed = 88.dp
 private val RailShape = RoundedCornerShape(28.dp)
@@ -150,13 +153,14 @@ fun TvHomeScreen(
             railHold = false
         }
     }
-    // Sekcija iz koje je otvorena trenutna (npr. Uživo pre Podešavanja): Nazad se prvo vraća u nju
-    // (Bane, test na TV-u 10. 12.). Pamti se samo jedan korak.
+    // Sekcija iz koje je otvoren alat (npr. Uživo pre Podešavanja): Nazad se prvo vraća u nju (Bane, test na
+    // TV-u 10. 12.). Pamti se samo jedan korak. Sekcije sa sadržajem (Uživo, Radio, Filmovi, Serije) ne vraćaju
+    // u prethodnu, nego otvaraju bočni meni (Bane, 10. 12.).
     var previousTab by rememberSaveable { mutableStateOf<TvTab?>(null) }
     var railFocused by remember { mutableStateOf(false) }
     val openTab: (TvTab) -> Unit = { next ->
         if (next != tab) {
-            previousTab = tab.takeIf { it != startTab && next != startTab }
+            previousTab = tab.takeIf { it != startTab && next in ToolTabs }
             tab = next
         }
     }
@@ -175,11 +179,13 @@ fun TvHomeScreen(
     // otvorena; na „Nedavno” kreće samo pri pokretanju (Bane, 10. 12. 2026).
     // Filmovi i serije se otvaraju na poslednjoj izabranoj kategoriji, ne na Favoritima ni „Nastavi gledanje” (Bane).
     LaunchedEffect(tab) {
+        // Sekcija u koju Nazad vraća (npr. Uživo pre Podešavanja) zadržava svoje stanje, pa se fokus odmah
+        // vraća na kanal sa koga se otišlo, bez čekanja da se spisak ponovo složi (test na TV-u 10. 12.).
         if (tab != TvTab.SETTINGS) holder.removeState(TvTab.SETTINGS.name)
-        if (tab != TvTab.MOVIES) holder.removeState(TvTab.MOVIES.name)
-        if (tab != TvTab.SERIES) holder.removeState(TvTab.SERIES.name)
+        if (tab != TvTab.MOVIES && previousTab != TvTab.MOVIES) holder.removeState(TvTab.MOVIES.name)
+        if (tab != TvTab.SERIES && previousTab != TvTab.SERIES) holder.removeState(TvTab.SERIES.name)
         if (tab != TvTab.HOME) focusHomeContent = false
-        if (tab != TvTab.LIVE) holder.removeState(TvTab.LIVE.name)
+        if (tab != TvTab.LIVE && previousTab != TvTab.LIVE) holder.removeState(TvTab.LIVE.name)
     }
     val openLiveCategories: () -> Unit = { onCategories(CategorySection.LIVE) }
 
