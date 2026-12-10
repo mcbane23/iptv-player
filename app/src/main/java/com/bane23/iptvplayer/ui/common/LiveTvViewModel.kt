@@ -143,12 +143,10 @@ class LiveTvViewModel @Inject constructor(
                     }.combine(repository.observeFavoriteSections(playlistId)) { ui, sections ->
                         ui.copy(
                             favoriteSections = sections,
-                            // Uživo kreće od nedavno gledanih; bez njih od grupe otvorene prošli put.
-                            lastCategoryId = if (ui.recentCount > 0) {
-                                ChannelGroups.RECENT
-                            } else {
-                                LastLiveCategory.resolve(last, ui.categories, false)
-                            },
+                            // Uživo kreće od grupe otvorene prošli put, i posle gašenja aplikacije (Bane,
+                            // 10. 12. 2026). Kad nijedna nije zapamćena, od nedavno gledanih ako ih ima.
+                            lastCategoryId = LastLiveCategory.resolve(last, ui.categories, ui.recentCount > 0)
+                                ?: ChannelGroups.RECENT.takeIf { last == null && ui.recentCount > 0 },
                         )
                     }
                     // Izbor napravljen dok je aplikacija otvorena ima prednost nad sačuvanim, da grupa
@@ -194,7 +192,7 @@ class LiveTvViewModel @Inject constructor(
         return repository.positionOf(channel, categoryId)
     }
 
-    /** Pamti grupu koju je korisnik otvorio; sačuvana grupa važi dok nema nedavno gledanih. */
+    /** Pamti grupu koju je korisnik otvorio; Uživo sledeći put kreće od nje. */
     fun rememberCategory(groupId: Long) {
         val current = state.value
         val playlistId = current.playlistId ?: return
