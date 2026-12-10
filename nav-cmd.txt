@@ -1,39 +1,22 @@
-id: v1
-key DPAD_LEFT
-until Live DPAD_DOWN 4
-key DPAD_CENTER
-wait 3
+id: v2
 key DPAD_RIGHT
-focus ch
-key DPAD_CENTER
-wait 5
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN
-focus chip
-until Audio DPAD_RIGHT 4
-key DPAD_CENTER
-wait 1
-probe v01-audio-names
-nodes audio
-key BACK
-wait 6
-key BACK
-wait 2
-focus back-in-list
+wait 3
+shot v05-preview-times
 key DPAD_LEFT
-until News DPAD_DOWN 8
+until Favorites DPAD_UP 10
 key DPAD_CENTER
 wait 2
-probe v02-news-selected
-shot v03-preview-times
+probe v06-empty-favorites
 key DPAD_LEFT
 until Settings DPAD_DOWN 10
 key DPAD_CENTER
 wait 2
-key DPAD_LEFT
-until Live DPAD_UP 10
+until Playlists_and_content DPAD_DOWN 3
+key DPAD_RIGHT
+until Lock_automatically DPAD_DOWN 20
+probe v07-autolock-row
 key DPAD_CENTER
-wait 3
-probe v04-live-after-settings
-nodes live
+wait 1
+probe v08-autolock-options
+nodes opts
+key BACK
