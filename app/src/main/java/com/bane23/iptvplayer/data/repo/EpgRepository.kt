@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.data.repo
 
+import android.os.SystemClock
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
@@ -254,54 +255,68 @@ class EpgRepository @Inject constructor(
         val previewTo = now + KEEP_PREVIEW_MS
         val batch = ArrayList<EpgProgramEntity>(BATCH_SIZE)
 
-        openGuide(url, playlist.userAgent).use { stream ->
-            val reader = TextCharset.reader(stream)
-            for (item in XmltvParser.parse(reader)) {
-                when (item) {
-                    is XmltvItem.Channel -> {
-                        val key = item.id.lowercase()
-                        guideChannels.add(EpgChannelEntity(playlist.id, key, item.displayNames.firstOrNull() ?: item.id))
-                        if (key in wanted) continue
-                        for (name in item.displayNames) {
-                            val ids = idsByName[name.lowercase()] ?: continue
-                            matchedByName.getOrPut(key) { ArrayList() }.addAll(ids)
-                            if (ids.any { it in archiveIds }) archiveKeys.add(key)
-                        }
+        suspend fun take(item: XmltvItem) {
+            when (item) {
+                is XmltvItem.Channel -> {
+                    val key = item.id.lowercase()
+                    guideChannels.add(EpgChannelEntity(playlist.id, key, item.displayNames.firstOrNull() ?: item.id))
+                    if (key in wanted) return
+                    for (name in item.displayNames) {
+                        val ids = idsByName[name.lowercase()] ?: continue
+                        matchedByName.getOrPut(key) { ArrayList() }.addAll(ids)
+                        if (ids.any { it in archiveIds }) archiveKeys.add(key)
                     }
+                }
 
-                    is XmltvItem.Program -> {
-                        val key = item.channelId.lowercase()
-                        val start = item.startMs + shiftMs
-                        val stop = item.stopMs + shiftMs
-                        // Za kanale vodiča koje nijedan kanal liste ne koristi čuva se samo ono što ide
-                        // narednih sati i bez opisa: dovoljno da se pri ručnom povezivanju vidi šta je na
-                        // kom kanalu, a da baza ne naraste.
-                        val preview = key !in wanted && key !in matchedByName
-                        if (preview) {
-                            if (stop <= now || start >= previewTo) continue
-                        } else if (stop <= (if (key in archiveKeys) archiveFrom else from) || start >= to) {
-                            continue
-                        }
-                        batch.add(
-                            EpgProgramEntity(
-                                playlistId = playlist.id,
-                                channelKey = key,
-                                startMs = start,
-                                stopMs = stop,
-                                title = item.title,
-                                description = if (preview) null else item.description?.take(MAX_DESCRIPTION),
-                                generation = generation,
-                            ),
-                        )
-                        if (batch.size >= BATCH_SIZE) {
-                            epgDao.insertAll(ArrayList(batch))
-                            batch.clear()
-                        }
+                is XmltvItem.Program -> {
+                    val key = item.channelId.lowercase()
+                    val start = item.startMs + shiftMs
+                    val stop = item.stopMs + shiftMs
+                    // Za kanale vodiča koje nijedan kanal liste ne koristi čuva se samo ono što ide
+                    // narednih sati i bez opisa: dovoljno da se pri ručnom povezivanju vidi šta je na
+                    // kom kanalu, a da baza ne naraste.
+                    val preview = key !in wanted && key !in matchedByName
+                    if (preview) {
+                        if (stop <= now || start >= previewTo) return
+                    } else if (stop <= (if (key in archiveKeys) archiveFrom else from) || start >= to) {
+                        return
+                    }
+                    batch.add(
+                        EpgProgramEntity(
+                            playlistId = playlist.id,
+                            channelKey = key,
+                            startMs = start,
+                            stopMs = stop,
+                            title = item.title,
+                            description = if (preview) null else item.description?.take(MAX_DESCRIPTION),
+                            generation = generation,
+                        ),
+                    )
+                    if (batch.size >= BATCH_SIZE) {
+                        epgDao.insertAll(ArrayList(batch))
+                        batch.clear()
                     }
                 }
             }
         }
-        if (batch.isNotEmpty()) epgDao.insertAll(batch)
+
+        openGuide(url, playlist.userAgent).use { stream ->
+            val reader = TextCharset.reader(stream)
+            val items = XmltvParser.parse(reader).iterator()
+            // Upis ide u transakcijama od po nekoliko sekundi, a ne posle svakih 1.000 emisija: svaki upis
+            // u tabelu emisija tera sve otvorene spiskove (Uživo, Vodič, Početna) da se pročitaju iznova, a
+            // na listi od 45.000 kanala to je na TV-u gušilo procesor i memoriju dok traje učitavanje vodiča.
+            while (items.hasNext()) {
+                db.withTransaction {
+                    val until = SystemClock.elapsedRealtime() + WRITE_WINDOW_MS
+                    while (items.hasNext() && SystemClock.elapsedRealtime() < until) take(items.next())
+                    if (batch.isNotEmpty()) {
+                        epgDao.insertAll(ArrayList(batch))
+                        batch.clear()
+                    }
+                }
+            }
+        }
 
         db.withTransaction {
             for ((key, ids) in matchedByName) {
@@ -378,6 +393,8 @@ class EpgRepository @Inject constructor(
         const val KEEP_PREVIEW_MS = 8 * HOUR_MS
         const val STALE_AFTER_MS = 6 * HOUR_MS
         const val BATCH_SIZE = 1_000
+        /** Najduže trajanje jedne transakcije upisa vodiča (vidi [import]). */
+        const val WRITE_WINDOW_MS = 8_000L
         const val ID_CHUNK = 500
         const val MAX_DESCRIPTION = 1_000
         const val IO_BUFFER = 64 * 1024

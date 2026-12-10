@@ -1054,6 +1054,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       profileinstaller-a, nad preuzetim APK-om); redovno osvežavanje vodiča i lista čeka 90 s posle pokretanja
       procesa (`StartupQuiet`); provera novih filmova i serija za Početnu, koja čita ceo spisak, više ne ide pri
       svakom pokretanju nego samo kad je lista osvežena posle poslednje provere (Bane; `added-checked`)
+- [x] Vodič na velikoj listi (pad na projektoru, 44.500 kanala): učitavanje vodiča upisuje emisije u transakcijama
+      do 8 s umesto posle svakih 1.000 (svaki upis je terao Uživo, Vodič i Početnu da čitaju spiskove iznova);
+      broj kanala bez programa broji baza, bez čitanja desetina hiljada ključeva u memoriju
 
 - [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
       svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);

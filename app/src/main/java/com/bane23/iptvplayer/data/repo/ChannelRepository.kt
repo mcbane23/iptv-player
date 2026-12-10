@@ -338,8 +338,13 @@ class ChannelRepository @Inject constructor(
      * imaju desetine hiljada takvih kanala, a ceo spisak u memoriji je pred kraj memorije rušio aplikaciju.
      */
     suspend fun countWithoutGuide(playlistId: Long): Int {
-        val excluded = settings.noGuideChannels.first()
-        return channelDao.withoutGuideKeys(playlistId, System.currentTimeMillis()).count { "$playlistId|$it" !in excluded }
+        val now = System.currentTimeMillis()
+        val prefix = "$playlistId|"
+        val excluded = settings.noGuideChannels.first().filter { it.startsWith(prefix) }.map { it.removePrefix(prefix) }
+        // Broji baza; ključevi svih kanala bez programa (desetine hiljada) se više ne čitaju u memoriju.
+        val total = channelDao.countWithoutGuide(playlistId, now)
+        val skipped = excluded.chunked(KEY_CHUNK).sumOf { channelDao.countWithoutGuideAmong(playlistId, now, it) }
+        return (total - skipped).coerceAtLeast(0)
     }
 
     suspend fun channelsWithoutGuide(playlistId: Long): List<Channel> {
@@ -699,6 +704,7 @@ class ChannelRepository @Inject constructor(
 
     private companion object {
         const val PAGE_SIZE = 60
+        const val KEY_CHUNK = 500
 
         /** Najviše kanala koji se u pretrazi nude uz promašeno slovo (ograničenje broja vrednosti u upitu). */
         const val NEAR_LIMIT = 200
