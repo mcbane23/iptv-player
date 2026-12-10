@@ -1,4 +1,6 @@
-id: uA
+id: uB
+shell am start -n com.bane23.iptvplayer.dev/com.bane23.iptvplayer.MainActivity
+wait 5
 tapt Settings
 wait 2
 tapt Language
