@@ -1044,6 +1044,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       30 min podrazumevano, 1 h, 2 h ili isključeno) zaključa posle toliko vremena bez tastera i dodira, a
       dok se nešto pušta vreme ne teče. Kad je PIN unet, pretraga nalazi i zaključane kanale, filmove i
       serije; Početna i Omiljeni ih i dalje ne prikazuju, „Svi kanali” ih prikazuju
+- [x] Brži start na TV-u, deo 1 (Bane, 10. 12. 2026): ažuriranje test verzije iz aplikacije šalje instaleru i
+      profil koda (`app.dm`), pa Android prevede novu verziju već pri instalaciji (ako ga instaler odbije, isti
+      APK ide ponovo bez profila); pravila i filter kanala se pri pokretanju ne računaju iznova kad se ništa nije
+      promenilo (otisak ulaza u `channel-rules-done`); poruka „Pritisnite ponovo za izlaz” se više ne pojavljuje
+      pri sledećem otvaranju (poruke važe od slanja, brišu se pri izlazu i novom pokretanju)
 
 ## 7. Testiranje
 
