@@ -6,6 +6,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.tv.material3.Icon
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
@@ -237,44 +239,48 @@ fun TvGuideScreen(
             text = "${formatDayTime(windowStart)} – ${formatTime(windowStart + WINDOW_MS)}",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = CHANNEL_WIDTH + 8.dp, top = 12.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = CHANNEL_WIDTH + 8.dp, top = 12.dp, bottom = 4.dp),
         )
+        TimeRuler(windowStart = windowStart, now = now)
 
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
-                val channel = channels[index]
-                if (channel != null) {
-                    GuideRow(
-                        channel = channel,
-                        windowStart = windowStart,
-                        reloadKey = status.refreshedAt,
-                        now = now,
-                        recordings = recordings,
-                        reminders = reminders,
-                        onFuture = { program -> futureMenu = GuideSelection(channel, program) },
-                        onPast = { program -> pastMenu = GuideSelection(channel, program) },
-                        viewModel = viewModel,
-                        onPlay = { onPlay(channel.id) },
-                        onArchive = { onArchive(channel.id) },
-                        onLink = { linkChannel = channel },
-                        onFocused = { programStart ->
-                            lastChannelId = channel.id
-                            lastProgramStart = programStart
-                        },
-                        restoreFocus = channel.id == restoreChannelId || (focusFirstRow && index == 0),
-                        restoreProgramStart = if (focusFirstRow) NOW_PROGRAM else restoreProgramStart,
-                        onFocusRestored = {
-                            restoreChannelId = null
-                            focusFirstRow = false
-                        },
-                    )
-                } else {
-                    Box(modifier = Modifier.height(ROW_HEIGHT))
+        Box(modifier = Modifier.weight(1f)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
+                    val channel = channels[index]
+                    if (channel != null) {
+                        GuideRow(
+                            channel = channel,
+                            windowStart = windowStart,
+                            reloadKey = status.refreshedAt,
+                            now = now,
+                            recordings = recordings,
+                            reminders = reminders,
+                            onFuture = { program -> futureMenu = GuideSelection(channel, program) },
+                            onPast = { program -> pastMenu = GuideSelection(channel, program) },
+                            viewModel = viewModel,
+                            onPlay = { onPlay(channel.id) },
+                            onArchive = { onArchive(channel.id) },
+                            onLink = { linkChannel = channel },
+                            onFocused = { programStart ->
+                                lastChannelId = channel.id
+                                lastProgramStart = programStart
+                            },
+                            restoreFocus = channel.id == restoreChannelId || (focusFirstRow && index == 0),
+                            restoreProgramStart = if (focusFirstRow) NOW_PROGRAM else restoreProgramStart,
+                            onFocusRestored = {
+                                restoreChannelId = null
+                                focusFirstRow = false
+                            },
+                        )
+                    } else {
+                        Box(modifier = Modifier.height(ROW_HEIGHT))
+                    }
                 }
             }
+            NowLine(windowStart = windowStart, now = now)
         }
 
         SelectionPanel(selected = { uiState.value.selection })
@@ -293,6 +299,85 @@ fun TvGuideScreen(
             focusFirstRow = false
             firstFocus.tryRequestFocus()
         }
+    }
+}
+
+/** Mesto vremena [time] u mreži emisija, od 0 (početak prozora) do 1 (kraj); null kad je van prozora. */
+private fun windowFraction(windowStart: Long, time: Long): Float? =
+    ((time - windowStart).toFloat() / WINDOW_MS).takeIf { it in 0f..1f }
+
+/**
+ * Red sa satima iznad mreže, na svakih pola sata, poravnat sa emisijama ispod (počinje posle kolone
+ * kanala). Trenutno vreme ima akcentnu oznaku na mestu linije „sada”.
+ */
+@Composable
+private fun TimeRuler(windowStart: Long, now: Long) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(RULER_HEIGHT)
+            .padding(start = CHANNEL_WIDTH + GRID_GAP),
+    ) {
+        val width = maxWidth
+        var tick = windowStart - windowStart % TICK_MS + if (windowStart % TICK_MS == 0L) 0 else TICK_MS
+        while (tick < windowStart + WINDOW_MS) {
+            val fraction = windowFraction(windowStart, tick) ?: break
+            Row(
+                modifier = Modifier
+                    .offset(x = width * fraction)
+                    .fillMaxHeight(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .fillMaxHeight()
+                        .background(colors.onSurfaceVariant.copy(alpha = 0.35f)),
+                )
+                Text(
+                    text = formatTime(tick),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+            tick += TICK_MS
+        }
+        windowFraction(windowStart, now)?.let { fraction ->
+            Text(
+                text = formatTime(now),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onPrimary,
+                maxLines = 1,
+                modifier = Modifier
+                    .offset(x = width * fraction - NOW_LABEL_SHIFT)
+                    .align(Alignment.CenterStart)
+                    .background(colors.primary, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+    }
+}
+
+/** Tanka akcentna linija trenutnog vremena preko svih redova vodiča; ne prima fokus ni dodir. */
+@Composable
+private fun NowLine(windowStart: Long, now: Long) {
+    val fraction = windowFraction(windowStart, now) ?: return
+    val color = MaterialTheme.colorScheme.primary
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = CHANNEL_WIDTH + GRID_GAP),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = maxWidth * fraction - 1.dp)
+                .width(2.dp)
+                .fillMaxHeight()
+                .background(color),
+        )
     }
 }
 
@@ -558,4 +643,12 @@ private fun Program.isRestoreTarget(start: Long?, now: Long): Boolean =
     if (start == NOW_PROGRAM) startMs <= now && stopMs > now else startMs == start
 private val CHANNEL_WIDTH = 220.dp
 private val ROW_HEIGHT = 56.dp
+private val RULER_HEIGHT = 26.dp
+
+// Razmak između kolone kanala i prve emisije (isti kao razmak između polja u redu).
+private val GRID_GAP = 4.dp
+private const val TICK_MS = 30 * 60_000L
+
+// Oznaka trenutnog vremena stoji levo od linije, otprilike centrirana na njoj.
+private val NOW_LABEL_SHIFT = 24.dp
 private val PANEL_HEIGHT = 112.dp
