@@ -1,0 +1,5 @@
+Live keeps the chosen group while the app is open
+Parental control locks again automatically after a chosen time (default 30 min)
+After the PIN, search also finds locked content
+Language names instead of codes for audio and subtitles
+Fixed 12-hour time display and empty Favorites on TV
