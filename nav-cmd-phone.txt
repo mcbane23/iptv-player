@@ -1,18 +1,10 @@
-id: uC
-tapt News
+id: uD
+key BACK
 wait 2
-probe mv3
+shot b
 tapt Northwind_News
-wait 5
-shot mv4
-tapt Dodaj
-wait 2
-tapt Sports
-wait 2
-tapt Bluefield_Sports
 wait 6
-shot mv5
-tap 540 600
+tap 540 400
 wait 1
-shot mv6
-nodes mv6
+shot pl1
+nodes pl1
