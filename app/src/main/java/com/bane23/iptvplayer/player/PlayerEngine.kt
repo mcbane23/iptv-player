@@ -21,6 +21,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
+import com.bane23.iptvplayer.data.LowMemory
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -514,6 +515,7 @@ class PlayerEngine(
                 val busy = status != PlaybackStatus.IDLE && status != PlaybackStatus.FAILED
                 val local = source?.urls?.firstOrNull()?.startsWith("file:") == true
                 PlaybackActivity.set(this@PlayerEngine, busy && !local)
+                if (!smallBuffer) PlaybackActivity.setWatching(this@PlayerEngine, busy)
             }
         }
         // Izjednačavanje zvuka može da se promeni i u toku gledanja (brzi meni plejera).
@@ -834,6 +836,7 @@ class PlayerEngine(
 
     fun release() {
         PlaybackActivity.set(this, false)
+        PlaybackActivity.setWatching(this, false)
         retryJob?.cancel()
         statsJob?.cancel()
         stallJob?.cancel()
@@ -1298,10 +1301,17 @@ class PlayerEngine(
      * Najviše memorije za bafer jednog plejera: četvrtina Java memorije aplikacije. Bafer je u toj memoriji,
      * a podrazumevana granica plejera (oko 140 MB) je veća od cele memorije slabijih TV uređaja (192 MB
      * na projektoru), pa je kanal visokog protoka posle pola minuta rušio aplikaciju (OutOfMemoryError).
-     * Na uređajima sa više memorije granica raste, do [MAX_BUFFER_BYTES].
+     * Na takvim uređajima ([LowMemory.small]) je granica osmina. Na uređajima sa više memorije
+     * granica raste, do [MAX_BUFFER_BYTES].
      */
-    private fun bufferBytesLimit(): Int =
-        (Runtime.getRuntime().maxMemory() / 4).coerceIn(MIN_BUFFER_BYTES.toLong(), MAX_BUFFER_BYTES.toLong()).toInt()
+    private fun bufferBytesLimit(): Int {
+        val heap = Runtime.getRuntime().maxMemory()
+        // Na uređaju sa malo memorije (192 MB na projektoru) četvrtina je bila 48 MB: uz spiskove i vodič
+        // memorija je bila puna, pa je čišćenje memorije na svakih nekoliko sekundi zaustavljalo zvuk i sliku.
+        // Osmina (24 MB) je i dalje oko 40 s serije od 5 Mbit/s.
+        val share = if (LowMemory.small) heap / 8 else heap / 4
+        return share.coerceIn(MIN_BUFFER_BYTES.toLong(), MAX_BUFFER_BYTES.toLong()).toInt()
+    }
 
     /** Mali bafer za prikaz više kanala: najviše oko 20 sekundi ili [SHARED_BUFFER_BYTES] po plejeru. */
     private fun sharedLoadControl(): DefaultLoadControl = DefaultLoadControl.Builder()

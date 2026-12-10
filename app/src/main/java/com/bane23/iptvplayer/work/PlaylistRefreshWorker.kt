@@ -22,7 +22,7 @@ class PlaylistRefreshWorker(context: Context, params: WorkerParameters) : Corout
     }
 
     override suspend fun doWork(): Result {
-        StartupQuiet.await()
+        if (!StartupQuiet.await()) return Result.retry()
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, Dependencies::class.java)
         if (dependencies.settingsStore().autoRefreshPlaylists.first()) {
             dependencies.playlistRepository().refreshStale(STALE_AFTER_MS)

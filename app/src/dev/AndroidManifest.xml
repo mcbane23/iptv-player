@@ -26,5 +26,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Samo test verzija: snimak memorije na zahtev, samo preko adb-a (vidi HeapDumpReceiver). -->
+        <receiver
+            android:name=".dev.HeapDumpReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>

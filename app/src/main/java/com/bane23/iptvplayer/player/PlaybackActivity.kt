@@ -21,4 +21,17 @@ object PlaybackActivity {
     fun set(owner: Any, active: Boolean) {
         owners.update { if (active) it + owner else it - owner }
     }
+
+    private val watchers = MutableStateFlow<Set<Any>>(emptySet())
+
+    /**
+     * Da li se upravo gleda u punom plejeru (film, epizoda, kanal; ne mali pregled kanala). Teški poslovi
+     * u pozadini (osvežavanje vodiča i lista) za to vreme čekaju: na slabom TV-u su punili memoriju, pa je
+     * gledanje seckalo (projektor, Bane, 10. 12. 2026).
+     */
+    val watching: Flow<Boolean> = watchers.map { it.isNotEmpty() }.distinctUntilChanged()
+
+    fun setWatching(owner: Any, active: Boolean) {
+        watchers.update { if (active) it + owner else it - owner }
+    }
 }
