@@ -1,4 +1,4 @@
-id: en1-7
+id: en1-8
 wait 120
 key DPAD_LEFT
 wait 1
@@ -22,4 +22,21 @@ wait 4
 key BACK
 wait 5
 probe back-from-settings
-shell logcat -d -s GlowboxFocus:*
+key DPAD_LEFT*3
+wait 1
+until guide DPAD_DOWN 6
+key DPAD_CENTER
+wait 8
+key BACK
+wait 5
+probe back-from-guide
+key BACK
+key BACK
+wait 4
+probe home
+key DPAD_LEFT
+wait 1
+until Live DPAD_DOWN 4
+key DPAD_CENTER
+wait 5
+probe live-from-home

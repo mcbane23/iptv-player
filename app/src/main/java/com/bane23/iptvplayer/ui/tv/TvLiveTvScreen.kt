@@ -700,7 +700,6 @@ fun TvLiveTvScreen(
                         trailing = state.totalChannels.toString(),
                         selected = selectedCategory == ALL_CHANNELS,
                         onFocused = {
-                            android.util.Log.d("GlowboxFocus", "all channels focused", Throwable())
                             lastChannelId = null
                             leftRow.focused(ALL_CHANNELS)
                         },
@@ -1067,6 +1066,7 @@ fun TvLiveTvScreen(
                             listState = channelListState,
                             focus = channelFocus,
                             setTarget = { lastChannelId = it },
+                            target = { lastChannelId },
                             position = { id -> viewModel.positionInGroup(id, selectedCategory) },
                         )
                     ) {
@@ -1532,9 +1532,9 @@ private suspend fun focusWatchedChannel(
     listState: LazyListState,
     focus: ChannelRowFocus.Target,
     setTarget: (Long?) -> Unit,
+    target: () -> Long?,
     position: suspend (Long) -> Int?,
 ): Boolean {
-    android.util.Log.d("GlowboxFocus", "enter watched=$watched")
     if (watched == null) return false
     setTarget(watched)
     var waited = 0
@@ -1544,10 +1544,13 @@ private suspend fun focusWatchedChannel(
     }
     var known: Int? = null
     var asked = false
-    repeat(FOCUS_RESTORE_ATTEMPTS * 2) { attempt ->
-        val ok = focus.tryRequestFocus()
-        android.util.Log.d("GlowboxFocus", "watched=$watched attempt=$attempt ok=$ok count=${channels.itemCount} row=${channels.itemSnapshotList.indexOfFirst { it?.id == watched }}")
-        if (ok) return true
+    repeat(FOCUS_RESTORE_ATTEMPTS * 2) {
+        if (focus.tryRequestFocus()) {
+            // Fokus koji dolazi spolja (iz bočnog menija) sekcija preusmeri na red na kome je bio poslednji put
+            // (npr. „Svi kanali”), a taj red briše cilj. Tada se traži još jednom, sada iznutra.
+            if (target() == watched) return true
+            setTarget(watched)
+        }
         val row = channels.itemSnapshotList.indexOfFirst { it?.id == watched }
         val target = if (row >= 0) {
             row
