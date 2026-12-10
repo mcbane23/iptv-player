@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.data.repo
 
+import com.bane23.iptvplayer.domain.Channel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -17,6 +18,24 @@ class VodDiskCacheTest {
         VodItem(id = 1, name = "Izmišljeni film", poster = "poster-a", rating = "7.4", extension = "mkv", tmdbId = 501, added = 1_700_000_000, year = 2021, categoryId = "10"),
         VodItem(id = 2, name = "Drugi", poster = null, rating = null, extension = null),
     )
+
+    @Test
+    fun `home channel row is read back with its group and lock stamp`() {
+        val cache = cache()
+        val channels = listOf(
+            Channel(
+                id = 5, playlistId = 7, categoryId = 3, name = "Izmišljeni kanal", logo = "logo-a", number = 12, sortOrder = 4,
+                favorite = true, nowTitle = "Emisija", nowStartMs = 1_000, nowStopMs = 2_000, archiveDays = 3,
+                stableKey = "kljuc-5", nextTitle = "Sledeća",
+            ),
+            Channel(id = 6, playlistId = 7, categoryId = null, name = "Drugi", logo = null, number = null, sortOrder = 5),
+        )
+        cache.writeHomeChannels(7, locks = 99, row = HomeChannels(-2, channels))
+        val stored = cache.readHomeChannels(7)!!
+        assertEquals(99L, stored.stamp)
+        assertEquals(HomeChannels(-2, channels), stored.value)
+        assertNull(cache.readHomeChannels(8))
+    }
 
     @Test
     fun `items are read back with stamp`() {

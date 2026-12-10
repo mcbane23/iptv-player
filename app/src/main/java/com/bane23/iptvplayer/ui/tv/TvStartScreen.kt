@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -49,6 +48,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.bane23.iptvplayer.ui.common.player.formatLength
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
@@ -66,7 +69,6 @@ import com.bane23.iptvplayer.ui.common.TvStartViewModel
 import com.bane23.iptvplayer.ui.common.guide.formatTime
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.rememberNow
-import com.bane23.iptvplayer.ui.common.vod.VodLoading
 import com.bane23.iptvplayer.ui.common.vod.toVodItem
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -100,15 +102,12 @@ fun TvStartScreen(
 ) {
     val continueRow by viewModel.continueRow.collectAsStateWithLifecycle()
     val continueItems = continueRow?.items.orEmpty()
-    // Jezičke verzije se još spajaju: red čeka sa krugom, a fokus čeka da stigne (Bane).
-    val continueWaiting = continueRow?.waiting == true
     val continueLoaded = continueRow?.takeUnless { it.waiting }
     val channelRow by viewModel.channelRow.collectAsStateWithLifecycle()
     val nowGroups by viewModel.nowGroups.collectAsStateWithLifecycle()
     val added by viewModel.added.collectAsStateWithLifecycle()
     val favoriteMovies by viewModel.favoriteMovies.collectAsStateWithLifecycle()
     val favoriteSeries by viewModel.favoriteSeries.collectAsStateWithLifecycle()
-    val preview by viewModel.preview.collectAsStateWithLifecycle()
     val now by rememberNow()
     var menuContinue by remember { mutableStateOf<ContinueItem?>(null) }
     // Posle sklanjanja stavke fokus se vraća u redove, da ne ode u bočni meni.
@@ -156,32 +155,45 @@ fun TvStartScreen(
     }
 
     val channels = channelRow?.channels.orEmpty()
-    // Poruka o učitavanju tek posle kratkog čekanja, da ne zatreperi kad redovi stignu odmah.
+    // Kanal se pre puštanja traži po stalnom ključu dok je red sačuvan od prošlog puta (vidi StartChannels).
+    val playScope = rememberCoroutineScope()
+    val playChannel: (Channel, Long) -> Unit = { channel, group ->
+        returning = true
+        if (channelRow?.stored == true) {
+            playScope.launch { viewModel.currentChannelId(channel)?.let { onPlay(it, group) } }
+        } else {
+            onPlay(channel.id, group)
+        }
+    }
+    // Ključevi kanala ostaju isti kad sačuvan red zameni pravi (ID-jevi posle osvežavanja liste nisu),
+    // pa fokus ostaje na istom kanalu.
+    val channelKeys = remember(channels) { channelItemKeys(channels) }
+    // Na kratko se ne crta ništa, da obrisi ne zatrepere kad redovi stignu odmah.
     var waited by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(LOADING_DELAY_MS)
         waited = true
     }
-    // Redovi se pojavljuju redom kojim stoje, odozgo nadole (Bane, 1. 12. 2026): red koji još nije
-    // stigao čeka sa krugom, a redovi ispod njega se ne prikazuju dok on ne stigne. Tako red koji kasni
-    // (kanali, „Nastavi gledanje” na sporijem uređaju) ne gura nadole redove koji su već na ekranu.
-    val waitingRow: String? = when {
-        channelRow == null -> "channels"
-        continueLoaded == null -> "continue"
-        else -> null
-    }
-    val showContinue = channelRow != null
-    val showAdded = waitingRow == null
-    val rowKeys = listOfNotNull(
-        "channels".takeIf { channels.isNotEmpty() || (waitingRow == "channels" && waited) },
-        "continue".takeIf { showContinue && (continueItems.isNotEmpty() || (waitingRow == "continue" && (waited || continueWaiting))) },
-        "movies".takeIf { showAdded && added.movies.isNotEmpty() },
-        "series".takeIf { showAdded && added.series.isNotEmpty() },
+    // Svi redovi se crtaju odmah (Bane, 10. 12. 2026): red koji još nije stigao stoji kao sivi obrisi u
+    // pravoj veličini, pa redovi ispod njega ne čekaju, a kad stigne, ništa ne skače.
+    val channelsWaiting = channelRow == null
+    val continueWaitingRow = continueLoaded == null
+    val addedWaiting = !added.loaded
+    val waitingRows = setOfNotNull(
+        "channels".takeIf { channelsWaiting },
+        "continue".takeIf { continueWaitingRow },
+        "movies".takeIf { addedWaiting && added.movies.isEmpty() },
+        "series".takeIf { addedWaiting && added.series.isEmpty() },
     )
-    val nothing = rowKeys.isEmpty()
-    val empty = waitingRow == null && nothing && added.loaded
+    val rowKeys = listOfNotNull(
+        "channels".takeIf { channelsWaiting || channels.isNotEmpty() },
+        "continue".takeIf { continueWaitingRow || continueItems.isNotEmpty() },
+        "movies".takeIf { added.movies.isNotEmpty() || addedWaiting },
+        "series".takeIf { added.series.isNotEmpty() || addedWaiting },
+    )
+    val empty = rowKeys.isEmpty()
     // Prvi red ima stavke (ne čeka), pa fokus može na njegovu prvu stavku.
-    val firstReady = rowKeys.firstOrNull()?.let { it != waitingRow } == true
+    val firstReady = rowKeys.firstOrNull()?.let { it !in waitingRows } == true
 
     // Fokus odmah na prvu stavku prvog reda čim redovi stignu (pokretanje aplikacije, povratak sa Nazad).
     LaunchedEffect(autoFocus, firstReady) {
@@ -197,33 +209,44 @@ fun TvStartScreen(
             onAutoFocused()
         }
     }
+    // Gornji deo ekrana nikad nije prazan: dok fokus nije ni na jednoj stavci, prikazuje se prva stavka.
+    LaunchedEffect(firstReady) {
+        if (!firstReady || viewModel.preview.value != null) return@LaunchedEffect
+        when (rowKeys.first()) {
+            "channels" -> channels.firstOrNull()?.let(viewModel::focusChannel)
+            "continue" -> continueItems.firstOrNull()?.let { viewModel.focusVod(it.id, it.name, it.poster, it.isSeries, progress = it.progress, leftMs = it.leftMs()) }
+            "movies" -> added.movies.firstOrNull()?.let { viewModel.focusVod(it.id, it.name, it.poster, series = false, year = it.year, rating = it.rating) }
+            "series" -> added.series.firstOrNull()?.let { viewModel.focusVod(it.id, it.name, it.poster, series = true, year = it.year, rating = it.rating) }
+        }
+    }
+    // Pravi red kanala je stigao posle sačuvanog: veliki prikaz kanala u fokusu dobija sveže podatke o emisiji.
+    LaunchedEffect(channelRow) {
+        val key = lastFocusKey ?: return@LaunchedEffect
+        if (rowOf(key) != "channels") return@LaunchedEffect
+        val index = channelKeys.indexOf(key.removePrefix("channel-"))
+        channels.getOrNull(index)?.let(viewModel::focusChannel)
+    }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        if (empty || nothing) {
-            TvHeader(
-                title = stringResource(R.string.nav_home),
-                modifier = Modifier.padding(start = 48.dp, top = 27.dp, end = 48.dp, bottom = 8.dp),
-            )
-        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (!waited && rowKeys.any { it in waitingRows }) return@Box
         if (empty) {
-            TvEmptyState(
-                icon = AppIcons.Star,
-                text = stringResource(R.string.home_empty),
-                modifier = Modifier.padding(horizontal = 48.dp),
-            )
-            return@Column
-        }
-        if (nothing) {
-            if (waited && waitingRow == null) {
-                VodLoading(
-                    series = added.loading == VodKind.SERIES,
-                    accent = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxSize(),
+            Column {
+                TvHeader(
+                    title = stringResource(R.string.nav_home),
+                    modifier = Modifier.padding(start = 48.dp, top = 27.dp, end = 48.dp, bottom = 8.dp),
+                )
+                TvEmptyState(
+                    icon = AppIcons.Star,
+                    text = stringResource(R.string.home_empty),
+                    modifier = Modifier.padding(horizontal = 48.dp),
                 )
             }
-            return@Column
+            return@Box
         }
-        StartHero(preview = preview, nowMs = now)
+        HeroBackdrop(viewModel, Modifier.align(Alignment.TopEnd))
+        TvClock(modifier = Modifier.align(Alignment.TopEnd).padding(top = 27.dp, end = 48.dp), overImage = true)
+        Column(modifier = Modifier.fillMaxSize()) {
+        StartHero(viewModel = viewModel, nowMs = now, skeleton = waited)
         // Redovi se pomeraju red po red: red sa fokusom je uvek ceo na vrhu, ispod zaglavlja (Bane).
         // Spisak se zato ne pomera sam za fokusom, nego ga [showRow] dovodi na red čim stavka dobije fokus.
         val rowsState = rememberLazyListState()
@@ -276,8 +299,8 @@ fun TvStartScreen(
             contentPadding = PaddingValues(bottom = 27.dp),
         ) {
             // „Šta je sada na TV-u” je prvi red (Bane, 1. 12. 2026, predlog 3a).
-            if (waitingRow == "channels" && "channels" in rowKeys) {
-                item(key = "channels") { WaitingRow(stringResource(R.string.home_now_on_tv)) }
+            if ("channels" in waitingRows) {
+                item(key = "channels") { WaitingRow(stringResource(R.string.home_now_on_tv), channels = true) }
             } else if (channels.isNotEmpty()) {
                 item(key = "channels") {
                     val group = channelRow?.group ?: ChannelGroups.FAVORITES
@@ -298,15 +321,12 @@ fun TvStartScreen(
                         onChipFocused = { showRow("channels") },
                         scrollSpec = edgeSpec,
                     ) {
-                        itemsIndexed(channels, key = { _, c -> c.id }) { index, channel ->
-                            val focusKey = "channel-${channel.id}"
+                        itemsIndexed(channels, key = { index, _ -> channelKeys[index] }) { index, channel ->
+                            val focusKey = "channel-" + channelKeys[index]
                             ChannelTile(
                                 channel = channel,
                                 nowMs = now,
-                                onClick = {
-                                    returning = true
-                                    onPlay(channel.id, group)
-                                },
+                                onClick = { playChannel(channel, group) },
                                 onFocused = {
                                     lastFocusKey = focusKey
                                     showRow("channels")
@@ -318,7 +338,7 @@ fun TvStartScreen(
                     }
                 }
             }
-            if (waitingRow == "continue" && "continue" in rowKeys) {
+            if ("continue" in waitingRows) {
                 item(key = "continue") { WaitingRow(stringResource(R.string.vod_continue_watching)) }
             } else if ("continue" in rowKeys) {
                 item(key = "continue") {
@@ -336,7 +356,7 @@ fun TvStartScreen(
                                 onFocused = {
                                     lastFocusKey = focusKey
                                     showRow("continue")
-                                    viewModel.focusVod(item.id, item.name, item.poster, item.isSeries)
+                                    viewModel.focusVod(item.id, item.name, item.poster, item.isSeries, progress = item.progress, leftMs = item.leftMs())
                                 },
                                 onLongClick = { menuContinue = item },
                                 modifier = firstFocus("continue", index).then(Modifier.width(POSTER_WIDTH).returnFocus(isLastFocused(focusKey, lastKey), itemFocus)),
@@ -345,7 +365,9 @@ fun TvStartScreen(
                     }
                 }
             }
-            if ("movies" in rowKeys) {
+            if ("movies" in waitingRows) {
+                item(key = "movies") { WaitingRow(stringResource(R.string.home_added_movies)) }
+            } else if ("movies" in rowKeys) {
                 item(key = "movies") {
                     StartRow(stringResource(R.string.home_added_movies), edgeSpec) {
                         itemsIndexed(added.movies, key = { _, c -> c.id }) { index, item ->
@@ -371,7 +393,9 @@ fun TvStartScreen(
                     }
                 }
             }
-            if ("series" in rowKeys) {
+            if ("series" in waitingRows) {
+                item(key = "series") { WaitingRow(stringResource(R.string.home_added_series)) }
+            } else if ("series" in rowKeys) {
                 item(key = "series") {
                     StartRow(stringResource(R.string.home_added_series), edgeSpec) {
                         itemsIndexed(added.series, key = { _, c -> c.id }) { index, item ->
@@ -397,138 +421,190 @@ fun TvStartScreen(
                     }
                 }
             }
-            // Prvo preuzimanje spiska sa servera (na uređaju još nema sačuvanog reda).
-            added.loading?.takeIf { showAdded }?.let { kind ->
-                item(key = "loading") { LoadingRow(series = kind == VodKind.SERIES) }
-            }
             // Prazno mesto na kraju, da i poslednji red može da dođe na vrh.
             item(key = "end") { Spacer(modifier = Modifier.fillParentMaxHeight()) }
         }
         }
+        }
     }
 }
 
-/** Mala poruka ispod redova dok se red „nedavno dodato” prvi put preuzima. */
 /**
- * Veliki prikaz stavke u fokusu, iznad redova: naziv, godina, ocena, žanr i opis filma ili serije sa
- * slikom na desnoj strani, odnosno logo kanala i emisija koja traje. Visina je stalna, da redovi
- * ispod ne skaču dok opis stiže. Dok fokus nije ni na jednoj stavci, tu je naslov ekrana.
+ * Široka slika stavke u fokusu iza gornjeg dela ekrana (izgled „Bioskop”, Bane 10. 12. 2026). Ka levo i
+ * nadole se pretapa u pozadinu, pa tekst preko nje ostaje čitljiv. Kanal i stavka bez slike je nemaju.
  */
 @Composable
-private fun StartHero(preview: StartPreview?, nowMs: Long) {
+private fun HeroBackdrop(viewModel: TvStartViewModel, modifier: Modifier = Modifier) {
+    val preview by viewModel.preview.collectAsStateWithLifecycle()
+    val shown = preview ?: return
+    val image = shown.image
+    if (shown.channel || image.isNullOrBlank()) return
+    AsyncImage(
+        model = image,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = Alignment.TopCenter,
+        modifier = modifier
+            .fillMaxWidth(BACKDROP_WIDTH)
+            .height(HERO_HEIGHT + BACKDROP_OVERHANG)
+            .fadeMask(
+                // Poster razvučen preko pola ekrana bio bi mutan, pa je dok široka slika ne stigne jedva vidljiv.
+                opacity = if (shown.wide) 0.85f else 0.3f,
+                Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.85f), 1f to Color.Black),
+                Brush.verticalGradient(0.5f to Color.Black, 1f to Color.Transparent),
+            ),
+    )
+}
+
+/**
+ * Veliki prikaz stavke u fokusu, iznad redova: odakle je (naziv reda), veliki naslov, godina, ocena i
+ * žanr, opis, a za započet film ili seriju i koliko je ostalo; za kanal logo, emisija koja traje i šta
+ * je posle nje. Visina je stalna, a tekst stoji uz donju ivicu, pa redovi ispod ne skaču dok opis stiže.
+ * Dok prva stavka ne stigne, umesto teksta su sivi obrisi.
+ */
+@Composable
+private fun StartHero(viewModel: TvStartViewModel, nowMs: Long, skeleton: Boolean) {
+    val preview by viewModel.preview.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     Box(modifier = Modifier.fillMaxWidth().height(HERO_HEIGHT)) {
-        val image = preview?.image
-        if (preview != null && !preview.channel && !image.isNullOrBlank()) {
-            AsyncImage(
-                model = image,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxHeight()
-                    .fillMaxWidth(0.62f)
-                    // Slika se ka levo i nadole pretapa u pozadinu ekrana (preliv), bez ravne boje preko nje.
-                    .fadeMask(
-                        opacity = if (preview.wide) 0.75f else 0.35f,
-                        Brush.horizontalGradient(0f to Color.Transparent, 0.6f to Color.Black.copy(alpha = 0.8f), 1f to Color.Black),
-                        Brush.verticalGradient(0.55f to Color.Black, 1f to Color.Transparent),
-                    ),
-            )
-        }
-        TvClock(modifier = Modifier.align(Alignment.TopEnd).padding(top = 27.dp, end = 48.dp), overImage = true)
-        if (preview == null) {
-            Text(
-                text = stringResource(R.string.nav_home),
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.onBackground,
-                modifier = Modifier.padding(start = 48.dp, top = 27.dp),
-            )
-            return@Box
-        }
-        Row(
+        val shown = preview
+        Column(
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 48.dp, top = 20.dp)
-                .fillMaxWidth(0.58f),
-            verticalAlignment = Alignment.CenterVertically,
+                .align(Alignment.BottomStart)
+                .padding(start = 48.dp, bottom = 6.dp)
+                .fillMaxWidth(HERO_TEXT_WIDTH),
         ) {
-            if (preview.channel) {
-                ChannelLogo(url = preview.image, name = preview.title, size = 64.dp)
+            if (shown == null) {
+                if (skeleton) HeroSkeleton()
+                return@Column
             }
-            Column(modifier = Modifier.padding(start = if (preview.channel) 18.dp else 0.dp)) {
+            Text(
+                text = stringResource(heroSection(shown)).uppercase(),
+                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp, fontWeight = FontWeight.Bold),
+                color = colors.primary,
+                maxLines = 1,
+            )
+            Row(modifier = Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (shown.channel) {
+                    ChannelLogo(url = shown.image, name = shown.title, size = 56.dp)
+                    Spacer(modifier = Modifier.width(16.dp))
+                }
                 Text(
-                    text = preview.title,
-                    style = MaterialTheme.typography.headlineMedium,
+                    // Za kanal je naslov emisija koja traje; naziv kanala je u redu ispod.
+                    text = if (shown.channel) shown.text ?: shown.title else shown.title,
+                    style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
                     color = colors.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val meta = if (preview.channel) {
-                    val start = preview.startMs
-                    val stop = preview.stopMs
-                    if (start != null && stop != null && stop > nowMs) formatTime(start) + " – " + formatTime(stop) else ""
+            }
+            val meta = if (shown.channel) {
+                val start = shown.startMs
+                val stop = shown.stopMs
+                val time = if (start != null && stop != null && stop > nowMs) formatTime(start) + " – " + formatTime(stop) else null
+                listOfNotNull(shown.title.takeIf { shown.text != null }, time).joinToString(" · ")
+            } else {
+                listOfNotNull(
+                    shown.year.takeIf { it > 0 }?.toString(),
+                    shown.rating?.let { "★ $it" },
+                    shown.genre,
+                ).joinToString(" · ")
+            }
+            if (meta.isNotEmpty()) {
+                Text(
+                    text = meta,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.onBackground.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            val description = if (shown.channel) {
+                shown.next?.let { stringResource(R.string.home_now_next, it) }?.replaceFirstChar { it.uppercase() }
+            } else {
+                shown.text
+            }
+            description?.let { text ->
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    maxLines = if (shown.channel) 1 else 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            // Traka koliko je odgledano (film, serija) ili koliko je emisija odmakla (kanal).
+            val progress: Float?
+            val left: String?
+            if (shown.channel) {
+                val start = shown.startMs
+                val stop = shown.stopMs
+                if (start != null && stop != null && stop > nowMs && stop > start) {
+                    progress = ((nowMs - start).toFloat() / (stop - start)).coerceIn(0f, 1f)
+                    left = stringResource(R.string.home_now_left, ((stop - nowMs + 59_999) / 60_000).toInt())
                 } else {
-                    listOfNotNull(
-                        preview.year.takeIf { it > 0 }?.toString(),
-                        preview.rating?.let { "★ $it" },
-                        preview.genre,
-                    ).joinToString(" · ")
+                    progress = null
+                    left = null
                 }
-                if (meta.isNotEmpty()) {
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                preview.text?.let { text ->
-                    Text(
-                        text = text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = if (preview.channel) 1 else 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+            } else {
+                progress = shown.progress
+                left = shown.leftMs?.takeIf { it > 0 }?.let { stringResource(R.string.home_hero_left, formatLength(it)) }
+            }
+            if (progress != null) {
+                Row(modifier = Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .width(HERO_BAR_WIDTH)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.onBackground.copy(alpha = 0.18f)),
+                    ) {
+                        Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(progress).background(colors.primary))
+                    }
+                    left?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** Naziv reda iz kog je stavka u velikom prikazu. */
+private fun heroSection(preview: StartPreview): Int = when {
+    preview.channel -> R.string.home_now_on_tv
+    preview.progress != null -> R.string.vod_continue_watching
+    preview.key.startsWith("s") -> R.string.home_added_series
+    else -> R.string.home_added_movies
+}
+
+/** Sivi obrisi velikog prikaza dok prva stavka ne stigne: naziv reda, naslov, podaci i opis. */
 @Composable
-private fun LoadingRow(series: Boolean) {
-    val accent = MaterialTheme.colorScheme.primary
-    Row(
-        modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CircularProgressIndicator(
-            color = accent,
-            trackColor = accent.copy(alpha = 0.18f),
-            strokeWidth = 3.dp,
-            modifier = Modifier.size(22.dp),
-        )
-        Text(
-            text = stringResource(if (series) R.string.vod_loading_series else R.string.vod_loading_movies),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 12.dp),
-        )
-    }
+private fun HeroSkeleton() {
+    val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = SKELETON_ALPHA)
+    val shape = RoundedCornerShape(6.dp)
+    Box(modifier = Modifier.width(120.dp).height(12.dp).clip(shape).background(shade))
+    Box(modifier = Modifier.padding(top = 12.dp).width(340.dp).height(34.dp).clip(shape).background(shade))
+    Box(modifier = Modifier.padding(top = 12.dp).width(220.dp).height(16.dp).clip(shape).background(shade))
+    Box(modifier = Modifier.padding(top = 12.dp).fillMaxWidth(0.9f).height(14.dp).clip(shape).background(shade))
+    Box(modifier = Modifier.padding(top = 8.dp).fillMaxWidth(0.6f).height(14.dp).clip(shape).background(shade))
 }
 
 /**
- * Red koji još nije spreman: naslov i mali krug sa porukom, u visini postera, da redovi ispod ne
- * skoknu kad stigne. Ne prima fokus.
+ * Red koji još nije spreman: naslov i sivi obrisi kartica u pravoj veličini (kanali ili posteri), da redovi
+ * ispod ne skoknu kad stigne. Ne prima fokus i ne pomera se, da ne troši ništa dok se čeka.
  */
 @Composable
-private fun WaitingRow(title: String) {
-    val accent = MaterialTheme.colorScheme.primary
+private fun WaitingRow(title: String, channels: Boolean = false) {
+    val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = SKELETON_ALPHA)
     Column(modifier = Modifier.padding(top = 10.dp)) {
         Text(
             text = title,
@@ -539,24 +615,57 @@ private fun WaitingRow(title: String) {
             modifier = Modifier.padding(horizontal = 48.dp),
         )
         Row(
-            modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp).height(WAITING_ROW_HEIGHT),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 43.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            CircularProgressIndicator(
-                color = accent,
-                trackColor = accent.copy(alpha = 0.18f),
-                strokeWidth = 3.dp,
-                modifier = Modifier.size(22.dp),
-            )
-            Text(
-                text = stringResource(R.string.vod_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp),
-            )
+            repeat(if (channels) 4 else 8) {
+                if (channels) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 5.dp)
+                            .width(CHANNEL_WIDTH)
+                            .height(CHANNEL_HEIGHT)
+                            .clip(Glass.RowShape)
+                            .background(shade),
+                    )
+                } else {
+                    Column(modifier = Modifier.width(POSTER_WIDTH).padding(5.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(2f / 3f)
+                                .clip(Glass.PosterShape)
+                                .background(shade),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 8.dp, bottom = 18.dp)
+                                .fillMaxWidth(0.7f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(shade),
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/**
+ * Ključevi kanala u redu: stalni ključ kanala, a ID samo kad ga nema. Isti kanal se u redu ne ponavlja, ali
+ * se za svaki slučaj ponovljen ključ razlikuje rednim brojem, jer spisak ne sme imati dva ista ključa.
+ */
+private fun channelItemKeys(channels: List<Channel>): List<String> {
+    val seen = HashSet<String>()
+    return channels.mapIndexed { index, channel ->
+        val key = channel.stableKey.ifEmpty { "#" + channel.id }
+        if (seen.add(key)) key else "$key~$index"
+    }
+}
+
+/** Koliko je ostalo do kraja započetog filma ili epizode; null kad se dužina ne zna. */
+private fun ContinueItem.leftMs(): Long? = if (durationMs > 0) (durationMs - positionMs).coerceAtLeast(0) else null
 
 /** Jedan red „Početne”: naslov i vodoravan spisak. Fokus se pri povratku u red vraća na istu stavku. */
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
@@ -804,10 +913,16 @@ private fun Modifier.hidePassedItems(state: LazyListState): Modifier = drawWithC
     }
 }
 
-private val POSTER_WIDTH = 132.dp
-private val HERO_HEIGHT = 176.dp
-// Otprilike visina postera sa nazivom u dva reda.
-private val WAITING_ROW_HEIGHT = 220.dp
+// Manji posteri nego na Filmovima: gornji deo ekrana pripada velikom prikazu, a red sa fokusom staje ceo
+// ispod njega, uz naslov sledećeg reda.
+private val POSTER_WIDTH = 112.dp
+private val HERO_HEIGHT = 250.dp
+private const val HERO_TEXT_WIDTH = 0.58f
+private val HERO_BAR_WIDTH = 180.dp
+private const val BACKDROP_WIDTH = 0.72f
+// Slika se pruža i malo ispod velikog prikaza, iza naslova prvog reda, pa nema oštre ivice.
+private val BACKDROP_OVERHANG = 56.dp
+private const val SKELETON_ALPHA = 0.08f
 private val CHANNEL_WIDTH = 280.dp
 private val CHANNEL_HEIGHT = 84.dp
 private const val REFOCUS_DELAY_MS = 150L
