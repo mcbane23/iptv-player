@@ -231,12 +231,25 @@ def build_video(data):
     out_ts = os.path.join(data, "video.ts")
     out_mp4 = os.path.join(data, "video.mp4")
     src = "gradients=s=1280x720:c0=0x1b3a6b:c1=0x7a2a6e:c2=0x0f6a6a:c3=0xc0704a:n=4:speed=0.015:d=90:r=25"
-    common = ["-f", "lavfi", "-i", src, "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-              "-shortest", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-b:v", "1500k",
-              "-c:a", "aac", "-b:a", "64k"]
+    # Dva zvuka (eng, srp) i dva titla (eng, srp), da se u testu može menjati zvuk i titl.
+    srt_en = os.path.join(data, "en.srt")
+    srt_sr = os.path.join(data, "sr.srt")
+    for path, word in ((srt_en, "Test subtitle"), (srt_sr, "Probni titl")):
+        with open(path, "w") as f:
+            for i in range(30):
+                a, b = i * 3, i * 3 + 2
+                f.write(f"{i + 1}\n00:{a // 60:02d}:{a % 60:02d},000 --> 00:{b // 60:02d}:{b % 60:02d},500\n{word} {i + 1}\n\n")
+    common = ["-f", "lavfi", "-i", src, "-f", "lavfi", "-i", "sine=f=440:r=48000:d=90",
+              "-f", "lavfi", "-i", "sine=f=660:r=48000:d=90",
+              "-map", "0:v", "-map", "1:a", "-map", "2:a", "-shortest",
+              "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-b:v", "1500k",
+              "-c:a", "aac", "-b:a", "64k", "-ac", "2",
+              "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=srp"]
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *common, "-f", "mpegts", out_ts], check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out_ts, "-c", "copy", "-movflags", "+faststart",
-                    out_mp4], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", out_ts, "-i", srt_en, "-i", srt_sr,
+                    "-map", "0:v", "-map", "0:a", "-map", "1", "-map", "2", "-c:v", "copy", "-c:a", "copy",
+                    "-c:s", "mov_text", "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=srp",
+                    "-movflags", "+faststart", out_mp4], check=True)
 
 
 def people(key, n):
