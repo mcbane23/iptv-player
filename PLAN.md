@@ -1057,6 +1057,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Vodič na velikoj listi (pad na projektoru, 44.500 kanala): učitavanje vodiča upisuje emisije u transakcijama
       do 8 s umesto posle svakih 1.000 (svaki upis je terao Uživo, Vodič i Početnu da čitaju spiskove iznova);
       broj kanala bez programa broji baza, bez čitanja desetina hiljada ključeva u memoriju
+- [x] Uživo kreće od poslednje otvorene grupe i posle gašenja aplikacije (Bane, 10. 12. 2026; telefon i TV);
+      „Nedavno” samo kad nijedna grupa nije zapamćena
 
 - [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
       svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);
