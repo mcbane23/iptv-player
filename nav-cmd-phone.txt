@@ -1,8 +1,8 @@
-id: rp8
-shot p11-before
+id: rp9
 tap 376 2320
-shot p11-imm
+wait 0.5
+tap 376 2320
 wait 1
-shot p11-1s
+shot p12-audio
+has hbs
 has en
-applog
