@@ -1,57 +1,22 @@
-id: rg7
+id: rg8
 key DPAD_CENTER
 wait 4
 key DPAD_CENTER
 wait 1
-key DPAD_DOWN DPAD_RIGHT*2 DPAD_CENTER
-wait 1
-probe t30-audio
-key DPAD_DOWN DPAD_CENTER
-wait 1
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_RIGHT*2 DPAD_CENTER
-wait 1
-probe t31-audio-after-pick
-key BACK
-focus back-closes-menu
-key DPAD_CENTER
-wait 1
 key DPAD_DOWN DPAD_RIGHT*3 DPAD_CENTER
 wait 1
-probe t32-settings
-nodes settings-menu
+focus menu
+key DPAD_DOWN
+auto on
+key DPAD_CENTER*6
+key DPAD_DOWN DPAD_CENTER
+auto off
+probe t41-settings-reset
 key BACK
-focus back-closes-settings
+wait 6
 key DPAD_CENTER
 wait 1
-key DPAD_DOWN DPAD_RIGHT*4 DPAD_CENTER
+key DPAD_DOWN DPAD_RIGHT*2 DPAD_CENTER
 wait 1
-probe t33-streaminfo
+probe t42-audio-state
 key BACK
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_RIGHT*5 DPAD_CENTER
-wait 1
-probe t34-favorite
-wait 2
-shot t34b
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_RIGHT*0 DPAD_CENTER
-wait 1
-probe t35-channels
-key DPAD_DOWN*2
-probe t36-panel-down
-key BACK
-probe t37-back-panel
-key DPAD_CENTER
-wait 1
-key DPAD_DOWN DPAD_RIGHT*1 DPAD_CENTER
-wait 1
-probe t38-schedule
-key BACK
-probe t39
-key BACK
-wait 1
-probe t40-out
