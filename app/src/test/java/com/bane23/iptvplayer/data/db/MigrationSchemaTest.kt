@@ -26,6 +26,14 @@ class MigrationSchemaTest {
     }
 
     @Test
+    fun `search indices match Room`() {
+        for (index in SearchIndexSql.CREATE) assertTrue(index, index in generated)
+        // Stari indeksi koje migracija briše Room više ne pravi.
+        assertTrue("`index_vod_items_playlistId_kind_position`" !in generated)
+        assertTrue("`index_epg_programs_playlistId_channelKey_startMs`" !in generated)
+    }
+
+    @Test
     fun `epg_import table matches Room`() {
         assertTrue(EpgImportSql.CREATE_TABLE, EpgImportSql.CREATE_TABLE in generated)
     }

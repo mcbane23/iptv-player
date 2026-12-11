@@ -83,6 +83,8 @@ fun TvSearchAllScreen(
     // Posle izabranog nedavnog ili izgovorenog upita fokus prelazi na prvi rezultat čim stigne.
     var focusResults by remember { mutableStateOf(false) }
     val showRecent = state.query.isBlank() && recent.isNotEmpty()
+    val hasResults = state.channels.isNotEmpty() || state.programs.isNotEmpty() ||
+        state.movies.isNotEmpty() || state.series.isNotEmpty()
     // Posle Nazad iz plejera ili detalja fokus se vraća na otvoreni rezultat, ne u polje za kucanje.
     val back = rememberTvReturnFocus()
     // Desno iz bočnog menija vraća na stavku gde je bio (Bane, test 8. 12. 2026: vraćalo je u polje i otvaralo tastaturu).
@@ -163,6 +165,9 @@ fun TvSearchAllScreen(
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     viewModel.remember()
+                    // Fokus prelazi na rezultate (odmah, ili čim stignu): tek kad polje izgubi fokus TV
+                    // tastatura se pouzdano zatvori, samo sakrivanje je ostavljalo preko rezultata.
+                    if (state.query.trim().length >= SearchAllViewModel.MIN_QUERY) focusResults = true
                     keyboard?.hide()
                 }),
                 modifier = Modifier
@@ -181,7 +186,7 @@ fun TvSearchAllScreen(
         }
         when {
             state.nothingFound -> TvEmptyState(icon = AppIcons.Search, text = stringResource(R.string.search_empty_vod))
-            state.searching && state.channels.isEmpty() ->
+            state.searching && !hasResults ->
                 TvEmptyState(icon = AppIcons.Search, text = stringResource(R.string.search_all_searching))
             state.searched.isEmpty() && !showRecent ->
                 TvEmptyState(icon = AppIcons.Search, text = stringResource(R.string.search_all_intro))
@@ -264,15 +269,26 @@ fun TvSearchAllScreen(
                 item(key = "h-series") { TvSearchGroupTitle(stringResource(R.string.vod_series), state.series.size) }
                 item(key = "r-series") { PosterRow(state.series, favoriteSeries, back, "s", { viewModel.toggleFavorite(it, series = true) }) { openVod(it, true) } }
             }
+            // Deo rezultata je stigao, ostale grupe se još traže.
+            if (state.searching && hasResults) {
+                item(key = "searching") {
+                    Text(
+                        text = stringResource(R.string.search_all_searching),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, top = 14.dp),
+                    )
+                }
+            }
         }
     }
     LaunchedEffect(Unit) {
         if (!back.restoreIfBack()) fieldFocus.tryRequestFocus()
     }
-    val hasResults = state.channels.isNotEmpty() || state.programs.isNotEmpty() ||
-        state.movies.isNotEmpty() || state.series.isNotEmpty()
-    LaunchedEffect(focusResults, hasResults, state.searching) {
-        if (!focusResults) return@LaunchedEffect
+    // Rezultati prethodnog upita mogu da stoje dok se novi traži; fokus ide tek na rezultate novog.
+    val current = state.searched == state.query.trim()
+    LaunchedEffect(focusResults, hasResults, state.searching, current) {
+        if (!focusResults || !current) return@LaunchedEffect
         if (hasResults) {
             if (listFocus.tryRequestFocus()) focusResults = false
         } else if (!state.searching && state.searched.isNotEmpty()) {

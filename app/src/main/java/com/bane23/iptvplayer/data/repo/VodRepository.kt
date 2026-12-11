@@ -878,20 +878,43 @@ class VodRepository @Inject constructor(
      * Pretraga kroz ceo spisak: najviše [limit] stavki čiji sređen naziv sadrži [needle] (već prošao kroz
      * SearchText.normalize), pa onih koje ga sadrže uz jednu grešku; omiljeni ([favorites]) prvi. Ono što je
      * sada zaključano se ne nalazi (vidi [hideLockedInSearch]). Kad je spisak u bazi, baza izdvoji samo
-     * moguće pogotke, pa ceo spisak ne ide u memoriju.
+     * moguće pogotke (samo ID, kategoriju i sređen naziv), a cele stavke se čitaju samo za izabrane.
      */
     suspend fun search(kind: VodKind, needle: String, limit: Int, favorites: Set<Long>): List<VodItem> {
         val stored = storedPlaylist(kind)
-        val candidates = if (stored != null) {
-            withContext(Dispatchers.IO) { catalogStore.searchCandidates(stored, kind, needle, SEARCH_CANDIDATES) }
-        } else {
+        if (stored == null) {
             val all = allItems(kind)
-            withContext(Dispatchers.Default) { all.map { SearchText.normalize(it.name) to it } }
+            val candidates = withContext(Dispatchers.Default) { all.map { SearchText.normalize(it.name) to it } }
+            val open = hideLockedInSearch(kind, all).mapTo(HashSet()) { it.id }
+            return withContext(Dispatchers.Default) {
+                SearchText.search(candidates.filter { it.second.id in open }, needle, limit) { it.id in favorites }
+            }
         }
-        val open = hideLockedInSearch(kind, candidates.map { it.second }).mapTo(HashSet()) { it.id }
-        return withContext(Dispatchers.Default) {
-            SearchText.search(candidates.filter { it.second.id in open }, needle, limit) { it.id in favorites }
+        val rows = withContext(Dispatchers.IO) { catalogStore.searchRows(stored, kind, needle, SEARCH_CANDIDATES) }
+        if (rows.isEmpty()) return emptyList()
+        // Za zaključavanje su dovoljni ID i kategorija.
+        val light = rows.map { VodItem(id = it.itemId, name = "", poster = null, rating = null, extension = null, categoryId = it.categoryId) }
+        val open = hideLockedInSearch(kind, light).mapTo(HashSet()) { it.id }
+        val chosen = withContext(Dispatchers.Default) {
+            SearchText.search(rows.filter { it.itemId in open }.map { it.searchName to it.itemId }, needle, limit) { it in favorites }
         }
+        return withContext(Dispatchers.IO) { catalogStore.itemsInOrder(stored, kind, chosen) }
+    }
+
+    /**
+     * ID-jevi omiljenih filmova, odnosno serija, aktivne liste sa svim njihovim verzijama, za redosled u
+     * pretrazi. Kad je spisak u bazi, čita se samo iz baze (dva mala upita); inače kao spisak omiljenih.
+     */
+    suspend fun searchFavorites(kind: VodKind): Set<Long> {
+        val playlistId = settings.activePlaylistId.first() ?: return emptySet()
+        val stored = storedPlaylist(kind)
+        if (stored == playlistId) {
+            return withContext(Dispatchers.IO) {
+                val own = favoriteDao.itemIds(playlistId, kind.favoriteKind)
+                if (own.isEmpty()) emptySet() else catalogStore.withVersions(playlistId, kind, own)
+            }
+        }
+        return observeFavorites(playlistId, kind).first().flatMapTo(HashSet()) { it.versionIds }
     }
 
     /** Prvi film sa poznatim nastavkom fajla (za proveru brzine); null kad ga nema. */

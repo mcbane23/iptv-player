@@ -347,12 +347,25 @@ object Migrations {
         }
     }
 
+    /**
+     * Širi indeksi za pretragu: pretraga filmova i serija čita samo indeks (ID, kategorija, sređen naziv), a
+     * pretraga emisija samo indeks sa naslovom i krajem, umesto celih redova sa posterima i opisima. Na
+     * projektoru je pretraga trajala 7-12 s (11. 12. 2026). Indeksi se prave jednom, pri prvom pokretanju.
+     */
+    private val MIGRATION_32_33 = object : Migration(32, 33) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            SearchIndexSql.DROP.forEach(db::execSQL)
+            SearchIndexSql.CREATE.forEach(db::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
         MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32,
+        MIGRATION_32_33,
     )
 }
 
@@ -429,10 +442,29 @@ internal object VodItemsSql {
 
     val CREATE_INDICES = listOf(
         "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_categoryId_position` ON `vod_items` (`playlistId`, `kind`, `categoryId`, `position`)",
-        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_position` ON `vod_items` (`playlistId`, `kind`, `position`)",
+        // Bila je na (`playlistId`, `kind`, `position`); od verzije 33 je šira, vidi SearchIndexSql.
+        SearchIndexSql.VOD_POSITION,
         "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_added` ON `vod_items` (`playlistId`, `kind`, `added`)",
         "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_groupKey` ON `vod_items` (`playlistId`, `kind`, `groupKey`)",
         "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_tmdbId` ON `vod_items` (`playlistId`, `kind`, `tmdbId`)",
         "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_nameKey` ON `vod_items` (`playlistId`, `kind`, `nameKey`)",
     )
+}
+
+/** Indeksi za pretragu iz verzije baze 33 (vidi MIGRATION_32_33); moraju da budu isti kao oni koje pravi Room. */
+internal object SearchIndexSql {
+    const val VOD_POSITION =
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_position_itemId_categoryId_searchName` " +
+            "ON `vod_items` (`playlistId`, `kind`, `position`, `itemId`, `categoryId`, `searchName`)"
+
+    const val EPG_CHANNEL =
+        "CREATE INDEX IF NOT EXISTS `index_epg_programs_playlistId_channelKey_startMs_stopMs_title` " +
+            "ON `epg_programs` (`playlistId`, `channelKey`, `startMs`, `stopMs`, `title`)"
+
+    val DROP = listOf(
+        "DROP INDEX IF EXISTS `index_vod_items_playlistId_kind_position`",
+        "DROP INDEX IF EXISTS `index_epg_programs_playlistId_channelKey_startMs`",
+    )
+
+    val CREATE = listOf(VOD_POSITION, EPG_CHANNEL)
 }

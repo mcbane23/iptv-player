@@ -3,6 +3,7 @@ package com.bane23.iptvplayer.data.repo
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.db.AppDatabase
 import com.bane23.iptvplayer.data.db.VodItemEntity
+import com.bane23.iptvplayer.data.db.VodSearchRow
 import com.bane23.iptvplayer.data.text.SearchText
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,13 +52,33 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
     suspend fun all(playlistId: Long, kind: VodKind): List<VodItem> = dao.all(playlistId, kindKey(kind)).map { it.toVodItem() }
 
     /**
-     * Kandidati za pretragu [needle] (već sređen tekst): stavke koje sadrže bar jedan deo upita, redom iz
-     * spiska. Konačan izbor (tačno, uz jednu grešku) pravi SearchText.search.
+     * Kandidati za pretragu [needle] (već sređen tekst): prvo stavke koje ga sadrže, pa, za upit dovoljno dug
+     * za poklapanje uz grešku, stavke koje sadrže bar jedan njegov deo (vidi SearchText.nearParts). Obe grupe
+     * redom iz spiska, svaka najviše [limit]. Tačni pogoci se traže posebno, da ih stavke koje samo liče ne
+     * potisnu preko ograničenja. Konačan izbor pravi SearchText.search.
      */
-    suspend fun searchCandidates(playlistId: Long, kind: VodKind, needle: String, limit: Int): List<Pair<String, VodItem>> {
+    suspend fun searchRows(playlistId: Long, kind: VodKind, needle: String, limit: Int): List<VodSearchRow> {
+        val kindKey = kindKey(kind)
+        val whole = likeContains(needle)
+        val exact = dao.searchRows(playlistId, kindKey, whole, whole, limit)
+        if (needle.length < SearchText.MIN_NEAR_LENGTH) return exact
         val (first, second) = SearchText.nearParts(needle)
-        return dao.searchCandidates(playlistId, kindKey(kind), likeContains(first), likeContains(second), limit)
-            .map { it.searchName to it.toVodItem() }
+        val found = exact.mapTo(HashSet()) { it.itemId }
+        val near = dao.searchRows(playlistId, kindKey, likeContains(first), likeContains(second), limit)
+        return exact + near.filter { it.itemId !in found }
+    }
+
+    /** Stavke [ids] redom kojim su date; ID kojeg nema u upisanom spisku se preskače. */
+    suspend fun itemsInOrder(playlistId: Long, kind: VodKind, ids: List<Long>): List<VodItem> {
+        val byId = byIds(playlistId, kind, ids).associateBy { it.id }
+        return ids.mapNotNull(byId::get)
+    }
+
+    /** ID-jevi stavki [ids] i svih njihovih verzija (ista grupa, vidi [groupKeyOf]). */
+    suspend fun withVersions(playlistId: Long, kind: VodKind, ids: Collection<Long>): Set<Long> {
+        val all = HashSet<Long>(ids)
+        for (chunk in ids.distinct().chunked(CHUNK)) all += dao.versionIdsOf(playlistId, kindKey(kind), chunk)
+        return all
     }
 
     /** Najskorije dodato van kategorija [excluded], najnovije prvo. */

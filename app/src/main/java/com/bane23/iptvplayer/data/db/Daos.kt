@@ -136,6 +136,9 @@ data class ChannelNearHit(
 
 data class ChannelIdName(val id: Long, val name: String)
 
+/** Stavka spiska filmova ili serija samo sa onim što pretraga proverava (vidi [VodItemDao.searchRows]). */
+data class VodSearchRow(val itemId: Long, val categoryId: String?, val searchName: String)
+
 /** Emisija u rezultatima zajedničke pretrage, sa kanalom na kom je. */
 data class ProgramHit(
     val channelId: Long,
@@ -1074,6 +1077,9 @@ interface VodFavoriteDao {
     @Query("SELECT * FROM vod_favorites WHERE kind = :kind")
     suspend fun getKind(kind: String): List<VodFavoriteEntity>
 
+    @Query("SELECT itemId FROM vod_favorites WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun itemIds(playlistId: Long, kind: String): List<Long>
+
     @Query("SELECT * FROM vod_favorites WHERE playlistId = :playlistId AND kind = :kind AND itemId = :itemId")
     suspend fun get(playlistId: Long, kind: String, itemId: Long): VodFavoriteEntity?
 
@@ -1224,14 +1230,23 @@ interface VodItemDao {
     suspend fun all(playlistId: Long, kind: String): List<VodItemEntity>
 
     /**
-     * Stavke čiji sređen naziv sadrži [first] ili [second] (delovi traženog teksta, vidi SearchText.nearParts),
-     * redom iz spiska, najviše [limit].
+     * Stavke čiji sređen naziv sadrži [first] ili [second] (za tačno poklapanje oba su ceo traženi tekst, za
+     * poklapanje uz grešku delovi teksta, vidi SearchText.nearParts), redom iz spiska, najviše [limit]. Čita
+     * samo indeks `playlistId, kind, position, itemId, categoryId, searchName`, ne cele redove, pa i spisak
+     * od stotine hiljada stavki prođe brzo i na slabom uređaju.
      */
     @Query(
-        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind " +
+        "SELECT itemId, categoryId, searchName FROM vod_items WHERE playlistId = :playlistId AND kind = :kind " +
             "AND (searchName LIKE :first ESCAPE '\\' OR searchName LIKE :second ESCAPE '\\') ORDER BY position LIMIT :limit",
     )
-    suspend fun searchCandidates(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodItemEntity>
+    suspend fun searchRows(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodSearchRow>
+
+    /** Sve verzije (stavke iste grupe, vidi VodItemEntity.groupKey) stavki [ids]. */
+    @Query(
+        "SELECT itemId FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND groupKey IN " +
+            "(SELECT groupKey FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND itemId IN (:ids))",
+    )
+    suspend fun versionIdsOf(playlistId: Long, kind: String, ids: List<Long>): List<Long>
 
     /** Najskorije dodate stavke van kategorija [excluded], najnovije prve. */
     @Query(

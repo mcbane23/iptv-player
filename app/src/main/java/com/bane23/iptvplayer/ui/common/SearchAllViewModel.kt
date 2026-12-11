@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.common
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bane23.iptvplayer.R
@@ -15,9 +17,13 @@ import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.ui.common.vod.VodSearch
 import com.bane23.iptvplayer.ui.common.vod.vodFavoriteIds
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -132,37 +137,61 @@ class SearchAllViewModel @Inject constructor(
     fun setQuery(text: String) = setQuery(text, wait = true)
 
     private fun setQuery(text: String, wait: Boolean) {
-        _state.update { it.copy(query = text) }
+        val query = text.trim()
+        // Novi upit odmah znači „tražim”, i dok traje čekanje na kucanje: rezultat, odnosno „nema rezultata”,
+        // prethodnog upita ne sme da se vidi kao da važi za novi (TV test 11. 12. 2026).
+        _state.update {
+            val pending = query.length >= MIN_QUERY && (query != it.searched || it.searching)
+            it.copy(query = text, searching = pending)
+        }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             if (wait) delay(SEARCH_DELAY_MS)
-            val query = text.trim()
             if (query.length < MIN_QUERY) {
                 _state.update { SearchAllUiState(query = it.query) }
                 return@launch
             }
             _state.update { it.copy(searching = true) }
             val playlistId = channels.activePlaylistIdNow()
-            if (playlistId != null) {
-                val channelHits = channels.searchTop(playlistId, query, GROUP_LIMIT)
-                _state.update { it.copy(searched = query, channels = channelHits, programs = emptyList(), movies = emptyList(), series = emptyList()) }
-                val programHits = channels.searchPrograms(playlistId, query, GROUP_LIMIT)
-                _state.update { it.copy(programs = programHits) }
-                val needle = VodSearch.normalize(query)
-                val movies = searchVod(VodKind.MOVIES, needle)
-                _state.update { it.copy(movies = movies) }
-                val series = searchVod(VodKind.SERIES, needle)
-                _state.update { it.copy(series = series) }
-            }
+            if (playlistId != null) search(playlistId, query)
             _state.update { it.copy(searching = false, searched = query) }
         }
+    }
+
+    /**
+     * Sve četiri grupe se traže istovremeno; kanali se prikažu prvi (tada se sklanjaju i ostali stari
+     * rezultati), a ostale grupe čim koja stigne. Trajanje svake grupe ide u log (oznaka [LOG_TAG]).
+     */
+    private suspend fun search(playlistId: Long, query: String) = coroutineScope {
+        val started = SystemClock.elapsedRealtime()
+        val times = ConcurrentHashMap<String, Long>()
+        fun <T> timed(name: String, block: suspend () -> T): Deferred<T> = async {
+            val start = SystemClock.elapsedRealtime()
+            block().also { times[name] = SystemClock.elapsedRealtime() - start }
+        }
+        val needle = VodSearch.normalize(query)
+        val programs = timed("programs") { channels.searchPrograms(playlistId, query, GROUP_LIMIT) }
+        val movies = timed("movies") { searchVod(VodKind.MOVIES, needle) }
+        val series = timed("series") { searchVod(VodKind.SERIES, needle) }
+        val channelHits = timed("channels") { channels.searchTop(playlistId, query, GROUP_LIMIT) }.await()
+        _state.update { it.copy(searched = query, channels = channelHits, programs = emptyList(), movies = emptyList(), series = emptyList()) }
+        coroutineScope {
+            launch { programs.await().let { hits -> _state.update { it.copy(programs = hits) } } }
+            launch { movies.await().let { hits -> _state.update { it.copy(movies = hits) } } }
+            launch { series.await().let { hits -> _state.update { it.copy(series = hits) } } }
+        }
+        Log.i(
+            LOG_TAG,
+            "\"$query\" ${SystemClock.elapsedRealtime() - started} ms: " +
+                listOf("channels", "programs", "movies", "series").joinToString { "$it ${times[it]} ms" },
+        )
     }
 
     /** Liste bez filmova i serija (M3U) ovde samo ne daju rezultate. */
     private suspend fun searchVod(kind: VodKind, needle: String): List<VodItem> {
         // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
         val favorites = try {
-            vodFavoriteIds(vod, kind).first()
+            vod.searchFavorites(kind)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -192,9 +221,11 @@ class SearchAllViewModel @Inject constructor(
         }
     }
 
-    private companion object {
-        const val SEARCH_DELAY_MS = 400L
+    companion object {
+        /** Najkraći upit koji se traži. */
         const val MIN_QUERY = 2
-        const val GROUP_LIMIT = 30
+        private const val SEARCH_DELAY_MS = 400L
+        private const val GROUP_LIMIT = 30
+        private const val LOG_TAG = "GlowboxSearch"
     }
 }
