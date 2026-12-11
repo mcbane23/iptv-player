@@ -58,15 +58,16 @@ fun MobileSendBackupToTvScreen(
     }
 
     AppScaffold { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // Zaglavlje sa strelicom nazad, kao „Pošalji na TV” i ostali ekrani na telefonu.
+        SectionTopBar(title = stringResource(R.string.backup_send_title), onBack = onClose)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(text = stringResource(R.string.backup_send_title), style = MaterialTheme.typography.headlineSmall)
             state.fileName?.let { Body(stringResource(R.string.backup_send_file, it)) }
             when {
                 state.loading -> CircularProgressIndicator()
@@ -146,6 +147,7 @@ fun MobileSendBackupToTvScreen(
                     Text(stringResource(if (state.canSend) R.string.action_cancel else R.string.action_close))
                 }
             }
+        }
         }
     }
 }

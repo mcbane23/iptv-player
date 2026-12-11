@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -165,7 +166,7 @@ fun MobilePlaylistsScreen(
 /** Jedan prekidač za sve liste: naziv, opis ispod njega i prekidač desno. */
 @Composable
 private fun MergeSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = Glass.CardShape, color = Glass.Fill, border = BorderStroke(1.dp, Glass.Border), modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -203,7 +204,13 @@ private fun PlaylistCard(
     onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Card(onClick = { if (!playlist.isActive) onSelect() }, modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        onClick = { if (!playlist.isActive) onSelect() },
+        shape = Glass.CardShape,
+        color = Glass.Fill,
+        border = BorderStroke(1.dp, Glass.Border),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
             modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
