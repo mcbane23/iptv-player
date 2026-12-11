@@ -1,4 +1,4 @@
-id: cbb-4
+id: cbb-5
 wait 20
 bench arena
 wait 150
