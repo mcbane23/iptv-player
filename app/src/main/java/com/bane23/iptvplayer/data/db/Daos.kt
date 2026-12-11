@@ -688,6 +688,32 @@ interface EpgDao {
     @Insert
     suspend fun insertAll(programs: List<EpgProgramEntity>)
 
+    /** Emisije vodiča koji se upravo preuzima, vidi [EpgImportEntity]. */
+    @Insert
+    suspend fun insertImport(programs: List<EpgImportEntity>)
+
+    @Query("DELETE FROM epg_import WHERE playlistId = :playlistId")
+    suspend fun clearImport(playlistId: Long)
+
+    /** Najveći ID u preuzetom vodiču liste (0 kad je prazan). */
+    @Query("SELECT COALESCE(MAX(id), 0) FROM epg_import WHERE playlistId = :playlistId")
+    suspend fun lastImportId(playlistId: Long): Long
+
+    /** Prebacuje deo preuzetog vodiča (ID-jevi posle [after], do [upTo]) u emisije. */
+    @Query(
+        "INSERT INTO epg_programs (playlistId, channelKey, startMs, stopMs, title, description, generation) " +
+            "SELECT playlistId, channelKey, startMs, stopMs, title, description, generation FROM epg_import " +
+            "WHERE playlistId = :playlistId AND id > :after AND id <= :upTo ORDER BY id",
+    )
+    suspend fun moveImport(playlistId: Long, after: Long, upTo: Long)
+
+    /** Briše najviše [limit] emisija starih učitavanja liste; vraća broj obrisanih. */
+    @Query(
+        "DELETE FROM epg_programs WHERE id IN (SELECT id FROM epg_programs WHERE playlistId = :playlistId " +
+            "AND generation != :generation LIMIT :limit)",
+    )
+    suspend fun deleteOtherGenerationsPart(playlistId: Long, generation: Long, limit: Int): Int
+
     /** Emisija koja je u toku i one posle nje. */
     @Query(
         "SELECT * FROM epg_programs WHERE playlistId = :playlistId AND channelKey = :channelKey " +

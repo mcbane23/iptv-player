@@ -237,6 +237,24 @@ data class EpgProgramEntity(
     val generation: Long,
 )
 
+/**
+ * Emisije vodiča dok se vodič preuzima (vidi `EpgRepository.import`). Nijedan ekran ne čita ovu tabelu, pa
+ * upis u nju ne tera spiskove da se ponovo čitaju; u `epg_programs` se emisije prebace na kraju, u kratkim
+ * delovima. Ranije su emisije išle pravo u `epg_programs`, u transakcijama od po 8 s, a za to vreme su svi
+ * ostali upiti čekali (zastajkivanje pri listanju, Bane 11. 12. 2026).
+ */
+@Entity(tableName = "epg_import")
+data class EpgImportEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val playlistId: Long,
+    val channelKey: String,
+    val startMs: Long,
+    val stopMs: Long,
+    val title: String,
+    val description: String?,
+    val generation: Long,
+)
+
 /** Dokle je korisnik stigao sa filmom ili epizodom, za nastavak gledanja. */
 @Entity(
     tableName = "watch_progress",

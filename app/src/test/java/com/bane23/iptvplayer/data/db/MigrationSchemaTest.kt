@@ -26,6 +26,11 @@ class MigrationSchemaTest {
     }
 
     @Test
+    fun `epg_import table matches Room`() {
+        assertTrue(EpgImportSql.CREATE_TABLE, EpgImportSql.CREATE_TABLE in generated)
+    }
+
+    @Test
     fun `new channel columns match Room`() {
         val channels = generated.lines().first { "CREATE TABLE IF NOT EXISTS `channels`" in it }
         for (column in listOf(
