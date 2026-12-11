@@ -523,8 +523,29 @@ class VodRepository @Inject constructor(
      */
     suspend fun items(kind: VodKind, categoryId: String): List<VodItem> {
         val locked = lockedContent(kind)
-        val all = loadItems(kind, categoryId)
+        val all = (if (categoryId != ALL_CATEGORIES) storedCategory(kind, categoryId) else null) ?: loadItems(kind, categoryId)
         return withoutLockedItems(all, locked)
+    }
+
+    /**
+     * Kategorija iz spiska upisanog u bazu (vidi [VodCatalogStore]): bez posebnog zahteva serveru i bez
+     * fajla po kategoriji. Null kad spisak još nije upisan ili kategorije u njemu nema (tada ide kao ranije,
+     * sa servera). Kad je lista u međuvremenu osvežena, prikazuje se upisani spisak, a novi se preuzima u
+     * pozadini i javlja kroz [updates].
+     */
+    private suspend fun storedCategory(kind: VodKind, categoryId: String): List<VodItem>? = withContext(Dispatchers.IO) {
+        val session = try {
+            session()
+        } catch (_: Exception) {
+            return@withContext null
+        }
+        val signature = disk.readDbSignature(session.playlistId, kind) ?: return@withContext null
+        val items = catalogStore.category(session.playlistId, kind, categoryId)
+        if (items.isEmpty()) return@withContext null
+        if (!signature.startsWith(catalogSignaturePrefix(session.stamp))) {
+            writeScope.launch { runCatching { allItems(kind) } }
+        }
+        items
     }
 
     /** Da li je film, odnosno serija, sada zaključan: pojedinačno ili kroz svoju kategoriju. */
@@ -858,8 +879,11 @@ class VodRepository @Inject constructor(
                 val list = loadItems(kind, ALL_CATEGORIES)
                 val signature = catalogSignature(session.stamp, list)
                 if (disk.readDbSignature(session.playlistId, kind) == signature) return@launch
+                val first = disk.readDbSignature(session.playlistId, kind) == null
                 catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
                 disk.writeDbSignature(session.playlistId, kind, signature)
+                // Ekran koji je prikazao stariji spisak iz baze tiho prelazi na novi.
+                if (!first) _updates.emit(kind)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

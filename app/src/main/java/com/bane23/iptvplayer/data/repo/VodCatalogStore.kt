@@ -40,6 +40,10 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 
     suspend fun count(playlistId: Long, kind: VodKind): Int = dao.count(playlistId, kindKey(kind))
 
+    /** Sadržaj kategorije iz baze, redom kojim ga šalje provajder; prazno kad je nema u upisanom spisku. */
+    suspend fun category(playlistId: Long, kind: VodKind, categoryId: String): List<VodItem> =
+        dao.inCategory(playlistId, kindKey(kind), categoryId).map { it.toVodItem() }
+
     companion object {
         private const val BATCH = 1_000
 
@@ -54,8 +58,11 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 internal fun catalogSignature(stamp: Long, items: List<VodItem>): String {
     var sum = 0L
     items.forEachIndexed { index, item -> sum = sum * 31 + item.id * (index + 1) + item.added }
-    return "v1:$stamp:${items.size}:$sum"
+    return "${catalogSignaturePrefix(stamp)}${items.size}:$sum"
 }
+
+/** Početak otiska spiska preuzetog posle osvežavanja liste [stamp]. */
+internal fun catalogSignaturePrefix(stamp: Long): String = "v1:$stamp:"
 
 /** Red tabele `vod_items` za stavku [item]; sve izvedene kolone se računaju ovde, jednom. */
 internal fun vodItemEntity(playlistId: Long, kind: String, position: Int, item: VodItem, categoryName: String?): VodItemEntity {

@@ -39,15 +39,14 @@ class BenchReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val query = intent.getStringExtra("query") ?: "arena"
-        val pending = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        // Bez goAsync: merenje traje duže od roka za prijemnik, a aplikacija je na ekranu, pa proces ostaje.
+        scope.launch {
             try {
                 run(query)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.e(TAG, "BENCH FAILED", e)
             } finally {
                 Log.i(TAG, "BENCH DONE")
-                pending.finish()
             }
         }
     }
@@ -108,6 +107,7 @@ class BenchReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         const val TAG = "GlowboxBench"
         const val PAGE = 60
         const val DEEP_KEY = 150_000

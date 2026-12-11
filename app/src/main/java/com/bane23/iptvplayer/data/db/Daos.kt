@@ -1172,6 +1172,10 @@ interface VodItemDao {
     @Query("SELECT COUNT(*) FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
     suspend fun count(playlistId: Long, kind: String): Int
 
+    /** Sadržaj jedne kategorije, redom kojim ga šalje provajder. */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND categoryId = :categoryId ORDER BY position")
+    suspend fun inCategory(playlistId: Long, kind: String, categoryId: String): List<VodItemEntity>
+
     /**
      * Stavka bez TMDB ID-ja ide u grupu stavke sa TMDB ID-jem koja ima isti sređen naziv i godinu (godina 0
      * odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama.
