@@ -8,6 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -66,7 +69,7 @@ class LockRepository @Inject constructor(
     /** Ključevi onoga što je sada nedostupno (prazno kad nema PIN-a ili je otključano). */
     val activeKeys: Flow<Set<String>> = combine(settings.pinRecord, lockedKeys, _unlocked) { pin, keys, open ->
         if (pin == null || open) emptySet() else keys
-    }
+    }.distinctUntilChanged()
 
     suspend fun activeKeysNow(): Set<String> = activeKeys.first()
 
@@ -82,16 +85,7 @@ class LockRepository @Inject constructor(
     suspend fun strictKeysNow(): Set<String> = strictKeys.first()
 
     /** Kanali koji se ne prikazuju u mešovitim spiskovima, vidi [strictKeys]. */
-    val strictChannelLocks: Flow<ChannelLocks> = combine(strictKeys, db.categoryDao().observeAllLive()) { keys, categories ->
-        if (keys.isEmpty()) {
-            ChannelLocks.NONE
-        } else {
-            ChannelLocks(
-                categoryIds = categories.filter { liveKey(it.playlistId, it.name) in keys }.mapTo(HashSet()) { it.id },
-                channelKeys = keys.filterTo(HashSet()) { it.startsWith(CHANNEL_ITEM_PREFIX) },
-            )
-        }
-    }.distinctUntilChanged()
+    val strictChannelLocks: Flow<ChannelLocks> = channelLocksOf(strictKeys)
 
     suspend fun strictChannelLocksNow(): ChannelLocks = strictChannelLocks.first()
 
@@ -99,18 +93,28 @@ class LockRepository @Inject constructor(
      * Kanali koji su sada nedostupni ([activeKeys]): za pretragu, gde se zaključano vidi kad je PIN unet
      * (Bane, 10. 12. 2026). Početna i omiljeni i dalje koriste [strictChannelLocks].
      */
-    val activeChannelLocks: Flow<ChannelLocks> = combine(activeKeys, db.categoryDao().observeAllLive()) { keys, categories ->
-        if (keys.isEmpty()) {
-            ChannelLocks.NONE
-        } else {
-            ChannelLocks(
-                categoryIds = categories.filter { liveKey(it.playlistId, it.name) in keys }.mapTo(HashSet()) { it.id },
-                channelKeys = keys.filterTo(HashSet()) { it.startsWith(CHANNEL_ITEM_PREFIX) },
-            )
-        }
-    }.distinctUntilChanged()
+    val activeChannelLocks: Flow<ChannelLocks> = channelLocksOf(activeKeys)
 
     suspend fun activeChannelLocksNow(): ChannelLocks = activeChannelLocks.first()
+
+    /**
+     * Kategorije se čitaju samo dok nešto jeste zaključano: bez PIN-a (najčešće) promene u tabeli kategorija
+     * ne prave nove spiskove ključeva na glavnoj niti.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun channelLocksOf(keysFlow: Flow<Set<String>>): Flow<ChannelLocks> = keysFlow.flatMapLatest { keys ->
+        if (keys.isEmpty()) {
+            flowOf(ChannelLocks.NONE)
+        } else {
+            val channelKeys = keys.filterTo(HashSet()) { it.startsWith(CHANNEL_ITEM_PREFIX) }
+            db.categoryDao().observeAllLive().map { categories ->
+                ChannelLocks(
+                    categoryIds = categories.filter { liveKey(it.playlistId, it.name) in keys }.mapTo(HashSet()) { it.id },
+                    channelKeys = channelKeys,
+                )
+            }
+        }
+    }.distinctUntilChanged()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -119,7 +123,11 @@ class LockRepository @Inject constructor(
         // promeni izbor kategorija i kad osvežavanje liste upiše kategorije iznova.
         scope.launch {
             combine(activeKeys, db.categoryDao().observeAllLive()) { keys, categories ->
-                categories.filter { (liveKey(it.playlistId, it.name) in keys) != it.locked }
+                if (keys.isEmpty()) {
+                    categories.filter { it.locked }
+                } else {
+                    categories.filter { (liveKey(it.playlistId, it.name) in keys) != it.locked }
+                }
             }.distinctUntilChanged().collect { wrong ->
                 try {
                     val (toUnlock, toLock) = wrong.partition { it.locked }
@@ -149,7 +157,7 @@ class LockRepository @Inject constructor(
         // već zapamćeno briše se čim se kategorija zaključa (i posle osvežavanja liste).
         scope.launch {
             combine(settings.lockedCategories, db.categoryDao().observeAllLive()) { keys, categories ->
-                categories.filter { liveKey(it.playlistId, it.name) in keys }.map { it.id }.toSet()
+                if (keys.isEmpty()) emptySet() else categories.filter { liveKey(it.playlistId, it.name) in keys }.map { it.id }.toSet()
             }.distinctUntilChanged().collect { ids ->
                 try {
                     ids.chunked(ID_CHUNK).forEach { db.historyDao().deleteOfCategories(it) }
