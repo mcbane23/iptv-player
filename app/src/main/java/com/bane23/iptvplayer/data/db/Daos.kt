@@ -1230,17 +1230,4 @@ interface VodItemDao {
             "AND extension != '' ORDER BY position LIMIT 1",
     )
     suspend fun firstWithExtension(playlistId: Long, kind: String): VodItemEntity?
-
-    /**
-     * Stavka bez TMDB ID-ja ide u grupu stavke sa TMDB ID-jem koja ima isti sređen naziv i godinu (godina 0
-     * odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama.
-     */
-    @Query(
-        "UPDATE vod_items SET groupKey = COALESCE((SELECT 't' || b.tmdbId FROM vod_items b " +
-            "WHERE b.playlistId = vod_items.playlistId AND b.kind = vod_items.kind AND b.nameKey = vod_items.nameKey " +
-            "AND b.tmdbId > 0 AND (b.year = vod_items.year OR b.year = 0 OR vod_items.year = 0) " +
-            "ORDER BY b.position LIMIT 1), groupKey) " +
-            "WHERE playlistId = :playlistId AND kind = :kind AND (tmdbId IS NULL OR tmdbId <= 0) AND nameKey != ''",
-    )
-    suspend fun joinNameGroups(playlistId: Long, kind: String)
 }

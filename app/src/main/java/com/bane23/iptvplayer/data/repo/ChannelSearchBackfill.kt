@@ -18,8 +18,8 @@ import kotlinx.coroutines.launch
  * kanali je dobijaju pri upisu, pa ovo radi samo jednom posle ažuriranja aplikacije. Dok nije gotovo,
  * pretraga uz promašeno slovo koristi stari, sporiji put ([ready] je false).
  *
- * Sve ide u jednoj transakciji: svaka transakcija nad kanalima ponovo učitava otvorene spiskove, a
- * na slabom TV-u su mnoge male transakcije već rušile aplikaciju (uvoz vodiča).
+ * Upisuje se po 5.000 kanala u transakciji: jedna velika transakcija bi za to vreme zadržala sve ostale
+ * upite (ekrani bi stajali na učitavanju), a mnogo malih bi stalno ponovo učitavalo otvorene spiskove.
  */
 @Singleton
 class ChannelSearchBackfill @Inject constructor(
@@ -45,15 +45,15 @@ class ChannelSearchBackfill @Inject constructor(
                 // Posle ažuriranja ne otima procesor dok se prvi ekran crta, ni dok se gleda.
                 while (!StartupQuiet.await()) Unit
                 var filled = 0
-                db.withTransaction {
-                    var after = 0L
-                    while (true) {
-                        val rows = dao.withoutSearchName(after, CHUNK)
-                        if (rows.isEmpty()) break
-                        for (row in rows) dao.setSearchName(row.id, SearchText.searchColumn(row.name))
-                        filled += rows.size
-                        after = rows.last().id
-                    }
+                var after = 0L
+                while (true) {
+                    val rows = dao.withoutSearchName(after, CHUNK)
+                    if (rows.isEmpty()) break
+                    val values = rows.map { it.id to SearchText.searchColumn(it.name) }
+                    // Kratke transakcije: dok traje upis, ostali upiti čekaju.
+                    db.withTransaction { for ((id, name) in values) dao.setSearchName(id, name) }
+                    filled += rows.size
+                    after = rows.last().id
                 }
                 Log.i(TAG, "searchName popunjen za $filled kanala")
                 ready = true
