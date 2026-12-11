@@ -1,11 +1,11 @@
 package com.bane23.iptvplayer.data.repo
 
-import android.os.SystemClock
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
 import com.bane23.iptvplayer.data.db.EpgChannelEntity
 import com.bane23.iptvplayer.data.db.EpgLinkEntity
+import com.bane23.iptvplayer.data.db.EpgImportEntity
 import com.bane23.iptvplayer.data.db.EpgProgramEntity
 import com.bane23.iptvplayer.data.db.PlaylistEntity
 import com.bane23.iptvplayer.work.EpgScheduler
@@ -30,6 +30,7 @@ import javax.net.ssl.SSLException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -121,11 +122,15 @@ class EpgRepository @Inject constructor(
                 true
             } catch (e: CancellationException) {
                 // Otkazana korutina ne može više ništa da upiše, pa se delimično učitan vodič briše ovako.
-                withContext(NonCancellable) { epgDao.deleteGeneration(playlistId, generation) }
+                withContext(NonCancellable) {
+                    epgDao.deleteGeneration(playlistId, generation)
+                    epgDao.clearImport(playlistId)
+                }
                 setProgress(playlistId, Progress())
                 throw e
             } catch (e: Exception) {
                 epgDao.deleteGeneration(playlistId, generation)
+                epgDao.clearImport(playlistId)
                 // Poruka izuzetka može da sadrži adresu sa lozinkom, zato se prikazuje samo vrsta greške.
                 val detail = if (e is HttpStatusException) "HTTP ${e.code}" else e.javaClass.simpleName
                 setProgress(playlistId, Progress(error = detail))
@@ -253,7 +258,8 @@ class EpgRepository @Inject constructor(
         val archiveFrom = now - KEEP_ARCHIVE_MS
         val to = now + KEEP_FUTURE_MS
         val previewTo = now + KEEP_PREVIEW_MS
-        val batch = ArrayList<EpgProgramEntity>(BATCH_SIZE)
+        val batch = ArrayList<EpgImportEntity>(BATCH_SIZE)
+        epgDao.clearImport(playlist.id)
 
         suspend fun take(item: XmltvItem) {
             when (item) {
@@ -282,7 +288,7 @@ class EpgRepository @Inject constructor(
                         return
                     }
                     batch.add(
-                        EpgProgramEntity(
+                        EpgImportEntity(
                             playlistId = playlist.id,
                             channelKey = key,
                             startMs = start,
@@ -293,7 +299,7 @@ class EpgRepository @Inject constructor(
                         ),
                     )
                     if (batch.size >= BATCH_SIZE) {
-                        epgDao.insertAll(ArrayList(batch))
+                        epgDao.insertImport(ArrayList(batch))
                         batch.clear()
                     }
                 }
@@ -303,20 +309,26 @@ class EpgRepository @Inject constructor(
         openGuide(url, playlist.userAgent).use { stream ->
             val reader = TextCharset.reader(stream)
             val items = XmltvParser.parse(reader).iterator()
-            // Upis ide u transakcijama od po nekoliko sekundi, a ne posle svakih 1.000 emisija: svaki upis
-            // u tabelu emisija tera sve otvorene spiskove (Uživo, Vodič, Početna) da se pročitaju iznova, a
-            // na listi od 45.000 kanala to je na TV-u gušilo procesor i memoriju dok traje učitavanje vodiča.
-            while (items.hasNext()) {
-                db.withTransaction {
-                    val until = SystemClock.elapsedRealtime() + WRITE_WINDOW_MS
-                    while (items.hasNext() && SystemClock.elapsedRealtime() < until) take(items.next())
-                    if (batch.isNotEmpty()) {
-                        epgDao.insertAll(ArrayList(batch))
-                        batch.clear()
-                    }
-                }
+            // Emisije idu prvo u pomoćnu tabelu (vidi EpgImportEntity), po 1.000 u kratkom upisu: nijedan
+            // ekran je ne čita, pa se spiskovi ne čitaju iznova, a baza nije zauzeta duže od trena.
+            while (items.hasNext()) take(items.next())
+            if (batch.isNotEmpty()) {
+                epgDao.insertImport(ArrayList(batch))
+                batch.clear()
             }
         }
+
+        // Prebacivanje u emisije ide u kratkim delovima sa predahom, da ostali upiti (listanje kanala,
+        // filmovi) ne čekaju. Dok traje, vodič ima i stare i nove emisije, kao i ranije tokom učitavanja.
+        val lastId = epgDao.lastImportId(playlist.id)
+        var after = 0L
+        while (after < lastId) {
+            val upTo = minOf(after + MOVE_CHUNK, lastId)
+            epgDao.moveImport(playlist.id, after, upTo)
+            after = upTo
+            delay(MOVE_PAUSE_MS)
+        }
+        epgDao.clearImport(playlist.id)
 
         db.withTransaction {
             for ((key, ids) in matchedByName) {
@@ -331,9 +343,10 @@ class EpgRepository @Inject constructor(
                 val before = epgDao.firstStart(playlist.id, key, generation) ?: Long.MAX_VALUE
                 epgDao.adoptEarlier(playlist.id, key, generation, before)
             }
-            epgDao.deleteOtherGenerations(playlist.id, generation)
             playlistDao.markEpgRefreshed(playlist.id, System.currentTimeMillis())
         }
+        // Stare emisije se brišu u delovima, iz istog razloga.
+        while (epgDao.deleteOtherGenerationsPart(playlist.id, generation, MOVE_CHUNK) > 0) delay(MOVE_PAUSE_MS)
     }
 
     private suspend fun prune(now: Long) = epgDao.deleteEndedBefore(now - KEEP_PAST_MS, now - KEEP_ARCHIVE_MS)
@@ -393,8 +406,11 @@ class EpgRepository @Inject constructor(
         const val KEEP_PREVIEW_MS = 8 * HOUR_MS
         const val STALE_AFTER_MS = 6 * HOUR_MS
         const val BATCH_SIZE = 1_000
-        /** Najduže trajanje jedne transakcije upisa vodiča (vidi [import]). */
-        const val WRITE_WINDOW_MS = 8_000L
+        /** Emisija po jednom koraku prebacivanja i brisanja (kratka transakcija, vidi [import]). */
+        const val MOVE_CHUNK = 2_000L
+
+        /** Predah između koraka, da drugi upiti dođu na red. */
+        const val MOVE_PAUSE_MS = 150L
         const val ID_CHUNK = 500
         const val MAX_DESCRIPTION = 1_000
         const val IO_BUFFER = 64 * 1024
