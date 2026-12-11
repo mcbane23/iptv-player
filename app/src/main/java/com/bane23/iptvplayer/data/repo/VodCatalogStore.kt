@@ -76,7 +76,7 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
      * Stavka koje nema u upisanom spisku (npr. omiljena iz starijeg spiska) traži se po svom TMDB ID-ju,
      * odnosno nazivu i godini. Dva upita po 500 stavki, umesto celog spiska u memoriji.
      */
-    suspend fun versionGroups(playlistId: Long, kind: VodKind, items: List<VodItem>): VersionGroups {
+    internal suspend fun versionGroups(playlistId: Long, kind: VodKind, items: List<VodItem>): VersionGroups {
         val kindKey = kindKey(kind)
         val groupOf = HashMap<Long, String>(items.size * 2)
         for (chunk in items.map { it.id }.distinct().chunked(CHUNK)) {
