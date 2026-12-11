@@ -65,6 +65,9 @@ object Glass {
     const val SELECTED_FILL = 0.20f
     const val SELECTED_BORDER = 0.65f
     const val HALO = 0.16f
+
+    /** Neprovidnost bočnih panela na TV-u (izbori, raspored kanala, meniji plejera), boja je `surface`. */
+    const val SIDE_PANEL = 0.94f
 }
 
 private val GlassFill = Color.White.copy(alpha = 0.06f)

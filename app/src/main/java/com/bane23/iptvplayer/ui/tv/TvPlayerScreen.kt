@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import android.view.KeyEvent as AndroidKeyEvent
 import com.bane23.iptvplayer.ui.common.FavoriteListsViewModel
 import androidx.activity.compose.BackHandler
@@ -777,7 +778,7 @@ private fun ChannelListPanel(
             .tvKeepFocus()
             .fillMaxHeight()
             .fillMaxWidth(0.4f)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
             .padding(start = 48.dp, end = 16.dp, top = 27.dp, bottom = 27.dp),
     ) {
         items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->

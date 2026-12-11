@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
 import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
@@ -593,7 +594,7 @@ private fun ChannelListPanel(
             .fillMaxHeight()
             .widthIn(max = 360.dp)
             .fillMaxWidth(0.85f)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
             .safeDrawingPadding(),
     ) {
         items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->

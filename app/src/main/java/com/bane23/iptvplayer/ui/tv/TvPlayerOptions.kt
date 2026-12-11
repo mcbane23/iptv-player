@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
@@ -347,7 +348,7 @@ fun TvChoicePanel(
                     Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(0.32f)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
                         .padding(start = 16.dp, end = 48.dp, top = 27.dp, bottom = 27.dp)
                 },
             ),
