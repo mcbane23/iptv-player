@@ -93,7 +93,7 @@ private fun TvMenuRow(
                 if (focused) {
                     Modifier
                         .background(Color.Black.copy(alpha = 0.85f), MenuRowShape)
-                        .border(2.dp, primary, MenuRowShape)
+                        .border(3.dp, primary, MenuRowShape)
                 } else {
                     Modifier
                 },

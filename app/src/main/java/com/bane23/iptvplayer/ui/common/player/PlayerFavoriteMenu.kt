@@ -161,7 +161,7 @@ fun PlayerFavoriteNameBox(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focus)
-                    .border(2.dp, primary, fieldShape)
+                    .border(3.dp, primary, fieldShape)
                     .padding(horizontal = 10.dp, vertical = 9.dp),
             )
             if (button) {
