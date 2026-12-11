@@ -6,6 +6,8 @@ import com.bane23.iptvplayer.data.db.VodItemEntity
 import com.bane23.iptvplayer.data.text.SearchText
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Spiskovi filmova i serija u bazi (tabela `vod_items`). Ceo spisak liste se upisuje odjednom kad stigne,
@@ -23,18 +25,15 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
      */
     suspend fun replace(playlistId: Long, kind: VodKind, items: List<VodItem>, categoryNames: Map<String, String>) {
         val kindKey = kindKey(kind)
+        // Redovi se pripreme pre transakcije, da baza bude zauzeta samo za sam upis.
+        val rows = withContext(Dispatchers.Default) {
+            joinNameGroups(items.mapIndexed { position, item ->
+                vodItemEntity(playlistId, kindKey, position, item, item.categoryId?.let(categoryNames::get))
+            })
+        }
         db.withTransaction {
             dao.deleteKind(playlistId, kindKey)
-            val batch = ArrayList<VodItemEntity>(BATCH)
-            items.forEachIndexed { position, item ->
-                batch.add(vodItemEntity(playlistId, kindKey, position, item, item.categoryId?.let(categoryNames::get)))
-                if (batch.size == BATCH) {
-                    dao.insertAll(batch)
-                    batch.clear()
-                }
-            }
-            if (batch.isNotEmpty()) dao.insertAll(batch)
-            dao.joinNameGroups(playlistId, kindKey)
+            for (batch in rows.chunked(BATCH)) dao.insertAll(batch)
         }
     }
 
@@ -153,6 +152,25 @@ internal fun groupKeyOf(itemId: Long, tmdb: Long?, nameKey: String, year: Int): 
     tmdb != null -> "t$tmdb"
     nameKey.isNotEmpty() -> "n$nameKey/$year"
     else -> "i$itemId"
+}
+
+/**
+ * Stavka bez TMDB ID-ja ide u grupu prve stavke (po redu iz spiska) sa TMDB ID-jem koja ima isti sređen naziv
+ * i godinu (godina 0 odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama. Računa se u
+ * memoriji, jednim prolazom: isto to kao jedna SQL naredba sa podupitom za svaki red trajalo je na velikom
+ * spisku više minuta i za to vreme držalo bazu (Filmovi i Serije su stajali na učitavanju, 11. 12. 2026).
+ */
+internal fun joinNameGroups(rows: List<VodItemEntity>): List<VodItemEntity> {
+    val withTmdb = HashMap<String, MutableList<VodItemEntity>>()
+    for (row in rows) {
+        if (row.tmdbId != null && row.nameKey.isNotEmpty()) withTmdb.getOrPut(row.nameKey) { ArrayList(1) }.add(row)
+    }
+    if (withTmdb.isEmpty()) return rows
+    return rows.map { row ->
+        if (row.tmdbId != null || row.nameKey.isEmpty()) return@map row
+        val anchor = withTmdb[row.nameKey]?.firstOrNull { it.year == row.year || it.year == 0 || row.year == 0 }
+        if (anchor == null) row else row.copy(groupKey = "t${anchor.tmdbId}")
+    }
 }
 
 /** Stavka spiska iz reda baze. */

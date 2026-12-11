@@ -78,4 +78,21 @@ class VodCatalogStoreTest {
         assertEquals(listOf(a, b), groups.versions(a))
         assertEquals(listOf(b), groups.versions(b))
     }
+
+    @Test
+    fun `items without tmdb join the first tmdb title with the same name and year`() {
+        val rows = listOf(
+            vodItemEntity(1, "movie", 0, item(1, "EN - Izmišljeni", tmdb = 50, year = 2001), null),
+            vodItemEntity(1, "movie", 1, item(2, "SR - Izmišljeni", year = 2001), null),
+            vodItemEntity(1, "movie", 2, item(3, "DE - Izmišljeni", year = 0), null),
+            vodItemEntity(1, "movie", 3, item(4, "Izmišljeni", year = 1985), null),
+            vodItemEntity(1, "movie", 4, item(5, "", year = 0), null),
+        )
+        val joined = joinNameGroups(rows).map { it.groupKey }
+        assertEquals("t50", joined[0])
+        assertEquals("t50", joined[1])
+        assertEquals("t50", joined[2])
+        assertEquals(rows[3].groupKey, joined[3])
+        assertEquals("i5", joined[4])
+    }
 }
