@@ -101,7 +101,7 @@ internal fun chooseVersion(
  * Verzije naslova u spisku liste ([catalog]). Indeks po TMDB ID-ju se pravi odmah; indeks po nazivu
  * (sporiji, jer se naziv svake stavke sređuje) tek kad zatreba stavka bez TMDB ID-ja.
  */
-internal class VersionIndex(private val catalog: List<VodItem>) {
+internal class VersionIndex(private val catalog: List<VodItem>) : VersionLookup {
     private val byId: Map<Long, VodItem> = catalog.associateBy { it.id }
     private val position: Map<Long, Int> = HashMap<Long, Int>(catalog.size * 2).also { map ->
         catalog.forEachIndexed { index, item -> map.putIfAbsent(item.id, index) }
@@ -125,7 +125,7 @@ internal class VersionIndex(private val catalog: List<VodItem>) {
      * Sve verzije naslova kome pripada [item], redom iz spiska liste; bar sama stavka. Stavka koje nema
      * u spisku (npr. omiljeni iz starijeg spiska) traži se po svom TMDB ID-ju, nazivu i godini.
      */
-    fun versions(item: VodItem): List<VodItem> {
+    override fun versions(item: VodItem): List<VodItem> {
         val own = byId[item.id] ?: item
         val tmdb = own.tmdb ?: item.tmdb
         val name = favoriteNameKey(own.name)
@@ -152,6 +152,17 @@ internal class VersionIndex(private val catalog: List<VodItem>) {
     fun key(item: VodItem): String = titleKey(versions(item).ifEmpty { listOf(item) })
 }
 
+/** Verzije naslova kome pripada stavka. */
+internal interface VersionLookup {
+    /** Sve verzije naslova kome pripada [item], redom iz spiska liste; bar sama stavka. */
+    fun versions(item: VodItem): List<VodItem>
+}
+
+/** Verzije pročitane iz baze za određene stavke (vidi VodCatalogStore.versionGroups), po ID-ju stavke. */
+internal class VersionGroups(private val byItem: Map<Long, List<VodItem>>) : VersionLookup {
+    override fun versions(item: VodItem): List<VodItem> = byItem[item.id].orEmpty().ifEmpty { listOf(item) }
+}
+
 /** Ključ naslova od njegovih verzija: TMDB ID ako ga neka ima, inače sređen naziv i godina prve. */
 internal fun titleKey(versions: List<VodItem>): String {
     versions.firstNotNullOfOrNull { it.tmdb }?.let { return "t$it" }
@@ -170,7 +181,7 @@ private fun sameYear(a: Int, b: Int): Boolean = a <= 0 || b <= 0 || a == b
  */
 internal fun mergeVersions(
     items: List<VodItem>,
-    index: VersionIndex?,
+    index: VersionLookup?,
     choose: (key: String, versions: List<VodItem>) -> VodItem,
 ): List<VodItem> {
     if (items.isEmpty()) return items

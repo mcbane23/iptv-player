@@ -93,6 +93,18 @@ class VodDiskCache internal constructor(private val root: File) {
         }
     }
 
+    /** Otisak spiska [kind] koji je upisan u bazu (vidi VodCatalogStore, catalogSignature); null kad nije. */
+    fun readDbSignature(playlistId: Long, kind: VodKind): String? =
+        runCatching { file(playlistId, kind, DB_STAMP).readText().trim() }.getOrNull()
+
+    fun writeDbSignature(playlistId: Long, kind: VodKind, signature: String) {
+        val file = file(playlistId, kind, DB_STAMP)
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(signature)
+        }
+    }
+
     fun readHomeChannels(playlistId: Long): VodCached<HomeChannels>? =
         read(File(File(root, playlistId.toString()), HOME_CHANNELS)) { input -> decodeHomeChannels(input, playlistId) }
 
@@ -158,6 +170,7 @@ class VodDiskCache internal constructor(private val root: File) {
         const val VERSIONS = "continue-versions"
         const val HOME_CHANNELS = "home-channels"
         const val ADDED_CHECKED = "added-checked"
+        const val DB_STAMP = "db-stamp"
 
         /** Menja se kad se promeni zapis, pa se stari fajlovi samo zanemare. */
         const val VERSION = 1

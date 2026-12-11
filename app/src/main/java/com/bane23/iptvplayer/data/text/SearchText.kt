@@ -16,6 +16,24 @@ object SearchText {
         Normalizer.normalize(text.trim().lowercase().replace("đ", "dj"), Normalizer.Form.NFD).replace(marks, "")
 
     /**
+     * Vrednost kolone `searchName`: [normalize] naziva, a za naziv bez ijednog slova razmak, jer prazna
+     * vrednost znači da kolona još nije popunjena (kanali upisani pre nje).
+     */
+    fun searchColumn(name: String): String = normalize(name).ifEmpty { " " }
+
+    /**
+     * Dva dela sređenog [needle] (prva i druga polovina). Naziv koji sadrži [needle] uz jednu grešku
+     * sigurno sadrži bar jedan deo bez greške, jer greška pogađa samo jednu polovinu: baza zato prvo
+     * izdvoji samo takve nazive, a [near] proverava samo njih. Za upit kraći od [MIN_NEAR_LENGTH] oba
+     * dela su ceo upit (tada se traži samo poklapanje bez kvačica).
+     */
+    fun nearParts(needle: String): Pair<String, String> {
+        if (needle.length < MIN_NEAR_LENGTH) return needle to needle
+        val half = needle.length / 2
+        return needle.substring(0, half) to needle.substring(half)
+    }
+
+    /**
      * Da li se [needle] nalazi negde u [text] uz najviše jednu grešku (zamenjeno, ispušteno ili
      * suvišno slovo). Oba teksta treba da su već prošla kroz [normalize].
      */

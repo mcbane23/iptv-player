@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.bane23.iptvplayer.data.text.SearchText
 import com.bane23.iptvplayer.domain.CategoryType
 import com.bane23.iptvplayer.domain.PlaylistType
 
@@ -141,6 +142,19 @@ data class ChannelEntity(
     val variantKey: String? = null,
     /** Radio stanica (vidi `RadioMatch`): Xtream oznaka za radio ili kategorija „Radio”. */
     val radio: Boolean = false,
+    /**
+     * Naziv sređen za pretragu (mala slova, bez kvačica, vidi SearchText.normalize), računa se pri upisu.
+     * Pretraga tako ne čita nazive svih kanala u memoriju (sa 300.000 kanala to je trajalo pola minuta).
+     * Prazno za kanale upisane pre ove kolone, dok ih ne popuni `ChannelSearchBackfill`.
+     */
+    @ColumnInfo(defaultValue = "") val searchName: String = SearchText.searchColumn(name),
+    /**
+     * Korisnik je sakrio kanal ili je kanal pojedinačno zaključan (i zaključavanje sada važi). Održavaju ga
+     * okidači u bazi (vidi `ChannelVisibilitySql`), da spiskovi ne proveravaju druge tabele za svaki kanal.
+     */
+    @ColumnInfo(defaultValue = "0") val userHidden: Boolean = false,
+    /** Stanje kategorije kanala: 1 sakrivena, 2 zaključana, 3 oba; održavaju ga okidači, kao [userHidden]. */
+    @ColumnInfo(defaultValue = "0") val categoryFlags: Int = 0,
 )
 
 /**
@@ -475,6 +489,65 @@ data class PlaylistWithCount(
 data class CategoryWithCount(
     @Embedded val category: CategoryEntity,
     @ColumnInfo(name = "channelCount") val channelCount: Int,
+)
+
+/**
+ * Film ili serija iz spiska Xtream liste. Ceo spisak se upisuje u bazu kad stigne sa servera, pa ekrani
+ * čitaju samo ono što prikazuju, a ne drže ceo katalog u memoriji (desetine hiljada naslova na TV-u sa
+ * malo memorije). Kolone za pretragu, filter i verzije se računaju jednom, pri upisu.
+ */
+@Entity(
+    tableName = "vod_items",
+    primaryKeys = ["playlistId", "kind", "itemId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = PlaylistEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["playlistId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index("playlistId", "kind", "categoryId", "position"),
+        Index("playlistId", "kind", "position"),
+        Index("playlistId", "kind", "added"),
+        Index("playlistId", "kind", "groupKey"),
+        Index("playlistId", "kind", "tmdbId"),
+        Index("playlistId", "kind", "nameKey"),
+    ],
+)
+data class VodItemEntity(
+    val playlistId: Long,
+    /** "movie" ili "series". */
+    val kind: String,
+    /** Xtream ID filma, odnosno serije. */
+    val itemId: Long,
+    /** Mesto u spisku kako ga šalje provajder. */
+    val position: Int,
+    val name: String,
+    val poster: String?,
+    /** Ocena kao tekst za prikaz („7.5”); null kad je nema. */
+    val rating: String?,
+    /** Ocena kao broj, za redosled i filter; 0 kad je nema. */
+    val ratingValue: Double,
+    /** Nastavak fajla filma; za serije null. */
+    val extension: String?,
+    val tmdbId: Long?,
+    /** Kada je dodat na listu (sekunde od 1970); 0 kad panel to ne šalje. */
+    val added: Long,
+    /** Godina izlaska; 0 kad nije poznata. */
+    val year: Int,
+    val categoryId: String?,
+    /** Naziv sređen za pretragu (mala slova, bez kvačica), vidi SearchText.normalize. */
+    val searchName: String,
+    /** Naziv bez oznake jezika, godine i kvaliteta, za prepoznavanje istog naslova. */
+    val nameKey: String,
+    /** Verzija u 4K (iz naziva ili naziva kategorije). */
+    val ultraHd: Boolean,
+    /** Jezik verzije (EN, EXYU, DE…), null kad se ne zna. */
+    val language: String?,
+    /** Ključ naslova: sve verzije istog filma ili serije imaju isti (TMDB ID, a bez njega naziv i godina). */
+    val groupKey: String,
 )
 
 /** Omiljeni film ili serija. Naziv i poster se čuvaju da bi se spisak prikazao bez servera. */

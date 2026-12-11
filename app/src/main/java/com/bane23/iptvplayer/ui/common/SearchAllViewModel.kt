@@ -17,7 +17,6 @@ import com.bane23.iptvplayer.ui.common.vod.vodFavoriteIds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 data class SearchAllUiState(
     val query: String = "",
@@ -95,15 +93,11 @@ class SearchAllViewModel @Inject constructor(
 
     private var searchJob: Job? = null
 
-    /** Spiskovi filmova i serija sa nazivima spremnim za poređenje; učitavaju se pri prvoj pretrazi. */
-    private val vodLists = HashMap<VodKind, List<Pair<String, VodItem>>>()
-
     init {
-        // Promena zaključavanja menja šta sme da se nađe: spiskovi se čitaju iznova, a prikazani
-        // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        // Promena zaključavanja menja šta sme da se nađe: prikazani rezultati se traže ponovo, da
+        // zaključano ne ostane na ekranu.
         viewModelScope.launch {
             vod.activeLockChanges.drop(1).collect {
-                vodLists.clear()
                 val query = _state.value.query
                 if (query.isNotBlank()) setQuery(query, wait = false)
             }
@@ -166,14 +160,6 @@ class SearchAllViewModel @Inject constructor(
 
     /** Liste bez filmova i serija (M3U) ovde samo ne daju rezultate. */
     private suspend fun searchVod(kind: VodKind, needle: String): List<VodItem> {
-        val all = vodLists[kind] ?: try {
-            // Zaključan sadržaj se u pretrazi ne nalazi ni dok je PIN unet (Bane, 2026-12-08).
-            vod.hideLockedInSearch(kind, vod.allItems(kind)).map { VodSearch.normalize(it.name) to it }.also { vodLists[kind] = it }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            return emptyList()
-        }
         // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
         val favorites = try {
             vodFavoriteIds(vod, kind).first()
@@ -182,8 +168,13 @@ class SearchAllViewModel @Inject constructor(
         } catch (_: Exception) {
             emptySet()
         }
-        val hits = withContext(Dispatchers.Default) {
-            com.bane23.iptvplayer.data.text.SearchText.search(all, needle, GROUP_LIMIT) { it.id in favorites }
+        // Zaključan sadržaj se u pretrazi nalazi samo dok je PIN unet (Bane, 10. 12. 2026).
+        val hits = try {
+            vod.search(kind, needle, GROUP_LIMIT, favorites)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return emptyList()
         }
         // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
         // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.

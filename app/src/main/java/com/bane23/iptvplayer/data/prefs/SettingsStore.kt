@@ -24,6 +24,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -136,15 +137,10 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
     }
 
     /**
-     * Da li se spiskovi filmova i serija čuvaju na uređaju, da se Filmovi i Serije otvaraju odmah.
-     * Uključeno dok korisnik ne isključi.
+     * Spiskovi filmova i serija se uvek čuvaju na uređaju (u bazi), da se Filmovi i Serije otvaraju odmah;
+     * podešavanje za to je uklonjeno (Bane, 11. 12. 2026), a ranije isključeno više ne važi.
      */
-    val vodLocalCache: Flow<Boolean> =
-        dataStore.data.map { it[VOD_LOCAL_CACHE] ?: true }.distinctUntilChanged()
-
-    suspend fun setVodLocalCache(enabled: Boolean) {
-        dataStore.edit { it[VOD_LOCAL_CACHE] = enabled }
-    }
+    val vodLocalCache: Flow<Boolean> = flowOf(true)
 
     /** Jezik verzije filma ili serije koji se otvara kad naslov postoji na više jezika (oznaka, npr. „EN”). */
     val vodVersionLanguage: Flow<String> =
@@ -764,7 +760,6 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val AUTOSTART = booleanPreferencesKey("autostart")
         val REOPEN_AFTER_UPDATE = booleanPreferencesKey("reopen_after_update")
         val AUTO_REFRESH_PLAYLISTS = booleanPreferencesKey("auto_refresh_playlists")
-        val VOD_LOCAL_CACHE = booleanPreferencesKey("vod_local_cache")
         val MATCH_FRAME_RATE = booleanPreferencesKey("match_frame_rate")
         val WATCH_NEXT = booleanPreferencesKey("watch_next")
         val BLACK_THEME = booleanPreferencesKey("black_theme")
@@ -815,7 +810,7 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         val BOOLEAN_KEYS: List<Preferences.Key<*>> = listOf(
             SUBTITLE_BACKGROUND, RESUME_LAST_CHANNEL, TV_CHANNEL_PREVIEW, TV_VOD_PREVIEW, DRAW_UNDER_CUTOUT, APP_FULL_SCREEN,
             PLAYER_BRIGHTNESS_SWIPE, PLAYER_VOLUME_SWIPE, BACKGROUND_PLAY, AUTOSTART, REOPEN_AFTER_UPDATE,
-            AUTO_REFRESH_PLAYLISTS, VOD_LOCAL_CACHE, MATCH_FRAME_RATE, WATCH_NEXT, BLACK_THEME, TV_RAIL_ICONS_ONLY,
+            AUTO_REFRESH_PLAYLISTS, MATCH_FRAME_RATE, WATCH_NEXT, BLACK_THEME, TV_RAIL_ICONS_ONLY,
             PAUSE_INFO, DOWNLOAD_ON_MOBILE, TV_FAVORITE_HINT_SHOWN, ROTATE_HINT_SHOWN, AUTO_NEXT_EPISODE,
             RULE_HIDE_SD, RULE_HIDE_PLUS_ONE, RULE_MERGE_SAME_NAME, DATA_SAVER, VOD_VERSION_4K,
         )

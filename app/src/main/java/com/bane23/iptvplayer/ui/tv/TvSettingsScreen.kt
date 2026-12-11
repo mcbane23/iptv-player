@@ -98,7 +98,6 @@ fun TvSettingsScreen(
 ) {
     val resumeLastChannel by viewModel.resumeLastChannel.collectAsStateWithLifecycle()
     val autoRefreshPlaylists by viewModel.autoRefreshPlaylists.collectAsStateWithLifecycle()
-    val vodLocalCache by viewModel.vodLocalCache.collectAsStateWithLifecycle()
     val matchFrameRate by viewModel.matchFrameRate.collectAsStateWithLifecycle()
     val pauseInfo by viewModel.pauseInfo.collectAsStateWithLifecycle()
     val autoNextEpisode by viewModel.autoNextEpisode.collectAsStateWithLifecycle()
@@ -294,9 +293,6 @@ fun TvSettingsScreen(
         ) + listOf(
             TvItem(AUTO_REFRESH_ROW, stringResource(R.string.settings_auto_refresh), checked = autoRefreshPlaylists) {
                 viewModel.setAutoRefreshPlaylists(!autoRefreshPlaylists)
-            },
-            TvItem(VOD_CACHE_ROW, stringResource(R.string.settings_vod_cache), checked = vodLocalCache) {
-                viewModel.setVodLocalCache(!vodLocalCache)
             },
         )) + contentChoices.second + listOf(
             TvItem(RULE_SD_ROW, stringResource(R.string.settings_rule_hide_sd), checked = channelRules.hideSd) {
@@ -700,7 +696,6 @@ private fun FocusedSummary(
         RULE_SAME_NAME_ROW -> stringResource(R.string.settings_rule_same_name_summary)
         LANGUAGE_ROW -> languageSummary() + " " + stringResource(R.string.settings_language_tv_summary)
         AUTO_REFRESH_ROW -> stringResource(R.string.settings_auto_refresh_summary)
-        VOD_CACHE_ROW -> stringResource(R.string.settings_vod_cache_summary)
         MATCH_FRAME_RATE_ROW -> stringResource(R.string.settings_match_frame_rate_summary)
         SPEED_TEST_ROW -> stringResource(R.string.settings_speed_test_summary)
         WATCH_NEXT_ROW -> stringResource(R.string.settings_watch_next_summary)
@@ -754,7 +749,6 @@ private const val WATCH_NEXT_ROW = -18
 private const val BLACK_THEME_ROW = -19
 private const val PAUSE_INFO_ROW = -20
 private const val REMOTE_BUTTONS_ROW = -21
-private const val VOD_CACHE_ROW = -22
 private const val CRASH_REPORT_ROW = -23
 private const val HIDDEN_CHANNELS_ROW = -24
 private const val BACKUP_ROW = -25

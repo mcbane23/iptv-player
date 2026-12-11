@@ -771,9 +771,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       prigušen dok ne stigne novi) i slika prethodnog kanala staje čim fokus krene; sjaj pozadine se crta
       jednom; bočni meni bez senke
 - [x] Brže prvo otvaranje Filmova i Serija (Bane, 19. 11. 2026; telefon i TV)
-  - [x] Spiskovi kategorija, filmova i serija se čuvaju na uređaju (Podešavanja → Sadržaj → „Čuvaj filmove i
-        serije na uređaju”, uključeno). Sačuvani spisak se prikazuje odmah; kad se lista osveži (dnevno ili
-        ručno), noviji se preuzima u pozadini i tiho zameni prikaz. Isključivanje briše sačuvano
+  - [x] Spiskovi kategorija, filmova i serija se čuvaju na uređaju (podešavanje uklonjeno 11. 12. 2026: uvek). Sačuvani spisak se prikazuje odmah; kad se lista osveži (dnevno ili
+        ručno), noviji se preuzima u pozadini i tiho zameni prikaz
   - [x] Novi izgled dok se učitava (Bane izabrao C, svuda; predlozi u `dizajn/ucitavanje/`): umesto sivih obrisa
         krug u akcentnoj boji i poruka „Učitavam filmove…”/„Učitavam serije…” u sredini, na telefonu (uspravno
         i položeno) i TV-u; pri prvom otvaranju sekcije i rečenica da prvo učitavanje može da potraje
@@ -1074,6 +1073,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       sekciju iz koje su otvoreni; iz menija dva
       pritiska u roku od 3 s izlaze iz aplikacije, kao na Početnoj.
 - [x] TV „Početna”: prvi red je „Nastavi gledanje”, ispod njega „Na TV-u sada” (Bane, 10. 12. 2026).
+- [x] Baza za velike kataloge (Bane, 11. 12. 2026; slabiji uređaji, stotine hiljada kanala, desetine hiljada
+      filmova i serija): filmovi i serije su u bazi (tabela `vod_items`), kategorije, „sve”, pretraga, „Nedavno
+      dodato”, verzije i Trakt čitaju samo ono što prikazuju, a ceo spisak ne ostaje u memoriji; pretraga kanala
+      uz promašeno slovo preko kolone `searchName`, bez učitavanja svih naziva. Podešavanje „Čuvaj filmove i
+      serije na uređaju” je uklonjeno: spiskovi se uvek čuvaju i osvežavaju zajedno sa listom
 
 ## 7. Testiranje
 

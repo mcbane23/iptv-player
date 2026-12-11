@@ -24,5 +24,10 @@
             android:name=".demo.DemoSeedReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+        <!-- Merenje upita nad velikom listom (samo preko adb-a, vidi BenchReceiver). -->
+        <receiver
+            android:name=".demo.BenchReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>

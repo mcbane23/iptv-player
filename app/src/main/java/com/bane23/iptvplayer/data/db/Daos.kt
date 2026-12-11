@@ -30,24 +30,16 @@ private const val NOW_COLUMN =
  * (vidi [ChannelEntity.ruleHidden]) i kanal nije pojedinačno zaključan roditeljskom zaštitom (vidi
  * [LockedItemEntity]; takav kanal se ne vidi dok se ne unese PIN).
  */
-private const val NOT_HIDDEN_CHANNEL =
-    "ch.ruleHidden = 0 AND ch.filterHidden = 0 AND NOT EXISTS(SELECT 1 FROM hidden_channels hx WHERE hx.playlistId = ch.playlistId AND hx.channelKey = ch.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items lx WHERE lx.playlistId = ch.playlistId AND lx.kind = 'channel' " +
-        "AND lx.itemKey = ch.stableKey AND lx.active = 1)"
+private const val NOT_HIDDEN_CHANNEL = "ch.ruleHidden = 0 AND ch.filterHidden = 0 AND ch.userHidden = 0"
 
 /**
  * Kanal sme da se vidi u spiskovima: korisnik ga nije sakrio i nije u kategoriji koja je sada zaključana
  * roditeljskom zaštitom (vidi [CategoryEntity.locked]; takvi kanali se ne vide dok se ne unese PIN).
  */
-private const val SHOWN =
-    "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) AND $NOT_HIDDEN_CHANNEL"
+private const val SHOWN = "(ch.categoryFlags & 2) = 0 AND $NOT_HIDDEN_CHANNEL"
 
 /** Radio stanica sme da se vidi: korisnik je nije sakrio i nije zaključana (filter kanala ne važi za radio). */
-private const val RADIO_SHOWN =
-    "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) " +
-        "AND NOT EXISTS(SELECT 1 FROM hidden_channels hx WHERE hx.playlistId = ch.playlistId AND hx.channelKey = ch.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items lx WHERE lx.playlistId = ch.playlistId AND lx.kind = 'channel' " +
-        "AND lx.itemKey = ch.stableKey AND lx.active = 1)"
+private const val RADIO_SHOWN = "(ch.categoryFlags & 2) = 0 AND ch.userHidden = 0"
 
 /**
  * Liste čiji se sadržaj prikazuje zajedno sa listom `:playlistId`: ona sama, a ako je označena kao
@@ -104,23 +96,18 @@ private const val CATEGORY_ORDER = "ORDER BY cat.userOrder IS NULL, cat.userOrde
  */
 private const val DUPLICATE =
     "EXISTS(SELECT 1 FROM channels d WHERE d.playlistId IN $SCOPE_IDS AND d.playlistId < ch.playlistId " +
-        "AND d.name = ch.name AND d.ruleHidden = 0 AND d.filterHidden = 0 AND NOT EXISTS(SELECT 1 FROM categories dc WHERE dc.id = d.categoryId AND (dc.hidden = 1 OR dc.locked = 1)) " +
-        "AND NOT EXISTS(SELECT 1 FROM hidden_channels dh WHERE dh.playlistId = d.playlistId AND dh.channelKey = d.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items dl WHERE dl.playlistId = d.playlistId AND dl.kind = 'channel' " +
-        "AND dl.itemKey = d.stableKey AND dl.active = 1))"
+        "AND d.name = ch.name AND d.ruleHidden = 0 AND d.filterHidden = 0 AND d.categoryFlags = 0 AND d.userHidden = 0)"
 
 /**
  * Uslov koji iz spiska „svi kanali” (`:categoryId` je null) izbacuje kanale sakrivenih kategorija.
  * Kanale zaključanih kategorija izbacuje uvek, i kad je kategorija zadata.
  */
 private const val VISIBLE_IN_ALL =
-    "AND $SHOWN AND (:categoryId IS NOT NULL OR (NOT EXISTS(SELECT 1 FROM categories hc " +
-        "WHERE hc.id = ch.categoryId AND hc.hidden = 1) AND NOT $DUPLICATE))"
+    "AND $SHOWN AND (:categoryId IS NOT NULL OR ((ch.categoryFlags & 1) = 0 AND NOT $DUPLICATE))"
 
 /** Kanal nije sakriven i nije u sakrivenoj ni u zaključanoj kategoriji. */
 private const val NOT_HIDDEN =
-    "AND NOT EXISTS(SELECT 1 FROM categories hc WHERE hc.id = ch.categoryId AND (hc.hidden = 1 OR hc.locked = 1)) " +
-        "AND $NOT_HIDDEN_CHANNEL"
+    "AND ch.categoryFlags = 0 AND $NOT_HIDDEN_CHANNEL"
 
 private const val CATEGORY_COUNT =
     "(SELECT COUNT(*) FROM channels ch WHERE ch.playlistId = cat.playlistId AND ch.categoryId = cat.id " +
@@ -137,6 +124,17 @@ data class ChannelHit(
     /** Kanal je među omiljenima; u rezultatima pretrage omiljeni idu prvi. */
     val favorite: Boolean = false,
 )
+
+/** Kanal koji možda odgovara pretrazi uz promašeno slovo, sa sređenim nazivom (vidi ChannelDao.nearCandidates). */
+data class ChannelNearHit(
+    val id: Long,
+    val name: String,
+    val logo: String?,
+    val searchName: String,
+    val favorite: Boolean = false,
+)
+
+data class ChannelIdName(val id: Long, val name: String)
 
 /** Emisija u rezultatima zajedničke pretrage, sa kanalom na kom je. */
 data class ProgramHit(
@@ -484,6 +482,25 @@ interface ChannelDao {
         nearIds: List<Long>,
         now: Long,
     ): PagingSource<Int, ChannelWithFavorite>
+
+    /**
+     * Kanali koji smeju da se vide u pretrazi i čiji sređen naziv sadrži [first] ili [second] (polovine
+     * traženog teksta, `%` sa obe strane): samo oni mogu da odgovaraju uz jedno promašeno slovo. Omiljeni
+     * prvi, najviše [limit].
+     */
+    @Query(
+        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo, ch.searchName AS searchName, $FAVORITE_COLUMN FROM channels ch " +
+            "WHERE (ch.searchName LIKE :first ESCAPE '\\' OR ch.searchName LIKE :second ESCAPE '\\') AND $IN_SCOPE " +
+            "$NOT_HIDDEN AND NOT $DUPLICATE ORDER BY favorite DESC, ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder LIMIT :limit",
+    )
+    suspend fun nearCandidates(playlistId: Long, first: String, second: String, limit: Int): List<ChannelNearHit>
+
+    /** Kanali upisani pre kolone `searchName`, redom po ID-ju, posle [afterId]. */
+    @Query("SELECT id, name FROM channels WHERE searchName = '' AND id > :afterId ORDER BY id LIMIT :limit")
+    suspend fun withoutSearchName(afterId: Long, limit: Int): List<ChannelIdName>
+
+    @Query("UPDATE channels SET searchName = :searchName WHERE id = :id")
+    suspend fun setSearchName(id: Long, searchName: String)
 
     /** Svi kanali koji smeju da se vide u pretrazi, za traženje uz promašeno slovo. */
     @Query(
@@ -1158,4 +1175,72 @@ interface DownloadDao {
 
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+/** Spiskovi filmova i serija Xtream lista (vidi [VodItemEntity]). */
+@Dao
+interface VodItemDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<VodItemEntity>)
+
+    @Query("DELETE FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun deleteKind(playlistId: Long, kind: String)
+
+    @Query("SELECT COUNT(*) FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun count(playlistId: Long, kind: String): Int
+
+    /** Sadržaj jedne kategorije, redom kojim ga šalje provajder. */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND categoryId = :categoryId ORDER BY position")
+    suspend fun inCategory(playlistId: Long, kind: String, categoryId: String): List<VodItemEntity>
+
+    /** Ceo spisak, redom kojim ga šalje provajder (kategorija „sve”). */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind ORDER BY position")
+    suspend fun all(playlistId: Long, kind: String): List<VodItemEntity>
+
+    /**
+     * Stavke čiji sređen naziv sadrži [first] ili [second] (delovi traženog teksta, vidi SearchText.nearParts),
+     * redom iz spiska, najviše [limit].
+     */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind " +
+            "AND (searchName LIKE :first ESCAPE '\\' OR searchName LIKE :second ESCAPE '\\') ORDER BY position LIMIT :limit",
+    )
+    suspend fun searchCandidates(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodItemEntity>
+
+    /** Najskorije dodate stavke van kategorija [excluded], najnovije prve. */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND added > 0 " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) ORDER BY added DESC, position LIMIT :limit",
+    )
+    suspend fun recent(playlistId: Long, kind: String, excluded: List<String>, limit: Int): List<VodItemEntity>
+
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND itemId IN (:ids) ORDER BY position")
+    suspend fun byIds(playlistId: Long, kind: String, ids: List<Long>): List<VodItemEntity>
+
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND tmdbId IN (:tmdbIds) ORDER BY position")
+    suspend fun byTmdb(playlistId: Long, kind: String, tmdbIds: List<Long>): List<VodItemEntity>
+
+    /** Sve verzije naslova (grupe [groupKeys], vidi VodItemEntity.groupKey), redom iz spiska. */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND groupKey IN (:groupKeys) ORDER BY position")
+    suspend fun inGroups(playlistId: Long, kind: String, groupKeys: List<String>): List<VodItemEntity>
+
+    /** Prva stavka koja ima nastavak fajla (za proveru brzine). */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND extension IS NOT NULL " +
+            "AND extension != '' ORDER BY position LIMIT 1",
+    )
+    suspend fun firstWithExtension(playlistId: Long, kind: String): VodItemEntity?
+
+    /**
+     * Stavka bez TMDB ID-ja ide u grupu stavke sa TMDB ID-jem koja ima isti sređen naziv i godinu (godina 0
+     * odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama.
+     */
+    @Query(
+        "UPDATE vod_items SET groupKey = COALESCE((SELECT 't' || b.tmdbId FROM vod_items b " +
+            "WHERE b.playlistId = vod_items.playlistId AND b.kind = vod_items.kind AND b.nameKey = vod_items.nameKey " +
+            "AND b.tmdbId > 0 AND (b.year = vod_items.year OR b.year = 0 OR vod_items.year = 0) " +
+            "ORDER BY b.position LIMIT 1), groupKey) " +
+            "WHERE playlistId = :playlistId AND kind = :kind AND (tmdbId IS NULL OR tmdbId <= 0) AND nameKey != ''",
+    )
+    suspend fun joinNameGroups(playlistId: Long, kind: String)
 }
