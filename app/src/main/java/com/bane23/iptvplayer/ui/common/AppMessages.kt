@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,16 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,16 +83,6 @@ object AppMessages {
     }
 }
 
-private val MessageShape = RoundedCornerShape(12.dp)
-private val MessageBackground = Color(0xF21C1C20)
-private val MessageBorder = Color.White.copy(alpha = 0.16f)
-private val MessageText = TextStyle(
-    color = Color.White,
-    fontSize = 14.sp,
-    fontWeight = FontWeight.Medium,
-    textAlign = TextAlign.Center,
-)
-
 /** Crta poruke iz [AppMessages] preko celog sadržaja aplikacije. Stavlja se jednom, u korenu. */
 @Composable
 fun AppMessageHost() {
@@ -117,13 +105,19 @@ fun AppMessageHost() {
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {
+            // Pločica kao bočni paneli: boja površine iz teme, tanka staklena ivica i tekst iz tipografije.
+            val colors = MaterialTheme.colorScheme
             BasicText(
                 text = shown?.text.orEmpty(),
-                style = MessageText,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                ),
                 modifier = Modifier
                     .widthIn(max = 480.dp)
-                    .background(MessageBackground, MessageShape)
-                    .border(1.dp, MessageBorder, MessageShape)
+                    .background(colors.surfaceVariant.copy(alpha = Glass.SIDE_PANEL), Glass.RowShape)
+                    .border(1.dp, Glass.Border, Glass.RowShape)
                     .padding(horizontal = 18.dp, vertical = 12.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             )
