@@ -1,6 +1,0 @@
-id: cbb-5
-wait 20
-bench arena
-wait 150
-bench arena
-applog
