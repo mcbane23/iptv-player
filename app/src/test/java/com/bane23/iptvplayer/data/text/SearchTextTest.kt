@@ -91,4 +91,33 @@ class SearchTextTest {
         assertEquals(" ", SearchText.searchColumn("  "))
         assertEquals("rts 1", SearchText.searchColumn("RTS 1"))
     }
+
+    @Test
+    fun `nearRank prefers a missing letter at word start`() {
+        val spider = SearchText.nearRank("spider-man", "spidr")
+        val spirits = SearchText.nearRank("spirits", "spidr")
+        val inside = SearchText.nearRank("the spiders", "spidr")
+        assertEquals(0, spider)
+        assertEquals(0, inside)
+        assertEquals(2, spirits)
+        assertEquals(1, SearchText.nearRank("xspider", "spidr"))
+        assertEquals(SearchText.NO_MATCH, SearchText.nearRank("korra", "spidr"))
+    }
+
+    @Test
+    fun `nearRank agrees with near`() {
+        val names = listOf("planeta zemlja", "plameta", "planina", "zemlja planeta", "plneta", "plaaneta", "more")
+        for (needle in listOf("planeta", "plneta", "plaaneta", "zemlja")) {
+            for (name in names) {
+                if (needle in name) continue
+                assertEquals("$name / $needle", SearchText.near(name, needle), SearchText.nearRank(name, needle) != SearchText.NO_MATCH)
+            }
+        }
+    }
+
+    @Test
+    fun `closer typo matches come first`() {
+        val items = listOf("spirits" to 1, "korra" to 2, "spider-man" to 3, "amazing spider" to 4)
+        assertEquals(listOf(3, 4, 1), SearchText.search(items, "spidr", limit = 10))
+    }
 }
