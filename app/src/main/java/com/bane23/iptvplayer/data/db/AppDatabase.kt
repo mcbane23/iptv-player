@@ -28,7 +28,7 @@ import androidx.room.RoomDatabase
         VodItemEntity::class,
         EpgImportEntity::class,
     ],
-    version = 32,
+    version = 33,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

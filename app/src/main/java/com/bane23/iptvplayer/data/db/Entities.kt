@@ -219,7 +219,8 @@ data class ChannelRuleRow(
             onDelete = ForeignKey.CASCADE,
         ),
     ],
-    indices = [Index("playlistId", "channelKey", "startMs"), Index("stopMs")],
+    // Naslov i kraj su u indeksu, pa pretraga emisija i „sada na programu” ne čitaju opise (vidi Migrations 32 -> 33).
+    indices = [Index("playlistId", "channelKey", "startMs", "stopMs", "title"), Index("stopMs")],
 )
 data class EpgProgramEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -527,7 +528,8 @@ data class CategoryWithCount(
     ],
     indices = [
         Index("playlistId", "kind", "categoryId", "position"),
-        Index("playlistId", "kind", "position"),
+        // ID, kategorija i sređen naziv su u indeksu, pa pretraga ne čita cele redove (vidi VodItemDao.searchRows).
+        Index("playlistId", "kind", "position", "itemId", "categoryId", "searchName"),
         Index("playlistId", "kind", "added"),
         Index("playlistId", "kind", "groupKey"),
         Index("playlistId", "kind", "tmdbId"),
