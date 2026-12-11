@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.data.repo
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
@@ -63,6 +65,9 @@ data class VodCategory(val id: String, val name: String)
 
 /** Sakrivene kategorije (ID-jevi) i redosled koji je zadao korisnik. */
 data class VodCategoryPrefs(val hidden: Set<String> = emptySet(), val order: List<String> = emptyList())
+
+/** Oznaka u logu za trajanje pretrage (logcat `GlowboxSearch`), za merenje na uređaju. */
+const val SEARCH_LOG_TAG = "GlowboxSearch"
 
 /** Film ili serija u spisku. */
 data class VodItem(
@@ -890,15 +895,27 @@ class VodRepository @Inject constructor(
                 SearchText.search(candidates.filter { it.second.id in open }, needle, limit) { it.id in favorites }
             }
         }
-        val rows = withContext(Dispatchers.IO) { catalogStore.searchRows(stored, kind, needle, SEARCH_CANDIDATES) }
-        if (rows.isEmpty()) return emptyList()
+        var mark = SystemClock.elapsedRealtime()
+        fun lap(): Long = SystemClock.elapsedRealtime().let { now -> (now - mark).also { mark = now } }
+        val rows = withContext(Dispatchers.IO) {
+            catalogStore.searchRows(stored, kind, needle, limit + SEARCH_EXACT_ROWS, SEARCH_CANDIDATES, favorites)
+        }
+        val rowsMs = lap()
+        if (rows.isEmpty()) {
+            Log.i(SEARCH_LOG_TAG, "$kind rows 0 in $rowsMs ms")
+            return emptyList()
+        }
         // Za zaključavanje su dovoljni ID i kategorija.
         val light = rows.map { VodItem(id = it.itemId, name = "", poster = null, rating = null, extension = null, categoryId = it.categoryId) }
         val open = hideLockedInSearch(kind, light).mapTo(HashSet()) { it.id }
+        val lockMs = lap()
         val chosen = withContext(Dispatchers.Default) {
             SearchText.search(rows.filter { it.itemId in open }.map { it.searchName to it.itemId }, needle, limit) { it in favorites }
         }
-        return withContext(Dispatchers.IO) { catalogStore.itemsInOrder(stored, kind, chosen) }
+        val matchMs = lap()
+        return withContext(Dispatchers.IO) { catalogStore.itemsInOrder(stored, kind, chosen) }.also {
+            Log.i(SEARCH_LOG_TAG, "$kind rows ${rows.size} $rowsMs ms, lock $lockMs ms, match $matchMs ms, read ${lap()} ms")
+        }
     }
 
     /**
@@ -1814,6 +1831,9 @@ class VodRepository @Inject constructor(
 
         /** Najviše stavki koje baza daje pretrazi na proveru. */
         const val SEARCH_CANDIDATES = 5_000
+
+        /** Koliko stavki koje sadrže ceo upit se čita preko traženog broja (za zaključane), vidi VodCatalogStore.searchRows. */
+        const val SEARCH_EXACT_ROWS = 200
 
         /** Najviše stavki u redu „Nastavi gledanje”. */
         const val CONTINUE_LIMIT = 20

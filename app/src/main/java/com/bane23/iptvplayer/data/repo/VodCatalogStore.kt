@@ -52,20 +52,44 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
     suspend fun all(playlistId: Long, kind: VodKind): List<VodItem> = dao.all(playlistId, kindKey(kind)).map { it.toVodItem() }
 
     /**
-     * Kandidati za pretragu [needle] (već sređen tekst): prvo stavke koje ga sadrže, pa, za upit dovoljno dug
-     * za poklapanje uz grešku, stavke koje sadrže bar jedan njegov deo (vidi SearchText.nearParts). Obe grupe
-     * redom iz spiska, svaka najviše [limit]. Tačni pogoci se traže posebno, da ih stavke koje samo liče ne
-     * potisnu preko ograničenja. Konačan izbor pravi SearchText.search.
+     * Kandidati za pretragu [needle] (već sređen tekst), redom iz spiska; konačan izbor pravi
+     * SearchText.search. Svaki prolaz kroz spisak od stotine hiljada stavki na slabom uređaju traje (oko
+     * 1,5 s na projektoru), pa se spisak prolazi što ređe:
+     * - za upit dovoljno dug za poklapanje uz grešku prvo se traže stavke koje sadrže bar jedan deo upita
+     *   (vidi SearchText.nearParts); među njima su i sve koje sadrže ceo upit. Kad ih je manje od [nearLimit],
+     *   spisak je pređen do kraja i to je sve.
+     * - inače (kraći upit, ili su delovi upita toliko česti da je granica dostignuta) traže se još i stavke
+     *   koje sadrže ceo upit, najviše [exactLimit]: taj prolaz staje čim ih nađe dovoljno.
+     * Omiljeni ([favorites]) se čitaju posebno, pa ne zavise od granica.
      */
-    suspend fun searchRows(playlistId: Long, kind: VodKind, needle: String, limit: Int): List<VodSearchRow> {
+    suspend fun searchRows(
+        playlistId: Long,
+        kind: VodKind,
+        needle: String,
+        exactLimit: Int,
+        nearLimit: Int,
+        favorites: Collection<Long>,
+    ): List<VodSearchRow> {
         val kindKey = kindKey(kind)
-        val whole = likeContains(needle)
-        val exact = dao.searchRows(playlistId, kindKey, whole, whole, limit)
-        if (needle.length < SearchText.MIN_NEAR_LENGTH) return exact
-        val (first, second) = SearchText.nearParts(needle)
-        val found = exact.mapTo(HashSet()) { it.itemId }
-        val near = dao.searchRows(playlistId, kindKey, likeContains(first), likeContains(second), limit)
-        return exact + near.filter { it.itemId !in found }
+        val rows = LinkedHashMap<Long, VodSearchRow>()
+        for (chunk in favorites.distinct().chunked(CHUNK)) {
+            for (row in dao.searchRowsByIds(playlistId, kindKey, chunk)) rows[row.itemId] = row
+        }
+        var complete = false
+        if (needle.length >= SearchText.MIN_NEAR_LENGTH) {
+            val (first, second) = SearchText.nearParts(needle)
+            val near = dao.searchRows(playlistId, kindKey, likeContains(first), likeContains(second), nearLimit)
+            complete = near.size < nearLimit
+            if (!complete) {
+                val whole = likeContains(needle)
+                for (row in dao.searchRows(playlistId, kindKey, whole, whole, exactLimit)) rows.putIfAbsent(row.itemId, row)
+            }
+            for (row in near) rows.putIfAbsent(row.itemId, row)
+        } else {
+            val whole = likeContains(needle)
+            for (row in dao.searchRows(playlistId, kindKey, whole, whole, exactLimit)) rows.putIfAbsent(row.itemId, row)
+        }
+        return rows.values.toList()
     }
 
     /** Stavke [ids] redom kojim su date; ID kojeg nema u upisanom spisku se preskače. */

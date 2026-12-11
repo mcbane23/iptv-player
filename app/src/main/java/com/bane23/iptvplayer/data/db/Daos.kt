@@ -1241,6 +1241,10 @@ interface VodItemDao {
     )
     suspend fun searchRows(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodSearchRow>
 
+    /** Isto što i [searchRows], za stavke [ids] (omiljene), bez obzira na naziv. */
+    @Query("SELECT itemId, categoryId, searchName FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND itemId IN (:ids)")
+    suspend fun searchRowsByIds(playlistId: Long, kind: String, ids: List<Long>): List<VodSearchRow>
+
     /** Sve verzije (stavke iste grupe, vidi VodItemEntity.groupKey) stavki [ids]. */
     @Query(
         "SELECT itemId FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND groupKey IN " +

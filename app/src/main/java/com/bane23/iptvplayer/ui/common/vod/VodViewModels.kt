@@ -1,11 +1,14 @@
 package com.bane23.iptvplayer.ui.common.vod
 
+import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.bane23.iptvplayer.data.repo.ContinueItem
 import com.bane23.iptvplayer.data.repo.VodCategory
 import com.bane23.iptvplayer.data.repo.VodItem
 import com.bane23.iptvplayer.data.repo.VodKind
+import com.bane23.iptvplayer.data.repo.SEARCH_LOG_TAG
 import com.bane23.iptvplayer.data.repo.VodRepository
 import com.bane23.iptvplayer.data.repo.VodFilter
 import com.bane23.iptvplayer.data.repo.VodSort
@@ -664,6 +667,8 @@ data class VodSearchUiState(
     val loading: Boolean = false,
     val failed: Boolean = false,
     val results: List<VodItem> = emptyList(),
+    /** Sređen upit za koji važe [results]; prazan dok se ništa nije tražilo. */
+    val searched: String = "",
 )
 
 /**
@@ -717,15 +722,18 @@ class VodSearchViewModel @Inject constructor(
     }
 
     fun setQuery(text: String) {
-        _state.update { it.copy(query = text) }
+        val needle = VodSearch.normalize(text)
+        // Novi upit odmah znači „tražim”, i dok traje čekanje na kucanje: „nema rezultata” prethodnog upita
+        // ne sme da se vidi kao da važi za novi.
+        _state.update { it.copy(query = text, loading = needle.isNotEmpty() && (needle != it.searched || it.loading)) }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(SEARCH_DELAY_MS)
-            val needle = VodSearch.normalize(text)
             if (needle.isEmpty()) {
-                _state.update { it.copy(results = emptyList(), loading = false, failed = false) }
+                _state.update { it.copy(results = emptyList(), loading = false, failed = false, searched = "") }
                 return@launch
             }
+            val started = SystemClock.elapsedRealtime()
             // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
             val favorites = try {
                 repository.searchFavorites(kind)
@@ -742,13 +750,18 @@ class VodSearchViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+                _state.update { it.copy(loading = false, failed = true, searched = needle) }
                 return@launch
             }
             // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
             // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
+            val found = SystemClock.elapsedRealtime()
             val results = repository.hideLockedInSearch(kind, repository.oneCardPerTitle(kind, hits))
-            _state.update { it.copy(loading = false, results = results) }
+            _state.update { it.copy(loading = false, results = results, searched = needle) }
+            Log.i(
+                SEARCH_LOG_TAG,
+                "$kind screen \"$needle\" ${SystemClock.elapsedRealtime() - started} ms (cards ${SystemClock.elapsedRealtime() - found} ms)",
+            )
         }
     }
 
