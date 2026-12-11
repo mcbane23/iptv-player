@@ -18,6 +18,12 @@ val OnBackground = Color(0xFFE6E9ED)
 val OnSurfaceVariant = Color(0xFFB4BCC6)
 val Error = Color(0xFFFF8A80)
 
+/** Zlatna zvezdica, ista na svim mestima gde se prikazuju omiljeni (TV i telefon). */
+val FavoriteGold = Color(0xFFFFD166)
+
+/** Oznaka „uživo” (npr. na slici pregleda kanala). */
+val LiveRed = Color(0xFFE5484D)
+
 // Teget tema: iste uloge kao gore, u tamno teget nijansama nove ikonice.
 val NavyBackground = Color(0xFF0A1430)
 val NavySurface = Color(0xFF122048)

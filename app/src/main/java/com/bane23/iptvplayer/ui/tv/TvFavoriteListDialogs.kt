@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import com.bane23.iptvplayer.ui.common.userActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -179,9 +180,12 @@ internal fun SideDialogTitle(title: String, subtitle: String?) {
     }
 }
 
-/** Prozor uz desnu ivicu ekrana sa redovima jedan ispod drugog, kao ostali izbori na TV-u. */
+/**
+ * Prozor uz desnu ivicu ekrana sa redovima jedan ispod drugog, kao ostali izbori na TV-u. [widthFraction]
+ * je deo širine ekrana; širi je samo kad red ima dve kolone (npr. kanal i šta je sada na njemu).
+ */
 @Composable
-internal fun TvSideDialog(onClose: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun TvSideDialog(onClose: () -> Unit, widthFraction: Float = 0.36f, content: LazyListScope.() -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setWindowAnimations(0) }
@@ -190,8 +194,8 @@ internal fun TvSideDialog(onClose: () -> Unit, content: LazyListScope.() -> Unit
                 verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.36f)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
+                    .fillMaxWidth(widthFraction)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
                     .padding(start = 16.dp, end = 48.dp, top = 27.dp, bottom = 27.dp),
                 content = content,
             )

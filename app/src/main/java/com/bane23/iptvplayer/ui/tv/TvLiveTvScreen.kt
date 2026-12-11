@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.LiveRed
+import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import androidx.activity.compose.BackHandler
 import android.util.Log
 import com.bane23.iptvplayer.BuildConfig
@@ -1236,9 +1238,6 @@ private const val REMOVAL_WAIT_MS = 1500L
 /** Prigušen program dok se učitava program novog kanala. */
 private const val STALE_ALPHA = 0.4f
 
-/** Zlatna zvezdica za omiljene kanale. */
-private val FavoriteGold = Color(0xFFFFD166)
-
 /** Diskretna traka koliko je emisija odmakla ([progress] od 0 do 1). */
 @Composable
 fun TvProgressBar(progress: Float, trackColor: Color, barColor: Color, modifier: Modifier = Modifier) {
@@ -1278,7 +1277,7 @@ private fun ChannelPreviewPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(Glass.PosterShape)
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
@@ -1585,6 +1584,3 @@ private suspend fun jumpToRow(listState: LazyListState, rows: ChannelRowFocus, i
 }
 
 private const val JUMP_LOG = "GlowboxJump"
-
-/** Oznaka „uživo” na slici pregleda. */
-private val LiveRed = Color(0xFFE5484D)

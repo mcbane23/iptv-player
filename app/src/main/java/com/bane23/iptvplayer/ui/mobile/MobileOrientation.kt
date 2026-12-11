@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -201,7 +202,7 @@ internal fun RotateHint(modifier: Modifier = Modifier, settingsViewModel: Settin
                 color = Color.White.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(Glass.RowShape)
                     .clickable { settingsViewModel.setRotateHintShown() }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             )
@@ -210,7 +211,7 @@ internal fun RotateHint(modifier: Modifier = Modifier, settingsViewModel: Settin
                 color = MaterialTheme.colorScheme.onPrimary,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(Glass.RowShape)
                     .background(MaterialTheme.colorScheme.primary)
                     .clickable {
                         settingsViewModel.setRotateHintShown()

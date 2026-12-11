@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,7 +132,7 @@ fun Poster(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 5.dp, bottom = 7.dp)
-                    .background(VERSIONS_BADGE, RoundedCornerShape(8.dp))
+                    .background(VERSIONS_BADGE, Glass.SmallShape)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
             )
         }
@@ -197,7 +196,7 @@ fun GenreChips(genre: String?, modifier: Modifier = Modifier) {
                 style = TextStyle(color = OnBackground, fontSize = 12.sp),
                 modifier = Modifier
                     .weight(1f, fill = false)
-                    .background(LocalPlaceholderColors.current.logo.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+                    .background(LocalPlaceholderColors.current.logo.copy(alpha = 0.9f), Glass.SmallShape)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }

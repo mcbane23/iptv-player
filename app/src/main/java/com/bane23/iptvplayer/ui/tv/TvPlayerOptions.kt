@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.bane23.iptvplayer.ui.common.player.appLocale
 import com.bane23.iptvplayer.ui.common.player.displayLabel
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -68,7 +68,7 @@ internal val TvTrackMenuWidth = 250.dp
 internal val TvSettingsMenuWidth = 300.dp
 internal val TvOnlineMenuWidth = 380.dp
 
-private val MenuRowShape = RoundedCornerShape(7.dp)
+private val MenuRowShape = Glass.SmallShape
 
 /**
  * Red u meniju plejera (oblačić): iste veličine slova kao dugmad ispod trake. U fokusu ima tamnu
@@ -93,7 +93,7 @@ private fun TvMenuRow(
                 if (focused) {
                     Modifier
                         .background(Color.Black.copy(alpha = 0.85f), MenuRowShape)
-                        .border(2.dp, primary, MenuRowShape)
+                        .border(3.dp, primary, MenuRowShape)
                 } else {
                     Modifier
                 },
@@ -347,7 +347,7 @@ fun TvChoicePanel(
                     Modifier
                         .fillMaxHeight()
                         .fillMaxWidth(0.32f)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
                         .padding(start = 16.dp, end = 48.dp, top = 27.dp, bottom = 27.dp)
                 },
             ),

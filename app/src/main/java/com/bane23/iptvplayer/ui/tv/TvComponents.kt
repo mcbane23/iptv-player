@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -253,7 +252,7 @@ private val TvSwitchHeight = 22.dp
  */
 @Composable
 private fun TvSwitch(checked: Boolean, color: Color, accent: Color, onAccentRow: Boolean) {
-    val shape = RoundedCornerShape(11.dp)
+    val shape = Glass.PillShape
     val track = if (onAccentRow) color else accent
     val thumb = when {
         !checked -> color.copy(alpha = 0.6f)

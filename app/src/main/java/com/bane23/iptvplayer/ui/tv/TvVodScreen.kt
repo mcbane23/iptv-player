@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.geometry.Size
@@ -1203,8 +1204,6 @@ private fun ContentDrawScope.drawFavoriteStar(star: VectorPainter) {
     )
     val inset = (circle - icon) / 2
     translate(left = left + inset, top = margin + inset) {
-        with(star) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(FAVORITE_STAR)) }
+        with(star) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(FavoriteGold)) }
     }
 }
-
-private val FAVORITE_STAR = Color(0xFFFFD166)

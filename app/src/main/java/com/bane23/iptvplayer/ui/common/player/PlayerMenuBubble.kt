@@ -1,11 +1,11 @@
 package com.bane23.iptvplayer.ui.common.player
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -138,4 +138,4 @@ fun BoxScope.PlayerMenuBubble(
     }
 }
 
-private val BubbleShape = RoundedCornerShape(10.dp)
+private val BubbleShape = Glass.PanelShape

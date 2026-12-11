@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import com.bane23.iptvplayer.domain.Program
 import androidx.compose.runtime.DisposableEffect
@@ -357,7 +356,7 @@ private fun TimeRuler(windowStart: Long, now: Long) {
                 modifier = Modifier
                     .offset(x = width * fraction - NOW_LABEL_SHIFT)
                     .align(Alignment.CenterStart)
-                    .background(colors.primary, RoundedCornerShape(6.dp))
+                    .background(colors.primary, Glass.SmallShape)
                     .padding(horizontal = 6.dp, vertical = 1.dp),
             )
         }
@@ -530,7 +529,7 @@ private fun GuideBox(
 ) {
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
+    val shape = Glass.SmallShape
     Box(
         modifier = modifier
             .fillMaxHeight()

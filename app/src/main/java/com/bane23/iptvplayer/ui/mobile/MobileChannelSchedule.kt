@@ -82,7 +82,7 @@ internal fun BoxScope.MobileChannelSchedulePanel(
                 },
             )
             .clip(Glass.CardShape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
             .border(1.dp, Glass.Border, Glass.CardShape)
             // Dodir na sam panel ne sme da ga zatvori.
             .pointerInput(Unit) { detectTapGestures { } }

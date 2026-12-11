@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +90,7 @@ fun TvChannelSchedulePanel(
             .tvKeepFocus()
             .fillMaxHeight()
             .fillMaxWidth(0.4f)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.SIDE_PANEL))
             .padding(start = 16.dp, end = 48.dp, top = 27.dp, bottom = 27.dp),
     ) {
         item {

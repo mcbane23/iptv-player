@@ -577,7 +577,7 @@ private fun StartHero(viewModel: TvStartViewModel, nowMs: Long, skeleton: Boolea
 @Composable
 private fun HeroSkeleton() {
     val shade = MaterialTheme.colorScheme.onBackground.copy(alpha = SKELETON_ALPHA)
-    val shape = RoundedCornerShape(6.dp)
+    val shape = Glass.SmallShape
     Box(modifier = Modifier.width(340.dp).height(34.dp).clip(shape).background(shade))
     Box(modifier = Modifier.padding(top = 12.dp).width(220.dp).height(16.dp).clip(shape).background(shade))
     Box(modifier = Modifier.padding(top = 12.dp).fillMaxWidth(0.9f).height(14.dp).clip(shape).background(shade))
@@ -628,7 +628,7 @@ private fun WaitingRow(title: String, channels: Boolean = false) {
                                 .padding(top = 8.dp, bottom = 18.dp)
                                 .fillMaxWidth(0.7f)
                                 .height(10.dp)
-                                .clip(RoundedCornerShape(5.dp))
+                                .clip(Glass.SmallShape)
                                 .background(shade),
                         )
                     }
