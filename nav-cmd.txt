@@ -1,0 +1,5 @@
+id: cbb-1
+wait 30
+shot start
+bench arena
+mem bench
