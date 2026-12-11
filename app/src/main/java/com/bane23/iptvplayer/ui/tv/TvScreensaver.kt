@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.theme.OnSurfaceVariant
+import com.bane23.iptvplayer.ui.common.theme.OnBackground
 import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -183,8 +185,9 @@ private fun dateText(): String {
     return SimpleDateFormat(pattern, locale).format(Date())
 }
 
-private val ClockColor = Color(0xFFE6E9ED)
-private val DateColor = Color(0xFFB4BCC6)
+// Čuvar ekrana je uvek na crnom, pa ne prati temu: boje teksta su iste kao u osnovnoj temi.
+private val ClockColor = OnBackground
+private val DateColor = OnSurfaceVariant
 private const val MINUTE_MS = 60_000L
 private const val DRIFT_STEP_MS = 60_000L
 private const val DRIFT_FADE_MS = 600

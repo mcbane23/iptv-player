@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.bane23.iptvplayer.ui.common.lock.vodItem
@@ -526,7 +527,7 @@ fun PosterTile(
                     Icon(
                         imageVector = if (favorite) AppIcons.Star else AppIcons.StarOutline,
                         contentDescription = null,
-                        tint = if (favorite) Color(0xFFFFD166) else Color.White,
+                        tint = if (favorite) FavoriteGold else Color.White,
                         modifier = Modifier
                             .size(28.dp)
                             .background(Color.Black.copy(alpha = 0.45f), CircleShape)

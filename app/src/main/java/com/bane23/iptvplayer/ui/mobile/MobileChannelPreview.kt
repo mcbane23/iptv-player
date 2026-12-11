@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.theme.LiveRed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -214,6 +215,3 @@ fun MobileChannelPreviewPane(
         }
     }
 }
-
-/** Oznaka „uživo” na slici pregleda. */
-private val LiveRed = Color(0xFFE5484D)

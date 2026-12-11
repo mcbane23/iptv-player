@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -282,7 +283,7 @@ fun MobileChannelCard(
                     Icon(
                         imageVector = AppIcons.Star,
                         contentDescription = stringResource(R.string.category_favorites),
-                        tint = FavoriteColor,
+                        tint = FavoriteGold,
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .size(16.dp),
@@ -368,7 +369,7 @@ fun FavoriteButton(favorite: Boolean, onClick: () -> Unit, modifier: Modifier = 
         Icon(
             imageVector = if (favorite) AppIcons.Star else AppIcons.StarOutline,
             contentDescription = description,
-            tint = if (favorite) FavoriteColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (favorite) FavoriteGold else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -394,9 +395,6 @@ fun ProgramProgress(progress: Float, modifier: Modifier = Modifier) {
         )
     }
 }
-
-/** Zlatna zvezdica, ista na svim mestima gde se prikazuju omiljeni. */
-private val FavoriteColor = androidx.compose.ui.graphics.Color(0xFFFFD166)
 
 /**
  * Obrisi nekoliko redova kanala, dok se lista prvi put učitava. Istog su oblika i razmaka kao pločice
