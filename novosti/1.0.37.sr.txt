@@ -1,0 +1,8 @@
+Početna se otvara odmah puna, sa velikom slikom i Nastavi gledanje na vrhu
+Uživo kreće od poslednje otvorene grupe
+TV: Nazad otvara bočni meni i ne gubi fokus
+Brži start na TV-u, glatko gledanje serija na slabijim uređajima
+Vodič sa vremenskom linijom i oznakom za sada, osvežava se bez zastajkivanja
+Baza za velike liste: brže pretraživanje i manje memorije
+Uživo na slaboj vezi: duži bafer i prelazak na slabiju verziju
+Ujednačen izgled cele aplikacije: boje, uglovi, fokus u plejeru, poruke
