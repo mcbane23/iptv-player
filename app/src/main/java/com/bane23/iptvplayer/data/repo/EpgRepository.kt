@@ -346,7 +346,7 @@ class EpgRepository @Inject constructor(
             playlistDao.markEpgRefreshed(playlist.id, System.currentTimeMillis())
         }
         // Stare emisije se brišu u delovima, iz istog razloga.
-        while (epgDao.deleteOtherGenerationsPart(playlist.id, generation, MOVE_CHUNK) > 0) delay(MOVE_PAUSE_MS)
+        while (epgDao.deleteOtherGenerationsPart(playlist.id, generation, MOVE_CHUNK.toInt()) > 0) delay(MOVE_PAUSE_MS)
     }
 
     private suspend fun prune(now: Long) = epgDao.deleteEndedBefore(now - KEEP_PAST_MS, now - KEEP_ARCHIVE_MS)
