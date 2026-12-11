@@ -1,3 +1,6 @@
-id: cbb-2
+id: cbb-4
+wait 20
+bench arena
+wait 150
+bench arena
 applog
-mem posle
