@@ -1,0 +1,8 @@
+Home opens full right away, with a large picture and Continue watching on top
+Live starts from the last opened group
+TV: Back opens the side menu and keeps focus
+Faster start on TV, smooth series playback on weaker devices
+Guide with a time ruler and a "now" line, refreshes without stutter
+Database for big lists: faster search and less memory
+Live on a weak connection: longer buffer and a lower quality version
+Consistent look across the app: colors, corners, player focus, messages
