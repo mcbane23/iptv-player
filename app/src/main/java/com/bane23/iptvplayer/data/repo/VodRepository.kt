@@ -30,6 +30,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import com.bane23.iptvplayer.data.LowMemory
+import com.bane23.iptvplayer.player.PlaybackActivity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -836,6 +838,24 @@ class VodRepository @Inject constructor(
     private class CachedIndex(val catalog: List<VodItem>, val index: VersionIndex)
 
     private val versionIndexes = ConcurrentHashMap<VodKind, CachedIndex>()
+
+    init {
+        // Na uređaju sa malo memorije celi spiskovi filmova i serija ne ostaju u memoriji dok se gleda;
+        // posle se ponovo čitaju sa uređaja (ili sa servera) kad ih neki ekran zatraži.
+        if (LowMemory.small) {
+            writeScope.launch { PlaybackActivity.watching.collect { if (it) releaseMemory() } }
+        }
+    }
+
+    /**
+     * Izbacuje iz memorije cele spiskove filmova i serija i indeks verzija (sa velikom listom desetine MB).
+     * Spisak se posle učita ponovo, sa uređaja ako je čuvanje uključeno, inače sa servera. Detalji serija
+     * (epizode) ostaju, jer su mali, a plejeru trebaju za sledeću epizodu.
+     */
+    fun releaseMemory() {
+        itemCache.clear()
+        versionIndexes.clear()
+    }
 
     /** Verzije naslova u celom spisku liste; pravi se jednom po spisku. */
     private suspend fun versionIndex(kind: VodKind): VersionIndex {

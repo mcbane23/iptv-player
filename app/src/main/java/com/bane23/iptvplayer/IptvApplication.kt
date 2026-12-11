@@ -6,6 +6,7 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import android.app.Application
 import android.content.Context
+import com.bane23.iptvplayer.data.LowMemory
 import com.bane23.iptvplayer.data.crash.CrashLog
 import com.bane23.iptvplayer.data.download.DownloadRepository
 import com.bane23.iptvplayer.data.recording.RecordingRepository
@@ -92,6 +93,18 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
         if (DeviceType.isTv(this)) watchNext.start()
         // TV: telefon preko Chromecast-a može da otvori aplikaciju i kad nije pokrenuta (Cast Connect).
         if (DeviceType.isTv(this)) castConnect.get().init()
+    }
+
+    @Inject
+    lateinit var vod: dagger.Lazy<com.bane23.iptvplayer.data.repo.VodRepository>
+
+    /**
+     * Sistem javlja da mu treba memorija (ili da aplikacija više nije na ekranu): na uređaju sa malo
+     * memorije spiskovi filmova i serija se puštaju iz memorije i kasnije čitaju ponovo.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (LowMemory.small && level >= TRIM_MEMORY_UI_HIDDEN) vod.get().releaseMemory()
     }
 
     private companion object {
