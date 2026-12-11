@@ -408,7 +408,7 @@ private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: 
                         modifier = Modifier
                             .size(width = 48.dp, height = 26.dp)
                             // Bez podloge oko ikonice (Bane): izabranu karticu pokazuje boja.
-                            .clip(RoundedCornerShape(13.dp))
+                            .clip(Glass.PillShape)
                             .indication(interactions, ripple()),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -472,7 +472,7 @@ private fun CompactNavRail(tabs: List<MobileTab>, selected: MobileTab, onSelect:
                         modifier = Modifier
                             .size(width = 48.dp, height = 26.dp)
                             // Bez podloge oko ikonice (Bane): izabranu karticu pokazuje boja.
-                            .clip(RoundedCornerShape(13.dp))
+                            .clip(Glass.PillShape)
                             .indication(interactions, ripple()),
                         contentAlignment = Alignment.Center,
                     ) {

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -414,7 +413,7 @@ fun TvPlayerScreen(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(horizontal = 48.dp, vertical = 27.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.6f), Glass.SmallShape)
                         .padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
@@ -685,7 +684,7 @@ private fun LiveControls(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.6f), Glass.SmallShape)
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }

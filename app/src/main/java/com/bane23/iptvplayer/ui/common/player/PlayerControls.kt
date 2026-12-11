@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.common.player
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +66,7 @@ import androidx.compose.ui.zIndex
 
 private val PanelBackground = Color.Black.copy(alpha = 0.6f)
 private val PanelBorder = Color.White.copy(alpha = 0.16f)
-private val ChipShape = RoundedCornerShape(10.dp)
+private val ChipShape = Glass.PanelShape
 
 /** Veličina dugmadi sa ikonicom. Donja traka na širokom ekranu je smanjuje da bi traka bila niža. */
 private val LocalPlayerButtonSize = compositionLocalOf { 48.dp }

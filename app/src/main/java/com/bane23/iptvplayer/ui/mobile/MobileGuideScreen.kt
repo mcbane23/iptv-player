@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -394,7 +393,7 @@ private fun GuideRow(
                 } else {
                     val live = program.startMs <= now && program.stopMs > now
                     val selected = selection?.channel?.id == channel.id && selection.program == program
-                    val cellShape = RoundedCornerShape(8.dp)
+                    val cellShape = Glass.SmallShape
                     val accent = MaterialTheme.colorScheme.primary
                     val textColor = when {
                         selected -> accent
@@ -440,7 +439,7 @@ private fun EmptyCell(modifier: Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(Glass.SmallShape)
             .background(Glass.Fill.copy(alpha = 0.03f))
             .clickable(onClick = onClick),
     )

@@ -59,8 +59,17 @@ object Glass {
     /** Dugmad za izbor, meni u obliku kapsule. */
     val PillShape = RoundedCornerShape(50)
 
-    /** Poster, slika epizode. */
+    /** Poster, slika epizode, pregled kanala (TV i telefon). */
     val PosterShape = RoundedCornerShape(12.dp)
+
+    /**
+     * Pločice plejera (dugmad ispod trake, meni iznad dugmeta). Skala zaobljenja u
+     * aplikaciji: [SmallShape] 8, [PanelShape] 10, [PosterShape] 12, [RowShape] 14, [CardShape] 18, [PillShape].
+     */
+    val PanelShape = RoundedCornerShape(10.dp)
+
+    /** Male stvari: značke na posterima, ćelije vodiča, redovi u menijima plejera, obrisi teksta. */
+    val SmallShape = RoundedCornerShape(8.dp)
 
     const val SELECTED_FILL = 0.20f
     const val SELECTED_BORDER = 0.65f

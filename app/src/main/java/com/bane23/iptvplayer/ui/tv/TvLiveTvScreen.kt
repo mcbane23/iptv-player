@@ -1277,7 +1277,7 @@ private fun ChannelPreviewPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(Glass.PosterShape)
                 .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {

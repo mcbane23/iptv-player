@@ -1,6 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import com.bane23.iptvplayer.ui.common.theme.LiveRed
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -63,7 +64,7 @@ fun MobileChannelPreviewPane(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(Glass.PosterShape)
                     .background(Color.Black),
                 contentAlignment = Alignment.Center,
             ) {
@@ -95,7 +96,7 @@ fun MobileChannelPreviewPane(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(Glass.PosterShape)
                 .background(Color.Black)
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen),
             contentAlignment = Alignment.Center,
@@ -199,7 +200,7 @@ fun MobileChannelPreviewPane(
             modifier = Modifier
                 .padding(top = 6.dp, bottom = 8.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(Glass.PosterShape)
                 .background(colors.primary)
                 .clickable(role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 10.dp, vertical = 9.dp),

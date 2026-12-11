@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -69,7 +68,7 @@ internal val TvTrackMenuWidth = 250.dp
 internal val TvSettingsMenuWidth = 300.dp
 internal val TvOnlineMenuWidth = 380.dp
 
-private val MenuRowShape = RoundedCornerShape(7.dp)
+private val MenuRowShape = Glass.SmallShape
 
 /**
  * Red u meniju plejera (oblačić): iste veličine slova kao dugmad ispod trake. U fokusu ima tamnu

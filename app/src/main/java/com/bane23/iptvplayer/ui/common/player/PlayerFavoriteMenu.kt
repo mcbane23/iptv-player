@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.common.player
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -130,12 +130,12 @@ fun PlayerFavoriteNameBox(
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val primary = MaterialTheme.colorScheme.primary
-    val fieldShape = RoundedCornerShape(8.dp)
+    val fieldShape = Glass.SmallShape
     val done = { if (name.isNotBlank()) onDone() }
     Column(
         modifier = modifier
             .width(width)
-            .playerPanel(RoundedCornerShape(10.dp))
+            .playerPanel(Glass.PanelShape)
             .padding(12.dp),
     ) {
         Text(

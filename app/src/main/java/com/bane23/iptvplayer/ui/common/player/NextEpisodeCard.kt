@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.common.player
 
+import com.bane23.iptvplayer.ui.common.theme.Glass
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -88,7 +89,7 @@ fun NextEpisodeCard(
 @Composable
 private fun CardChoice(label: String, primary: Boolean, onClick: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = Glass.RowShape
     Text(
         text = label,
         color = if (primary) colors.onPrimary else Color.White,
