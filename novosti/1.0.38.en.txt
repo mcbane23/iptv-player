@@ -1,0 +1,1 @@
+Fixed an out-of-memory crash on weaker devices with big lists

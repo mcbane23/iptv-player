@@ -1,0 +1,1 @@
+Ispravljen pad aplikacije zbog memorije na slabijim uređajima sa velikim listama
