@@ -189,6 +189,7 @@ class SearchAllViewModel @Inject constructor(
 
     /** Liste bez filmova i serija (M3U) ovde samo ne daju rezultate. */
     private suspend fun searchVod(kind: VodKind, needle: String): List<VodItem> {
+        val started = SystemClock.elapsedRealtime()
         // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
         val favorites = try {
             vod.searchFavorites(kind)
@@ -205,9 +206,12 @@ class SearchAllViewModel @Inject constructor(
         } catch (_: Exception) {
             return emptyList()
         }
+        val found = SystemClock.elapsedRealtime()
         // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
         // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
-        return vod.hideLockedInSearch(kind, vod.oneCardPerTitle(kind, hits))
+        return vod.hideLockedInSearch(kind, vod.oneCardPerTitle(kind, hits)).also {
+            Log.i(LOG_TAG, "$kind favorites ${favorites.size}, search ${found - started} ms, cards ${SystemClock.elapsedRealtime() - found} ms")
+        }
     }
 
     /** Podsetnik za emisiju koja još nije počela: uključuje ga, odnosno uklanja. */

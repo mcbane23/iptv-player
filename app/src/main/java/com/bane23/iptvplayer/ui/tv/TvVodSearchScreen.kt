@@ -10,15 +10,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -29,6 +33,7 @@ import com.bane23.iptvplayer.ui.tv.text.Text
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.ui.common.theme.glowBackground
 import com.bane23.iptvplayer.data.repo.VodItem
+import com.bane23.iptvplayer.ui.common.vod.VodSearch
 import com.bane23.iptvplayer.ui.common.vod.VodSearchViewModel
 
 /** Pretraga filmova, odnosno serija, kroz sve kategorije, na TV-u: polje gore, posteri ispod. */
@@ -43,6 +48,11 @@ fun TvVodSearchScreen(
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val watched by viewModel.watched.collectAsStateWithLifecycle()
     val fieldFocus = remember { FocusRequester() }
+    val gridFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Posle Enter fokus prelazi na prvi rezultat čim stigne; tek kad polje izgubi fokus TV tastatura se
+    // pouzdano zatvori (Bane, 11. 12. 2026, isto kao u zajedničkoj pretrazi).
+    var focusResults by remember { mutableStateOf(false) }
     // Posle Nazad iz detalja fokus se vraća na otvoreni poster, ne u polje za kucanje.
     val back = rememberTvReturnFocus()
 
@@ -68,6 +78,10 @@ fun TvVodSearchScreen(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = {
+                if (state.query.isNotBlank()) focusResults = true
+                keyboard?.hide()
+            }),
             modifier = Modifier
                 .fillMaxWidth(0.6f)
                 .focusRequester(fieldFocus)
@@ -89,6 +103,7 @@ fun TvVodSearchScreen(
             state.query.isNotBlank() && state.results.isEmpty() -> SearchNote(stringResource(R.string.search_empty_vod))
 
             else -> LazyVerticalGrid(
+                modifier = Modifier.focusRequester(gridFocus),
                 columns = GridCells.Fixed(7),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -116,6 +131,14 @@ fun TvVodSearchScreen(
     }
     LaunchedEffect(Unit) {
         if (!back.restoreIfBack()) fieldFocus.tryRequestFocus()
+    }
+    // Rezultati prethodnog upita mogu da stoje dok se novi traži; fokus ide tek na rezultate novog.
+    val current = !state.loading && state.searched.isNotEmpty() && state.searched == VodSearch.normalize(state.query)
+    LaunchedEffect(focusResults, current, state.results) {
+        if (!focusResults || !current) return@LaunchedEffect
+        focusResults = false
+        // Ništa nije nađeno: fokus ostaje u polju, da daljinski ne ostane bez fokusa.
+        if (state.results.isNotEmpty()) gridFocus.tryRequestFocus()
     }
 }
 
