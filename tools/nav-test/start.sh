@@ -27,7 +27,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb logcat -c
 adb shell am broadcast -n "$PKG/com.bane23.iptvplayer.demo.DemoSeedReceiver" \
   --es server http://10.0.2.2:8081 --es username big --es password big --es name Velika --ez merge true > /dev/null
-for i in $(seq 1 2400); do
+for i in $(seq 1 3600); do
   if adb logcat -d -s GlowboxDemo:* | grep -q "SEED"; then break; fi
   sleep 1
 done
@@ -45,4 +45,4 @@ python3 "$DIR/agent.py" /tmp/navout
 # build en1-7
 # build en1-8
 # build cb-bench-1
-# build cb-bench-3
+# build cb-bench-4
