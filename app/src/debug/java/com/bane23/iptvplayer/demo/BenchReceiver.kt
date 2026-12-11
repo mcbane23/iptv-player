@@ -78,12 +78,13 @@ class BenchReceiver : BroadcastReceiver() {
                 step("$kind: prva kategorija (${category.name})") { vod.items(kind, category.id) }
             }
             step("$kind: Nedavno dodato 20") { vod.recentlyAdded(kind, 20) }
-            val all = step("$kind: ceo spisak") { vod.allItems(kind) }
-            step("$kind: jedna kartica po naslovu (60)") { vod.oneCardPerTitle(kind, all.take(PAGE)) }
-            step("$kind: pretraga '$query' u celom spisku") {
-                all.filter { com.bane23.iptvplayer.data.text.SearchText.normalize(it.name).contains(query) }
+            val sample = step("$kind: ceo spisak") { vod.allItems(kind) }.let { all ->
+                Log.i(TAG, "BENCH $kind broj ${all.size}")
+                all.take(PAGE)
             }
-            Log.i(TAG, "BENCH $kind broj ${all.size}")
+            step("$kind: jedna kartica po naslovu (60)") { vod.oneCardPerTitle(kind, sample) }
+            step("$kind: pretraga '$query'") { vod.search(kind, query, 40, emptySet()) }
+            step("$kind: pretraga '${query}x' (uz grešku)") { vod.search(kind, query + "x", 40, emptySet()) }
             heap("posle $kind")
         }
         vod.releaseMemory()
