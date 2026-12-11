@@ -913,6 +913,9 @@ class VodRepository @Inject constructor(
     /** Spiskovi koji se upravo upisuju u bazu, po listi i vrsti. */
     private val storing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** Filmovi i serije se upisuju jedno za drugim: oba cela spiska odjednom ne staju u malu memoriju. */
+    private val storeLock = Mutex()
+
     /**
      * Upisuje ceo spisak [kind] aktivne liste u bazu (vidi [VodCatalogStore]) kad se razlikuje od upisanog:
      * prvi put, i posle svakog novog spiska sa servera. Ide u pozadini i čeka da se ne gleda ništa, jer
@@ -928,26 +931,7 @@ class VodRepository @Inject constructor(
         if (!storing.add(key)) return
         writeScope.launch {
             try {
-                val before = disk.readDbSignature(session.playlistId, kind)
-                // Upisan spisak važi do sledećeg osvežavanja liste (kao i spisak sačuvan na uređaju).
-                if (before?.startsWith(catalogSignaturePrefix(session.stamp)) == true) return@launch
-                PlaybackActivity.watching.first { !it }
-                // Ceo spisak bez skrivanja zaključanog: zaključavanje se primenjuje pri čitanju.
-                val allKey = "${session.cache}$kind/$ALL_CATEGORIES"
-                val list = loadItems(kind, ALL_CATEGORIES)
-                // Prazan spisak znači da server trenutno ne odgovara kako treba, vidi [cached].
-                if (list.isEmpty()) return@launch
-                val signature = catalogSignature(session.stamp, list)
-                val first = before == null
-                if (before != signature) {
-                    catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
-                    disk.writeDbSignature(session.playlistId, kind, signature)
-                }
-                // Od sada se čita iz baze: ceo spisak ne ostaje u memoriji.
-                itemCache.remove(allKey)
-                versionIndexes.remove(kind)
-                // Ekran koji je prikazao stariji spisak iz baze tiho prelazi na novi.
-                if (!first) _updates.emit(kind)
+                storeLock.withLock { storeNow(session, kind) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -956,6 +940,29 @@ class VodRepository @Inject constructor(
                 storing.remove(key)
             }
         }
+    }
+
+    private suspend fun storeNow(session: Session, kind: VodKind) {
+        val before = disk.readDbSignature(session.playlistId, kind)
+        // Upisan spisak važi do sledećeg osvežavanja liste (kao i spisak sačuvan na uređaju).
+        if (before?.startsWith(catalogSignaturePrefix(session.stamp)) == true) return
+        PlaybackActivity.watching.first { !it }
+        // Ceo spisak bez skrivanja zaključanog: zaključavanje se primenjuje pri čitanju.
+        val allKey = "${session.cache}$kind/$ALL_CATEGORIES"
+        val list = loadItems(kind, ALL_CATEGORIES)
+        // Prazan spisak znači da server trenutno ne odgovara kako treba, vidi [cached].
+        if (list.isEmpty()) return
+        val signature = catalogSignature(session.stamp, list)
+        val first = before == null
+        if (before != signature) {
+            catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
+            disk.writeDbSignature(session.playlistId, kind, signature)
+        }
+        // Od sada se čita iz baze: ceo spisak ne ostaje u memoriji.
+        itemCache.remove(allKey)
+        versionIndexes.remove(kind)
+        // Ekran koji je prikazao stariji spisak iz baze tiho prelazi na novi.
+        if (!first) _updates.emit(kind)
     }
 
     private val _catalogs = MutableStateFlow<Set<VodKind>>(emptySet())

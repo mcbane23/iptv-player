@@ -25,15 +25,19 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
      */
     suspend fun replace(playlistId: Long, kind: VodKind, items: List<VodItem>, categoryNames: Map<String, String>) {
         val kindKey = kindKey(kind)
-        // Redovi se pripreme pre transakcije, da baza bude zauzeta samo za sam upis.
-        val rows = withContext(Dispatchers.Default) {
-            joinNameGroups(items.mapIndexed { position, item ->
-                vodItemEntity(playlistId, kindKey, position, item, item.categoryId?.let(categoryNames::get))
-            })
-        }
+        // Grupe po nazivu se izračunaju pre transakcije, da baza bude zauzeta samo za sam upis.
+        val anchors = withContext(Dispatchers.Default) { NameAnchors(items) }
+        // Redovi baze se prave po delovima: ceo spisak redova uz ceo spisak stavki ne staje u memoriju
+        // slabijeg uređaja (projektor, 192 MB, pao sa stotinama hiljada filmova, 11. 12. 2026).
         db.withTransaction {
             dao.deleteKind(playlistId, kindKey)
-            for (batch in rows.chunked(BATCH)) dao.insertAll(batch)
+            var position = 0
+            for (chunk in items.chunked(BATCH)) {
+                val rows = chunk.map { item ->
+                    anchors.apply(vodItemEntity(playlistId, kindKey, position++, item, item.categoryId?.let(categoryNames::get)))
+                }
+                dao.insertAll(rows)
+            }
         }
     }
 
@@ -157,19 +161,35 @@ internal fun groupKeyOf(itemId: Long, tmdb: Long?, nameKey: String, year: Int): 
 /**
  * Stavka bez TMDB ID-ja ide u grupu prve stavke (po redu iz spiska) sa TMDB ID-jem koja ima isti sređen naziv
  * i godinu (godina 0 odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama. Računa se u
- * memoriji, jednim prolazom: isto to kao jedna SQL naredba sa podupitom za svaki red trajalo je na velikom
- * spisku više minuta i za to vreme držalo bazu (Filmovi i Serije su stajali na učitavanju, 11. 12. 2026).
+ * memoriji: isto to kao jedna SQL naredba sa podupitom za svaki red trajalo je na velikom spisku više minuta
+ * i za to vreme držalo bazu (11. 12. 2026). Pamte se samo nazivi koji se zaista spajaju, ne redovi.
  */
-internal fun joinNameGroups(rows: List<VodItemEntity>): List<VodItemEntity> {
-    val withTmdb = HashMap<String, MutableList<VodItemEntity>>()
-    for (row in rows) {
-        if (row.tmdbId != null && row.nameKey.isNotEmpty()) withTmdb.getOrPut(row.nameKey) { ArrayList(1) }.add(row)
+internal class NameAnchors(items: List<VodItem>) {
+    /** Sređen naziv -> (TMDB ID, godina) stavki sa TMDB ID-jem, redom iz spiska. */
+    private val anchors = HashMap<String, MutableList<Anchor>>()
+
+    private class Anchor(val tmdbId: Long, val year: Int)
+
+    init {
+        val wanted = HashSet<String>()
+        for (item in items) {
+            if (item.tmdbId?.takeIf { it > 0 } != null) continue
+            val key = favoriteNameKey(item.name)
+            if (key.isNotEmpty()) wanted.add(key)
+        }
+        if (wanted.isNotEmpty()) {
+            for (item in items) {
+                val tmdb = item.tmdbId?.takeIf { it > 0 } ?: continue
+                val key = favoriteNameKey(item.name)
+                if (key in wanted) anchors.getOrPut(key) { ArrayList(1) }.add(Anchor(tmdb, item.year))
+            }
+        }
     }
-    if (withTmdb.isEmpty()) return rows
-    return rows.map { row ->
-        if (row.tmdbId != null || row.nameKey.isEmpty()) return@map row
-        val anchor = withTmdb[row.nameKey]?.firstOrNull { it.year == row.year || it.year == 0 || row.year == 0 }
-        if (anchor == null) row else row.copy(groupKey = "t${anchor.tmdbId}")
+
+    fun apply(row: VodItemEntity): VodItemEntity {
+        if (row.tmdbId != null || row.nameKey.isEmpty()) return row
+        val anchor = anchors[row.nameKey]?.firstOrNull { it.year == row.year || it.year == 0 || row.year == 0 } ?: return row
+        return row.copy(groupKey = "t${anchor.tmdbId}")
     }
 }
 

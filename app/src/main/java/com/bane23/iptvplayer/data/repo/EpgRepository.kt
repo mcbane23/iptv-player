@@ -406,11 +406,16 @@ class EpgRepository @Inject constructor(
         const val KEEP_PREVIEW_MS = 8 * HOUR_MS
         const val STALE_AFTER_MS = 6 * HOUR_MS
         const val BATCH_SIZE = 1_000
-        /** Emisija po jednom koraku prebacivanja i brisanja (kratka transakcija, vidi [import]). */
-        const val MOVE_CHUNK = 2_000L
+        /**
+         * Emisija po jednom koraku prebacivanja i brisanja (kratka transakcija, vidi [import]). Svaki korak
+         * natera otvorene spiskove kanala (kolona „sada”) da se učitaju iznova, pa koraka ne sme biti mnogo:
+         * po 2.000 sa 150 ms predaha spiskovi su se učitavali nekoliko puta u sekundi i na projektoru
+         * (192 MB) napunili memoriju do pada (1000404).
+         */
+        const val MOVE_CHUNK = 10_000L
 
-        /** Predah između koraka, da drugi upiti dođu na red. */
-        const val MOVE_PAUSE_MS = 150L
+        /** Predah između koraka, da drugi upiti dođu na red i spiskovi se ne učitavaju stalno. */
+        const val MOVE_PAUSE_MS = 2_000L
         const val ID_CHUNK = 500
         const val MAX_DESCRIPTION = 1_000
         const val IO_BUFFER = 64 * 1024
