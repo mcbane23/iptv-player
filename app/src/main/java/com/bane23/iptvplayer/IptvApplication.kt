@@ -64,6 +64,9 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var channelRules: com.bane23.iptvplayer.data.repo.ChannelRulesSync
 
+    @Inject
+    lateinit var channelSearch: com.bane23.iptvplayer.data.repo.ChannelSearchBackfill
+
     /** Jezik izabran u podešavanjima važi i za tekstove van aktivnosti (obaveštenja, kratke poruke). */
     override fun attachBaseContext(base: Context) {
         // Pre svega ostalog, da se zabeleži i pad pri samom pokretanju.
@@ -84,6 +87,8 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
         epgScheduler.schedulePlaylistRefresh()
         // Pravila za kanale (SD kad postoji HD, kanali +1, istoimeni) prate podešavanja i osvežavanje lista.
         channelRules.start()
+        // Kolona za brzu pretragu kanala, jednom posle ažuriranja.
+        channelSearch.start()
         // Budilnici podsetnika ne preživljavaju gašenje uređaja.
         CoroutineScope(Dispatchers.IO).launch { reminders.restoreAlarms() }
         // Pri svakom pokretanju preuzima se ono što je na Trakt nalogu gledano drugde.

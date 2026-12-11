@@ -69,6 +69,7 @@ class ChannelRepository @Inject constructor(
     private val cipher: PasswordCipher,
     private val locks: LockRepository,
     private val favoriteSync: LiveFavoriteSync,
+    private val searchBackfill: ChannelSearchBackfill,
 ) {
     private val playlistDao = db.playlistDao()
     private val categoryDao = db.categoryDao()
@@ -265,6 +266,30 @@ class ChannelRepository @Inject constructor(
         val text = query.trim()
         val needle = SearchText.normalize(text)
         if (needle.isEmpty() || limit <= 0) return emptyList()
+        if (!searchBackfill.ready) return nearChannelsInMemory(playlistId, text, needle, limit, favoritesOnly)
+        // Baza izdvaja samo nazive koji sadrže bar polovinu upita (vidi SearchText.nearParts), pa se u
+        // memoriju ne učitavaju svi kanali: sa 300.000 kanala je to trajalo pola minuta.
+        val (first, second) = SearchText.nearParts(needle)
+        val candidates = channelDao.nearCandidates(playlistId, likePattern(first), likePattern(second), NEAR_CANDIDATES)
+        return withContext(Dispatchers.Default) {
+            candidates.asSequence()
+                .filter { !favoritesOnly || it.favorite }
+                .filter { !it.name.contains(text, ignoreCase = true) }
+                .filter { needle in it.searchName || SearchText.near(it.searchName, needle) }
+                .take(limit)
+                .map { ChannelHit(it.id, it.name, it.logo, it.favorite) }
+                .toList()
+        }
+    }
+
+    /** Stari put, dok kolona `searchName` posle ažuriranja još nije popunjena (`ChannelSearchBackfill`). */
+    private suspend fun nearChannelsInMemory(
+        playlistId: Long,
+        text: String,
+        needle: String,
+        limit: Int,
+        favoritesOnly: Boolean,
+    ): List<ChannelHit> {
         val names = channelDao.searchNames(playlistId)
         return withContext(Dispatchers.Default) {
             val (favorites, others) = names.partition { it.favorite }
@@ -708,6 +733,9 @@ class ChannelRepository @Inject constructor(
 
         /** Najviše kanala koji se u pretrazi nude uz promašeno slovo (ograničenje broja vrednosti u upitu). */
         const val NEAR_LIMIT = 200
+
+        /** Najviše naziva koje baza daje za proveru uz promašeno slovo. */
+        const val NEAR_CANDIDATES = 3_000
         const val HISTORY_SIZE = 50
 
         /** Najviše verzija istog kanala koje se čitaju iz baze, i najviše izvora koji se nude u plejeru. */

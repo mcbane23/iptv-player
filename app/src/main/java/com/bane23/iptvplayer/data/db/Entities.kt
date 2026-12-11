@@ -6,6 +6,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.bane23.iptvplayer.data.text.SearchText
 import com.bane23.iptvplayer.domain.CategoryType
 import com.bane23.iptvplayer.domain.PlaylistType
 
@@ -141,6 +142,12 @@ data class ChannelEntity(
     val variantKey: String? = null,
     /** Radio stanica (vidi `RadioMatch`): Xtream oznaka za radio ili kategorija „Radio”. */
     val radio: Boolean = false,
+    /**
+     * Naziv sređen za pretragu (mala slova, bez kvačica, vidi SearchText.normalize), računa se pri upisu.
+     * Pretraga tako ne čita nazive svih kanala u memoriju (sa 300.000 kanala to je trajalo pola minuta).
+     * Prazno za kanale upisane pre ove kolone, dok ih ne popuni `ChannelSearchBackfill`.
+     */
+    @ColumnInfo(defaultValue = "") val searchName: String = SearchText.searchColumn(name),
 )
 
 /**

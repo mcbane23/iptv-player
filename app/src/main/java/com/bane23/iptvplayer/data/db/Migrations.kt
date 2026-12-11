@@ -323,12 +323,15 @@ object Migrations {
 
     /**
      * 30 → 31: spiskovi filmova i serija u bazi (ranije u fajlovima i u memoriji). Tabela je na početku
-     * prazna; puni se kad spisak sledeći put stigne sa servera ili iz sačuvanog fajla.
+     * prazna; puni se kad spisak sledeći put stigne sa servera ili iz sačuvanog fajla. Kanali dobijaju
+     * naziv sređen za pretragu.
      */
     private val MIGRATION_30_31 = object : Migration(30, 31) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(VodItemsSql.CREATE_TABLE)
             VodItemsSql.CREATE_INDICES.forEach(db::execSQL)
+            // Naziv kanala za pretragu; postojeće kanale popuni ChannelSearchBackfill posle pokretanja.
+            db.execSQL("ALTER TABLE `channels` ADD COLUMN `searchName` TEXT NOT NULL DEFAULT ''")
         }
     }
 

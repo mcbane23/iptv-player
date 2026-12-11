@@ -138,6 +138,17 @@ data class ChannelHit(
     val favorite: Boolean = false,
 )
 
+/** Kanal koji možda odgovara pretrazi uz promašeno slovo, sa sređenim nazivom (vidi ChannelDao.nearCandidates). */
+data class ChannelNearHit(
+    val id: Long,
+    val name: String,
+    val logo: String?,
+    val searchName: String,
+    val favorite: Boolean = false,
+)
+
+data class ChannelIdName(val id: Long, val name: String)
+
 /** Emisija u rezultatima zajedničke pretrage, sa kanalom na kom je. */
 data class ProgramHit(
     val channelId: Long,
@@ -484,6 +495,25 @@ interface ChannelDao {
         nearIds: List<Long>,
         now: Long,
     ): PagingSource<Int, ChannelWithFavorite>
+
+    /**
+     * Kanali koji smeju da se vide u pretrazi i čiji sređen naziv sadrži [first] ili [second] (polovine
+     * traženog teksta, `%` sa obe strane): samo oni mogu da odgovaraju uz jedno promašeno slovo. Omiljeni
+     * prvi, najviše [limit].
+     */
+    @Query(
+        "SELECT ch.id AS id, ch.name AS name, ch.logo AS logo, ch.searchName AS searchName, $FAVORITE_COLUMN FROM channels ch " +
+            "WHERE (ch.searchName LIKE :first ESCAPE '\\' OR ch.searchName LIKE :second ESCAPE '\\') AND $IN_SCOPE " +
+            "$NOT_HIDDEN AND NOT $DUPLICATE ORDER BY favorite DESC, ch.name COLLATE NOCASE, ch.playlistId, ch.sortOrder LIMIT :limit",
+    )
+    suspend fun nearCandidates(playlistId: Long, first: String, second: String, limit: Int): List<ChannelNearHit>
+
+    /** Kanali upisani pre kolone `searchName`, redom po ID-ju, posle [afterId]. */
+    @Query("SELECT id, name FROM channels WHERE searchName = '' AND id > :afterId ORDER BY id LIMIT :limit")
+    suspend fun withoutSearchName(afterId: Long, limit: Int): List<ChannelIdName>
+
+    @Query("UPDATE channels SET searchName = :searchName WHERE id = :id")
+    suspend fun setSearchName(id: Long, searchName: String)
 
     /** Svi kanali koji smeju da se vide u pretrazi, za traženje uz promašeno slovo. */
     @Query(

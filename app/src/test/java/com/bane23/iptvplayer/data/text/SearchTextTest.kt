@@ -68,4 +68,27 @@ class SearchTextTest {
         val merged = SearchText.favoritesFirst(listOf(1, 2, 3), listOf(4, 5, 6)) { it % 2 == 0 }
         assertEquals(listOf(2, 4, 6, 1, 3, 5), merged)
     }
+
+    @Test
+    fun `every one-edit match contains one of the near parts`() {
+        val needle = "planeta"
+        val (first, second) = SearchText.nearParts(needle)
+        assertEquals("pla" to "neta", first to second)
+        val names = listOf("plameta hd", "planta", "planetta", "xplaneta", "pianeta", "planeto", "lplaneta")
+        for (name in names) {
+            assertTrue(name, SearchText.near(name, needle))
+            assertTrue(name, first in name || second in name)
+        }
+    }
+
+    @Test
+    fun `short query uses whole text as both parts`() {
+        assertEquals("abc" to "abc", SearchText.nearParts("abc"))
+    }
+
+    @Test
+    fun `search column is never empty`() {
+        assertEquals(" ", SearchText.searchColumn("  "))
+        assertEquals("rts 1", SearchText.searchColumn("RTS 1"))
+    }
 }
