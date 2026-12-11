@@ -321,11 +321,43 @@ object Migrations {
         }
     }
 
+    /**
+     * 30 → 31: spiskovi filmova i serija u bazi (ranije u fajlovima i u memoriji). Tabela je na početku
+     * prazna; puni se kad spisak sledeći put stigne sa servera ili iz sačuvanog fajla.
+     */
+    private val MIGRATION_30_31 = object : Migration(30, 31) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(VodItemsSql.CREATE_TABLE)
+            VodItemsSql.CREATE_INDICES.forEach(db::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
-        MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30,
+        MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+    )
+}
+
+/** SQL za tabelu `vod_items` tačno kakvu je Room pravi za [VodItemEntity] (proverava se pri otvaranju baze). */
+internal object VodItemsSql {
+    const val CREATE_TABLE =
+        "CREATE TABLE IF NOT EXISTS `vod_items` (`playlistId` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+            "`itemId` INTEGER NOT NULL, `position` INTEGER NOT NULL, `name` TEXT NOT NULL, `poster` TEXT, " +
+            "`rating` TEXT, `ratingValue` REAL NOT NULL, `extension` TEXT, `tmdbId` INTEGER, `added` INTEGER NOT NULL, " +
+            "`year` INTEGER NOT NULL, `categoryId` TEXT, `searchName` TEXT NOT NULL, `nameKey` TEXT NOT NULL, " +
+            "`ultraHd` INTEGER NOT NULL, `language` TEXT, `groupKey` TEXT NOT NULL, " +
+            "PRIMARY KEY(`playlistId`, `kind`, `itemId`), " +
+            "FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+
+    val CREATE_INDICES = listOf(
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_categoryId_position` ON `vod_items` (`playlistId`, `kind`, `categoryId`, `position`)",
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_position` ON `vod_items` (`playlistId`, `kind`, `position`)",
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_added` ON `vod_items` (`playlistId`, `kind`, `added`)",
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_groupKey` ON `vod_items` (`playlistId`, `kind`, `groupKey`)",
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_tmdbId` ON `vod_items` (`playlistId`, `kind`, `tmdbId`)",
+        "CREATE INDEX IF NOT EXISTS `index_vod_items_playlistId_kind_nameKey` ON `vod_items` (`playlistId`, `kind`, `nameKey`)",
     )
 }

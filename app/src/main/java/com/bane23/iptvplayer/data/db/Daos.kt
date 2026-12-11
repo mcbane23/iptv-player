@@ -1159,3 +1159,29 @@ interface DownloadDao {
     @Query("DELETE FROM downloads WHERE id = :id")
     suspend fun delete(id: Long)
 }
+
+/** Spiskovi filmova i serija Xtream lista (vidi [VodItemEntity]). */
+@Dao
+interface VodItemDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<VodItemEntity>)
+
+    @Query("DELETE FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun deleteKind(playlistId: Long, kind: String)
+
+    @Query("SELECT COUNT(*) FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun count(playlistId: Long, kind: String): Int
+
+    /**
+     * Stavka bez TMDB ID-ja ide u grupu stavke sa TMDB ID-jem koja ima isti sređen naziv i godinu (godina 0
+     * odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama.
+     */
+    @Query(
+        "UPDATE vod_items SET groupKey = COALESCE((SELECT 't' || b.tmdbId FROM vod_items b " +
+            "WHERE b.playlistId = vod_items.playlistId AND b.kind = vod_items.kind AND b.nameKey = vod_items.nameKey " +
+            "AND b.tmdbId > 0 AND (b.year = vod_items.year OR b.year = 0 OR vod_items.year = 0) " +
+            "ORDER BY b.position LIMIT 1), groupKey) " +
+            "WHERE playlistId = :playlistId AND kind = :kind AND (tmdbId IS NULL OR tmdbId <= 0) AND nameKey != ''",
+    )
+    suspend fun joinNameGroups(playlistId: Long, kind: String)
+}

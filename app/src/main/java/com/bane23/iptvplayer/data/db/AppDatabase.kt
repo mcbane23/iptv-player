@@ -25,14 +25,16 @@ import androidx.room.RoomDatabase
         HiddenChannelEntity::class,
         LockedItemEntity::class,
         ChannelQualityEntity::class,
+        VodItemEntity::class,
     ],
-    version = 30,
+    version = 31,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun playlistDao(): PlaylistDao
     abstract fun categoryDao(): CategoryDao
     abstract fun channelDao(): ChannelDao
+    abstract fun vodItemDao(): VodItemDao
     abstract fun favoriteDao(): FavoriteDao
     abstract fun hiddenChannelDao(): HiddenChannelDao
     abstract fun lockedItemDao(): LockedItemDao

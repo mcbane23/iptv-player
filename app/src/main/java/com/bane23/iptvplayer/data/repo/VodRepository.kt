@@ -348,6 +348,7 @@ class VodRepository @Inject constructor(
     private val locks: LockRepository,
     private val trakt: TraktQueue,
     private val disk: VodDiskCache,
+    private val catalogStore: VodCatalogStore,
 ) {
     private val playlistDao = db.playlistDao()
     private val progressDao = db.watchProgressDao()
@@ -831,6 +832,42 @@ class VodRepository @Inject constructor(
     suspend fun allItems(kind: VodKind): List<VodItem> = items(kind, ALL_CATEGORIES).also {
         rememberCount(kind)
         _catalogs.update { loaded -> loaded + kind }
+        storeInDatabase(kind)
+    }
+
+    /** Spiskovi koji se upravo upisuju u bazu, po listi i vrsti. */
+    private val storing: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Upisuje ceo spisak [kind] aktivne liste u bazu (vidi [VodCatalogStore]) kad se razlikuje od upisanog:
+     * prvi put, i posle svakog novog spiska sa servera. Ide u pozadini i čeka da se ne gleda ništa, jer
+     * upis desetina hiljada redova na slabom TV-u traje i troši memoriju.
+     */
+    private suspend fun storeInDatabase(kind: VodKind) {
+        val session = try {
+            session()
+        } catch (_: Exception) {
+            return
+        }
+        val key = "${session.playlistId}/$kind"
+        if (!storing.add(key)) return
+        writeScope.launch {
+            try {
+                PlaybackActivity.watching.first { !it }
+                // Ceo spisak bez skrivanja zaključanog: zaključavanje se primenjuje pri čitanju.
+                val list = loadItems(kind, ALL_CATEGORIES)
+                val signature = catalogSignature(session.stamp, list)
+                if (disk.readDbSignature(session.playlistId, kind) == signature) return@launch
+                catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
+                disk.writeDbSignature(session.playlistId, kind, signature)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Pokušava se ponovo pri sledećem čitanju celog spiska.
+            } finally {
+                storing.remove(key)
+            }
+        }
     }
 
     private val _catalogs = MutableStateFlow<Set<VodKind>>(emptySet())
