@@ -90,6 +90,9 @@ enum class SourceNoticeKind {
 
     /** Štednja mobilnih podataka je pustila verziju nižeg kvaliteta; tekst je njena rezolucija. */
     DATA_SAVER,
+
+    /** Mreža nije stizala da prati kanal, pa je puštena slabija verzija; tekst je njena rezolucija ili naziv. */
+    SLOW_NETWORK,
 }
 
 data class SourceNotice(val kind: SourceNoticeKind, val text: String)
@@ -186,6 +189,12 @@ class PlayerViewModel @Inject constructor(
      */
     private var playingId: Long? = null
 
+    /** Telefon: samo on sam prelazi na slabiju verziju kanala kad mreža ne stiže ([watchSlowNetwork]). */
+    private val phone = !com.bane23.iptvplayer.ui.common.DeviceType.isTv(context)
+
+    /** Korisnik je sam izabrao izvor u panelu „Izvori”: plejer ga više ne menja zbog spore mreže. */
+    private var manualSource = false
+
     init {
         // Tajmer gašenja je istekao: kanal se pauzira, pa uređaj posle sam ugasi ekran.
         viewModelScope.launch { sleepTimer.expired.collect { engine.pause() } }
@@ -193,6 +202,7 @@ class PlayerViewModel @Inject constructor(
         watchSourceFailure()
         watchRelock()
         watchQuality()
+        watchSlowNetwork()
     }
 
     /** Pušta [source] kao izvor [sourceId]. Sva puštanja idu ovuda, da merenje kvaliteta zna šta se gleda. */
@@ -230,6 +240,41 @@ class PlayerViewModel @Inject constructor(
                         state.copy(sources = state.sources.map { if (it.channelId == id) it.copy(bitrate = bitrate) else it })
                     }
                 }
+        }
+    }
+
+    /**
+     * Telefon: kanal je više puta zastao, a mreža je sporija od kanala (kao u „Informacijama o strimu”).
+     * Ako postoji verzija istog kanala za koju se zna da je slabija, plejer prelazi na nju, uz kratku
+     * poruku. Na bolju se ne vraća sam; u „Izvori” se može izabrati ručno (Bane, 11. 12. 2026).
+     */
+    private fun watchSlowNetwork() {
+        if (!phone) return
+        viewModelScope.launch {
+            engine.state.collect { state ->
+                val video = state.video
+                if (manualSource || video.rebuffers < SLOW_SWITCH_REBUFFERS) return@collect
+                if (video.networkKbps <= 0 || video.streamKbps <= 0 || video.networkKbps >= video.streamKbps) return@collect
+                val ui = _ui.value
+                val current = ui.sourceId ?: return@collect
+                if (playingId != current) return@collect
+                val options = ui.sources.filter { it.channelId == current || it.channelId !in ui.failedSources }
+                val target = ChannelVariants.lower(
+                    options.map { ChannelVariants.Option(it.channelId, it.height, it.bitrate) },
+                    currentId = current,
+                    currentHeight = video.height,
+                    currentBitrate = video.streamKbps * 1_000,
+                    networkBps = video.networkKbps * 1_000,
+                ) ?: return@collect
+                val source = repository.streamSource(target) ?: return@collect
+                // Kanal je u međuvremenu promenjen ili je korisnik sam izabrao izvor.
+                if (_ui.value.sourceId != current || manualSource) return@collect
+                _ui.update { it.copy(sourceId = target) }
+                playSource(target, source)
+                val picked = options.first { it.channelId == target }
+                val label = ChannelVariants.heightLabel(picked.height) ?: picked.name.ifBlank { picked.playlistName }
+                _sourceNotice.tryEmit(SourceNotice(SourceNoticeKind.SLOW_NETWORK, label))
+            }
         }
     }
 
@@ -304,6 +349,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             val source = repository.streamSource(channelId) ?: return@launch
             sourceFailures.remove(picked.playlistId)
+            manualSource = true
             _ui.update { it.copy(sourceId = channelId, failedSources = it.failedSources - channelId) }
             playSource(channelId, source)
         }
@@ -542,6 +588,7 @@ class PlayerViewModel @Inject constructor(
             chosenId
         }
         playingId = null
+        manualSource = false
         _ui.update {
             val before = it.channel
             it.copy(
@@ -603,5 +650,8 @@ class PlayerViewModel @Inject constructor(
         /** Koliko se čeka od početka slike do merenja protoka, i koliko merenje traje. */
         const val BITRATE_SETTLE_MS = 10_000L
         const val BITRATE_WINDOW_MS = 15_000L
+
+        /** Posle koliko zastoja na jednom izvoru, uz mrežu sporiju od kanala, telefon prelazi na slabiju verziju. */
+        const val SLOW_SWITCH_REBUFFERS = 2
     }
 }

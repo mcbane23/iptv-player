@@ -26,6 +26,8 @@ fun SourceNotices(notices: Flow<SourceNotice>) {
                     AppMessages.show(resources.getString(R.string.player_source_switched_version, notice.text), long = true)
                 SourceNoticeKind.DATA_SAVER ->
                     AppMessages.show(resources.getString(R.string.player_source_data_saver, notice.text))
+                SourceNoticeKind.SLOW_NETWORK ->
+                    AppMessages.show(resources.getString(R.string.player_source_slow_network, notice.text), long = true)
             }
         }
     }
