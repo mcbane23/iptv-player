@@ -1,5 +1,3 @@
-id: cbb-1
-wait 30
-shot start
-bench arena
-mem bench
+id: cbb-2
+applog
+mem posle
