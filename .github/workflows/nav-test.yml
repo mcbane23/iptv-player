@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   test:
+    env:
+      MIGRATION: 1
     name: Emulator (${{ matrix.uredjaj }})
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -42,6 +44,12 @@ jobs:
           export APP_BUILD_NUMBER=900000
           export RELEASE_VERSION=$(tr -d '[:space:]' < version.txt)
           ./gradlew assembleDebug
+          # Stara verzija sa main, za proveru nadogradnje baze (MIGRATION=1).
+          if [ "${MIGRATION:-0}" = 1 ]; then
+            git fetch -q --depth=1 origin main && git worktree add -q "$RUNNER_TEMP/old" FETCH_HEAD
+            (cd "$RUNNER_TEMP/old" && APP_BUILD_NUMBER=800000 ./gradlew -q assembleDebug)
+            cp "$RUNNER_TEMP/old/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/old.apk"
+          fi
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
