@@ -148,6 +148,13 @@ data class ChannelEntity(
      * Prazno za kanale upisane pre ove kolone, dok ih ne popuni `ChannelSearchBackfill`.
      */
     @ColumnInfo(defaultValue = "") val searchName: String = SearchText.searchColumn(name),
+    /**
+     * Korisnik je sakrio kanal ili je kanal pojedinačno zaključan (i zaključavanje sada važi). Održavaju ga
+     * okidači u bazi (vidi `ChannelVisibilitySql`), da spiskovi ne proveravaju druge tabele za svaki kanal.
+     */
+    @ColumnInfo(defaultValue = "0") val userHidden: Boolean = false,
+    /** Stanje kategorije kanala: 1 sakrivena, 2 zaključana, 3 oba; održavaju ga okidači, kao [userHidden]. */
+    @ColumnInfo(defaultValue = "0") val categoryFlags: Int = 0,
 )
 
 /**

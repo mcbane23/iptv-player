@@ -332,6 +332,11 @@ object Migrations {
             VodItemsSql.CREATE_INDICES.forEach(db::execSQL)
             // Naziv kanala za pretragu; postojeće kanale popuni ChannelSearchBackfill posle pokretanja.
             db.execSQL("ALTER TABLE `channels` ADD COLUMN `searchName` TEXT NOT NULL DEFAULT ''")
+            // Vidljivost kanala u kolonama, sa okidačima koji je održavaju (vidi ChannelVisibilitySql).
+            db.execSQL("ALTER TABLE `channels` ADD COLUMN `userHidden` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `channels` ADD COLUMN `categoryFlags` INTEGER NOT NULL DEFAULT 0")
+            ChannelVisibilitySql.TRIGGERS.forEach(db::execSQL)
+            db.execSQL(ChannelVisibilitySql.FILL_ALL)
         }
     }
 
@@ -341,6 +346,58 @@ object Migrations {
         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
         MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31,
+    )
+}
+
+/**
+ * Kolone `channels.userHidden` i `channels.categoryFlags` prate sakrivene kanale, zaključavanje i stanje
+ * kategorija kroz okidače u bazi. Spiskovi kanala su ranije za svaki kanal proveravali još četiri tabele;
+ * sa 300.000 kanala samo brojanje za „Sve kanale” trajalo je više od sekunde i na brzom uređaju.
+ * Okidači se prave u migraciji i pri svakom otvaranju baze (`IF NOT EXISTS`), pa postoje i u novoj bazi.
+ */
+internal object ChannelVisibilitySql {
+    private const val USER_HIDDEN =
+        "(EXISTS(SELECT 1 FROM hidden_channels h WHERE h.playlistId = channels.playlistId AND h.channelKey = channels.stableKey) " +
+            "OR EXISTS(SELECT 1 FROM locked_items l WHERE l.playlistId = channels.playlistId AND l.kind = 'channel' " +
+            "AND l.itemKey = channels.stableKey AND l.active = 1))"
+
+    private const val CATEGORY_FLAGS =
+        "COALESCE((SELECT k.hidden + 2 * k.locked FROM categories k WHERE k.id = channels.categoryId), 0)"
+
+    private fun userHiddenOf(playlistId: String, key: String) =
+        "UPDATE channels SET userHidden = $USER_HIDDEN WHERE playlistId = $playlistId AND stableKey = $key;"
+
+    /** Popunjava obe kolone za sve kanale (posle migracije). */
+    const val FILL_ALL = "UPDATE channels SET userHidden = $USER_HIDDEN, categoryFlags = $CATEGORY_FLAGS"
+
+    val TRIGGERS = listOf(
+        // Kanal se pri uvozu upisuje sa nulama; menja se samo kad je zaista sakriven ili u takvoj kategoriji.
+        "CREATE TRIGGER IF NOT EXISTS channels_visibility_insert AFTER INSERT ON channels " +
+            "WHEN EXISTS(SELECT 1 FROM hidden_channels h WHERE h.playlistId = NEW.playlistId AND h.channelKey = NEW.stableKey) " +
+            "OR EXISTS(SELECT 1 FROM locked_items l WHERE l.playlistId = NEW.playlistId AND l.kind = 'channel' " +
+            "AND l.itemKey = NEW.stableKey AND l.active = 1) " +
+            "OR EXISTS(SELECT 1 FROM categories k WHERE k.id = NEW.categoryId AND (k.hidden = 1 OR k.locked = 1)) BEGIN " +
+            "UPDATE channels SET userHidden = $USER_HIDDEN, categoryFlags = $CATEGORY_FLAGS WHERE id = NEW.id; END",
+        "CREATE TRIGGER IF NOT EXISTS hidden_channels_visibility_insert AFTER INSERT ON hidden_channels BEGIN " +
+            userHiddenOf("NEW.playlistId", "NEW.channelKey") + " END",
+        "CREATE TRIGGER IF NOT EXISTS hidden_channels_visibility_delete AFTER DELETE ON hidden_channels BEGIN " +
+            userHiddenOf("OLD.playlistId", "OLD.channelKey") + " END",
+        "CREATE TRIGGER IF NOT EXISTS locked_items_visibility_insert AFTER INSERT ON locked_items " +
+            "WHEN NEW.kind = 'channel' BEGIN " + userHiddenOf("NEW.playlistId", "NEW.itemKey") + " END",
+        "CREATE TRIGGER IF NOT EXISTS locked_items_visibility_update AFTER UPDATE ON locked_items " +
+            "WHEN (NEW.kind = 'channel' OR OLD.kind = 'channel') AND (OLD.active != NEW.active OR OLD.itemKey != NEW.itemKey) BEGIN " + userHiddenOf("OLD.playlistId", "OLD.itemKey") +
+            " " + userHiddenOf("NEW.playlistId", "NEW.itemKey") + " END",
+        "CREATE TRIGGER IF NOT EXISTS locked_items_visibility_delete AFTER DELETE ON locked_items " +
+            "WHEN OLD.kind = 'channel' BEGIN " + userHiddenOf("OLD.playlistId", "OLD.itemKey") + " END",
+        "CREATE TRIGGER IF NOT EXISTS categories_visibility_insert AFTER INSERT ON categories BEGIN " +
+            "UPDATE channels SET categoryFlags = NEW.hidden + 2 * NEW.locked WHERE playlistId = NEW.playlistId AND categoryId = NEW.id; END",
+        // Samo kad se promeni ono od čega vidljivost zavisi (ne pri raspoređivanju kategorija).
+        "CREATE TRIGGER IF NOT EXISTS categories_visibility_update AFTER UPDATE ON categories " +
+            "WHEN OLD.hidden != NEW.hidden OR OLD.locked != NEW.locked OR OLD.id != NEW.id BEGIN " +
+            "UPDATE channels SET categoryFlags = 0 WHERE playlistId = OLD.playlistId AND categoryId = OLD.id AND OLD.id != NEW.id; " +
+            "UPDATE channels SET categoryFlags = NEW.hidden + 2 * NEW.locked WHERE playlistId = NEW.playlistId AND categoryId = NEW.id; END",
+        "CREATE TRIGGER IF NOT EXISTS categories_visibility_delete AFTER DELETE ON categories BEGIN " +
+            "UPDATE channels SET categoryFlags = 0 WHERE playlistId = OLD.playlistId AND categoryId = OLD.id; END",
     )
 }
 

@@ -30,24 +30,16 @@ private const val NOW_COLUMN =
  * (vidi [ChannelEntity.ruleHidden]) i kanal nije pojedinačno zaključan roditeljskom zaštitom (vidi
  * [LockedItemEntity]; takav kanal se ne vidi dok se ne unese PIN).
  */
-private const val NOT_HIDDEN_CHANNEL =
-    "ch.ruleHidden = 0 AND ch.filterHidden = 0 AND NOT EXISTS(SELECT 1 FROM hidden_channels hx WHERE hx.playlistId = ch.playlistId AND hx.channelKey = ch.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items lx WHERE lx.playlistId = ch.playlistId AND lx.kind = 'channel' " +
-        "AND lx.itemKey = ch.stableKey AND lx.active = 1)"
+private const val NOT_HIDDEN_CHANNEL = "ch.ruleHidden = 0 AND ch.filterHidden = 0 AND ch.userHidden = 0"
 
 /**
  * Kanal sme da se vidi u spiskovima: korisnik ga nije sakrio i nije u kategoriji koja je sada zaključana
  * roditeljskom zaštitom (vidi [CategoryEntity.locked]; takvi kanali se ne vide dok se ne unese PIN).
  */
-private const val SHOWN =
-    "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) AND $NOT_HIDDEN_CHANNEL"
+private const val SHOWN = "(ch.categoryFlags & 2) = 0 AND $NOT_HIDDEN_CHANNEL"
 
 /** Radio stanica sme da se vidi: korisnik je nije sakrio i nije zaključana (filter kanala ne važi za radio). */
-private const val RADIO_SHOWN =
-    "NOT EXISTS(SELECT 1 FROM categories lc WHERE lc.id = ch.categoryId AND lc.locked = 1) " +
-        "AND NOT EXISTS(SELECT 1 FROM hidden_channels hx WHERE hx.playlistId = ch.playlistId AND hx.channelKey = ch.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items lx WHERE lx.playlistId = ch.playlistId AND lx.kind = 'channel' " +
-        "AND lx.itemKey = ch.stableKey AND lx.active = 1)"
+private const val RADIO_SHOWN = "(ch.categoryFlags & 2) = 0 AND ch.userHidden = 0"
 
 /**
  * Liste čiji se sadržaj prikazuje zajedno sa listom `:playlistId`: ona sama, a ako je označena kao
@@ -104,23 +96,18 @@ private const val CATEGORY_ORDER = "ORDER BY cat.userOrder IS NULL, cat.userOrde
  */
 private const val DUPLICATE =
     "EXISTS(SELECT 1 FROM channels d WHERE d.playlistId IN $SCOPE_IDS AND d.playlistId < ch.playlistId " +
-        "AND d.name = ch.name AND d.ruleHidden = 0 AND d.filterHidden = 0 AND NOT EXISTS(SELECT 1 FROM categories dc WHERE dc.id = d.categoryId AND (dc.hidden = 1 OR dc.locked = 1)) " +
-        "AND NOT EXISTS(SELECT 1 FROM hidden_channels dh WHERE dh.playlistId = d.playlistId AND dh.channelKey = d.stableKey) " +
-        "AND NOT EXISTS(SELECT 1 FROM locked_items dl WHERE dl.playlistId = d.playlistId AND dl.kind = 'channel' " +
-        "AND dl.itemKey = d.stableKey AND dl.active = 1))"
+        "AND d.name = ch.name AND d.ruleHidden = 0 AND d.filterHidden = 0 AND d.categoryFlags = 0 AND d.userHidden = 0)"
 
 /**
  * Uslov koji iz spiska „svi kanali” (`:categoryId` je null) izbacuje kanale sakrivenih kategorija.
  * Kanale zaključanih kategorija izbacuje uvek, i kad je kategorija zadata.
  */
 private const val VISIBLE_IN_ALL =
-    "AND $SHOWN AND (:categoryId IS NOT NULL OR (NOT EXISTS(SELECT 1 FROM categories hc " +
-        "WHERE hc.id = ch.categoryId AND hc.hidden = 1) AND NOT $DUPLICATE))"
+    "AND $SHOWN AND (:categoryId IS NOT NULL OR ((ch.categoryFlags & 1) = 0 AND NOT $DUPLICATE))"
 
 /** Kanal nije sakriven i nije u sakrivenoj ni u zaključanoj kategoriji. */
 private const val NOT_HIDDEN =
-    "AND NOT EXISTS(SELECT 1 FROM categories hc WHERE hc.id = ch.categoryId AND (hc.hidden = 1 OR hc.locked = 1)) " +
-        "AND $NOT_HIDDEN_CHANNEL"
+    "AND ch.categoryFlags = 0 AND $NOT_HIDDEN_CHANNEL"
 
 private const val CATEGORY_COUNT =
     "(SELECT COUNT(*) FROM channels ch WHERE ch.playlistId = cat.playlistId AND ch.categoryId = cat.id " +

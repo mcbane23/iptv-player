@@ -772,7 +772,7 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       jednom; bočni meni bez senke
 - [x] Brže prvo otvaranje Filmova i Serija (Bane, 19. 11. 2026; telefon i TV)
   - [x] Spiskovi kategorija, filmova i serija se čuvaju na uređaju (podešavanje uklonjeno 11. 12. 2026: uvek). Sačuvani spisak se prikazuje odmah; kad se lista osveži (dnevno ili
-        ručno), noviji se preuzima u pozadini i tiho zameni prikaz. Isključivanje briše sačuvano
+        ručno), noviji se preuzima u pozadini i tiho zameni prikaz
   - [x] Novi izgled dok se učitava (Bane izabrao C, svuda; predlozi u `dizajn/ucitavanje/`): umesto sivih obrisa
         krug u akcentnoj boji i poruka „Učitavam filmove…”/„Učitavam serije…” u sredini, na telefonu (uspravno
         i položeno) i TV-u; pri prvom otvaranju sekcije i rečenica da prvo učitavanje može da potraje

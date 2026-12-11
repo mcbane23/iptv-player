@@ -3,6 +3,9 @@ package com.bane23.iptvplayer.di
 import android.content.Context
 import com.bane23.iptvplayer.ui.common.FirstRun
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.bane23.iptvplayer.data.db.ChannelVisibilitySql
 import com.bane23.iptvplayer.BuildConfig
 import com.bane23.iptvplayer.data.crypto.KeystorePasswordCipher
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
@@ -40,6 +43,14 @@ object AppModule {
             // Samo baze iz ranog razvoja (verzije 1 do 4) i vraćanje na stariju verziju prave bazu iznova.
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3, 4)
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+            // Okidači za vidljivost kanala: Room ih ne pravi sam, pa se proveravaju pri svakom otvaranju.
+            .addCallback(
+                object : RoomDatabase.Callback() {
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        ChannelVisibilitySql.TRIGGERS.forEach(db::execSQL)
+                    }
+                },
+            )
             .build()
 
     @Provides
