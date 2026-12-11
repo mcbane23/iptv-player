@@ -62,4 +62,20 @@ class VodCatalogStoreTest {
         assertNotEquals(same, catalogSignature(100, list.reversed()))
         assertNotEquals(same, catalogSignature(100, list + item(3, "C")))
     }
+
+    @Test
+    fun `items without a name are not grouped together`() {
+        assertEquals("i7", groupKeyOf(7, null, "", 0))
+        assertEquals("t9", groupKeyOf(7, 9, "", 0))
+        assertEquals("nmatrix/1999", groupKeyOf(7, null, "matrix", 1999))
+    }
+
+    @Test
+    fun `version groups fall back to the item itself`() {
+        val a = item(1, "A")
+        val b = item(2, "A")
+        val groups = VersionGroups(mapOf(1L to listOf(a, b)))
+        assertEquals(listOf(a, b), groups.versions(a))
+        assertEquals(listOf(b), groups.versions(b))
+    }
 }

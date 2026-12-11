@@ -174,7 +174,7 @@ class ListCheckRepository @Inject constructor(
         val playlist = playlistDao.getById(playlistId) ?: return@withContext SpeedResult.Failed
         val movie = if (playlist.type == PlaylistType.XTREAM) {
             try {
-                vod.allItems(VodKind.MOVIES).firstOrNull { !it.extension.isNullOrBlank() }
+                vod.firstPlayableMovie()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

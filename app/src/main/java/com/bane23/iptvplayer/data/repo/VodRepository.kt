@@ -24,6 +24,7 @@ import com.bane23.iptvplayer.domain.StreamSource
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
+import com.bane23.iptvplayer.data.text.SearchText
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
@@ -523,8 +524,33 @@ class VodRepository @Inject constructor(
      */
     suspend fun items(kind: VodKind, categoryId: String): List<VodItem> {
         val locked = lockedContent(kind)
-        val all = (if (categoryId != ALL_CATEGORIES) storedCategory(kind, categoryId) else null) ?: loadItems(kind, categoryId)
+        val stored = if (categoryId != ALL_CATEGORIES) storedCategory(kind, categoryId) else storedAll(kind)
+        val all = stored ?: loadItems(kind, categoryId)
         return withoutLockedItems(all, locked)
+    }
+
+    /**
+     * Lista čiji je spisak [kind] upisan u bazu (vidi [VodCatalogStore]), ili null: tada se radi kao ranije,
+     * sa spiskom sa servera u memoriji. Kad je lista posle upisa osvežena, upisani spisak se i dalje koristi,
+     * a novi se preuzima u pozadini i javlja kroz [updates].
+     */
+    private suspend fun storedPlaylist(kind: VodKind): Long? = withContext(Dispatchers.IO) {
+        val session = try {
+            session()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withContext null
+        }
+        val signature = disk.readDbSignature(session.playlistId, kind) ?: return@withContext null
+        if (!signature.startsWith(catalogSignaturePrefix(session.stamp))) storeInDatabase(kind)
+        session.playlistId
+    }
+
+    /** Ceo spisak iz baze (kategorija „sve”); null kad nije upisan. */
+    private suspend fun storedAll(kind: VodKind): List<VodItem>? {
+        val playlistId = storedPlaylist(kind) ?: return null
+        return withContext(Dispatchers.IO) { catalogStore.all(playlistId, kind) }
     }
 
     /**
@@ -533,19 +559,9 @@ class VodRepository @Inject constructor(
      * sa servera). Kad je lista u međuvremenu osvežena, prikazuje se upisani spisak, a novi se preuzima u
      * pozadini i javlja kroz [updates].
      */
-    private suspend fun storedCategory(kind: VodKind, categoryId: String): List<VodItem>? = withContext(Dispatchers.IO) {
-        val session = try {
-            session()
-        } catch (_: Exception) {
-            return@withContext null
-        }
-        val signature = disk.readDbSignature(session.playlistId, kind) ?: return@withContext null
-        val items = catalogStore.category(session.playlistId, kind, categoryId)
-        if (items.isEmpty()) return@withContext null
-        if (!signature.startsWith(catalogSignaturePrefix(session.stamp))) {
-            writeScope.launch { runCatching { allItems(kind) } }
-        }
-        items
+    private suspend fun storedCategory(kind: VodKind, categoryId: String): List<VodItem>? {
+        val playlistId = storedPlaylist(kind) ?: return null
+        return withContext(Dispatchers.IO) { catalogStore.category(playlistId, kind, categoryId) }.ifEmpty { null }
     }
 
     /** Da li je film, odnosno serija, sada zaključan: pojedinačno ili kroz svoju kategoriju. */
@@ -584,7 +600,7 @@ class VodRepository @Inject constructor(
         val series = kind == VodKind.SERIES
         val categoryIds = LockRepository.vodCategoryIds(keys, playlistId, series)
         val ids = HashSet<Long>(LockRepository.vodItemIds(keys, playlistId, series))
-        for (categoryId in categoryIds) loadItems(kind, categoryId).mapTo(ids) { it.id }
+        for (categoryId in categoryIds) (storedCategory(kind, categoryId) ?: loadItems(kind, categoryId)).mapTo(ids) { it.id }
         return LockedVod(ids, categoryIds)
     }
 
@@ -745,6 +761,9 @@ class VodRepository @Inject constructor(
      * se čuva bez TMDB ID-ja, da sledeći put ne traži ponovo ceo spisak.
      */
     private suspend fun versionCatalog(playlistId: Long, kind: VodKind, ids: Set<Long>): Map<Long, VodItem> {
+        storedPlaylist(kind)?.takeIf { it == playlistId }?.let { stored ->
+            return withContext(Dispatchers.IO) { catalogStore.byIds(stored, kind, ids) }.associateBy { it.id }
+        }
         if (!catalogInMemory(kind)) storedVersions(playlistId, kind, ids)?.let { return it }
         val all = allItems(kind)
         val catalog = withContext(Dispatchers.Default) { all.filter { it.id in ids }.associateBy { it.id } }
@@ -816,11 +835,20 @@ class VodRepository @Inject constructor(
         val hidden = observeCategoryPrefs(playlistId, kind).first().hidden
         val keys = locks.strictKeysNow()
         val signature = addedSignature(hidden, keys, limit)
-        // Zaključano se sklanja pre izbora najnovijih, da red ostane pun i dok je PIN unet.
-        val all = hideLocked(kind, allItems(kind))
-        val added = withContext(Dispatchers.Default) { recentlyAdded(all, hidden, limit) }
+        val stored = storedPlaylist(kind)
+        val added = if (stored != null) {
+            // Iz baze samo najnovije, bez sakrivenih i zaključanih kategorija; uz rezervu za pojedinačno
+            // zaključane i više verzija istog naslova.
+            val excluded = hidden + LockRepository.vodCategoryIds(keys, playlistId, kind == VodKind.SERIES)
+            val newest = hideLocked(kind, withContext(Dispatchers.IO) { catalogStore.recent(stored, kind, excluded, limit * 3) })
+            recentlyAdded(newest, hidden, limit)
+        } else {
+            // Zaključano se sklanja pre izbora najnovijih, da red ostane pun i dok je PIN unet.
+            val all = hideLocked(kind, allItems(kind))
+            withContext(Dispatchers.Default) { recentlyAdded(all, hidden, limit) }
+        }
         // Jedna kartica po naslovu; verzija iz sakrivene kategorije se ne bira kad postoji druga.
-        val merged = oneCardPerTitle(kind, added, versionIndex(kind)) { it.categoryId == null || it.categoryId !in hidden }
+        val merged = oneCardPerTitle(kind, added, versionLookup(kind, added)) { it.categoryId == null || it.categoryId !in hidden }
         // Zaključavanje se moglo promeniti dok se spisak čitao (npr. PIN unet ili aplikacija
         // napuštena): red se tada ne čuva pod starim potpisom, a zaključano se sklanja još jednom.
         val result = hideLocked(kind, merged)
@@ -844,6 +872,32 @@ class VodRepository @Inject constructor(
             ?: return@withContext null
         // Red sačuvan dok je zaključavanje bilo drugačije ne sme da pokaže zaključano ni na tren.
         hideLocked(kind, fresh)
+    }
+
+    /**
+     * Pretraga kroz ceo spisak: najviše [limit] stavki čiji sređen naziv sadrži [needle] (već prošao kroz
+     * SearchText.normalize), pa onih koje ga sadrže uz jednu grešku; omiljeni ([favorites]) prvi. Ono što je
+     * sada zaključano se ne nalazi (vidi [hideLockedInSearch]). Kad je spisak u bazi, baza izdvoji samo
+     * moguće pogotke, pa ceo spisak ne ide u memoriju.
+     */
+    suspend fun search(kind: VodKind, needle: String, limit: Int, favorites: Set<Long>): List<VodItem> {
+        val stored = storedPlaylist(kind)
+        val candidates = if (stored != null) {
+            withContext(Dispatchers.IO) { catalogStore.searchCandidates(stored, kind, needle, SEARCH_CANDIDATES) }
+        } else {
+            val all = allItems(kind)
+            withContext(Dispatchers.Default) { all.map { SearchText.normalize(it.name) to it } }
+        }
+        val open = hideLockedInSearch(kind, candidates.map { it.second }).mapTo(HashSet()) { it.id }
+        return withContext(Dispatchers.Default) {
+            SearchText.search(candidates.filter { it.second.id in open }, needle, limit) { it.id in favorites }
+        }
+    }
+
+    /** Prvi film sa poznatim nastavkom fajla (za proveru brzine); null kad ga nema. */
+    suspend fun firstPlayableMovie(): VodItem? {
+        storedPlaylist(VodKind.MOVIES)?.let { stored -> return catalogStore.firstWithExtension(stored, VodKind.MOVIES) }
+        return allItems(VodKind.MOVIES).firstOrNull { !it.extension.isNullOrBlank() }
     }
 
     /**
@@ -874,14 +928,24 @@ class VodRepository @Inject constructor(
         if (!storing.add(key)) return
         writeScope.launch {
             try {
+                val before = disk.readDbSignature(session.playlistId, kind)
+                // Upisan spisak važi do sledećeg osvežavanja liste (kao i spisak sačuvan na uređaju).
+                if (before?.startsWith(catalogSignaturePrefix(session.stamp)) == true) return@launch
                 PlaybackActivity.watching.first { !it }
                 // Ceo spisak bez skrivanja zaključanog: zaključavanje se primenjuje pri čitanju.
+                val allKey = "${session.cache}$kind/$ALL_CATEGORIES"
                 val list = loadItems(kind, ALL_CATEGORIES)
+                // Prazan spisak znači da server trenutno ne odgovara kako treba, vidi [cached].
+                if (list.isEmpty()) return@launch
                 val signature = catalogSignature(session.stamp, list)
-                if (disk.readDbSignature(session.playlistId, kind) == signature) return@launch
-                val first = disk.readDbSignature(session.playlistId, kind) == null
-                catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
-                disk.writeDbSignature(session.playlistId, kind, signature)
+                val first = before == null
+                if (before != signature) {
+                    catalogStore.replace(session.playlistId, kind, list, categoryNames(kind))
+                    disk.writeDbSignature(session.playlistId, kind, signature)
+                }
+                // Od sada se čita iz baze: ceo spisak ne ostaje u memoriji.
+                itemCache.remove(allKey)
+                versionIndexes.remove(kind)
                 // Ekran koji je prikazao stariji spisak iz baze tiho prelazi na novi.
                 if (!first) _updates.emit(kind)
             } catch (e: CancellationException) {
@@ -931,6 +995,22 @@ class VodRepository @Inject constructor(
     private suspend fun loadedVersionIndex(kind: VodKind): VersionIndex? =
         if (catalogInMemory(kind)) versionIndex(kind) else null
 
+    /**
+     * Verzije naslova za [items]: iz baze kad je spisak upisan (samo za ove stavke), inače iz celog spiska
+     * u memoriji ([versionIndex]).
+     */
+    private suspend fun versionLookup(kind: VodKind, items: List<VodItem>): VersionLookup =
+        storedVersionGroups(kind, items) ?: versionIndex(kind)
+
+    /** Kao [versionLookup], ali bez čitanja celog spiska sa servera: null kad nije ni u bazi ni u memoriji. */
+    private suspend fun loadedVersionLookup(kind: VodKind, items: List<VodItem>): VersionLookup? =
+        storedVersionGroups(kind, items) ?: loadedVersionIndex(kind)
+
+    private suspend fun storedVersionGroups(kind: VodKind, items: List<VodItem>): VersionLookup? {
+        val playlistId = storedPlaylist(kind) ?: return null
+        return withContext(Dispatchers.IO) { catalogStore.versionGroups(playlistId, kind, items) }
+    }
+
     /** Jezik i kvalitet iz Podešavanja i poslednje izabrane verzije, za listu [playlistId]. */
     private fun versionPrefs(playlistId: Long, kind: VodKind): Flow<VersionPrefs> =
         combine(settings.vodVersionLanguage, settings.vodVersion4k, settings.vodVersionPicks) { language, prefer4k, picks ->
@@ -952,7 +1032,7 @@ class VodRepository @Inject constructor(
     private suspend fun oneCardPerTitle(
         kind: VodKind,
         items: List<VodItem>,
-        index: VersionIndex?,
+        index: VersionLookup?,
         prefs: VersionPrefs? = null,
         allowed: (VodItem) -> Boolean = { true },
     ): List<VodItem> {
@@ -979,7 +1059,7 @@ class VodRepository @Inject constructor(
     /** Pretraga: jedna kartica po naslovu, vidi [oneCardPerTitle]. */
     suspend fun oneCardPerTitle(kind: VodKind, items: List<VodItem>): List<VodItem> =
         oneCardPerTitle(kind, items, try {
-            versionIndex(kind)
+            versionLookup(kind, items)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -992,7 +1072,7 @@ class VodRepository @Inject constructor(
      */
     suspend fun versionsOf(kind: VodKind, item: VodItem): List<VodVersion> {
         val versions = try {
-            versionIndex(kind).versions(item)
+            versionLookup(kind, listOf(item)).versions(item)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -1012,10 +1092,9 @@ class VodRepository @Inject constructor(
      */
     suspend fun rememberPlayedVersion(kind: VodKind, itemId: Long) {
         try {
-            val index = loadedVersionIndex(kind) ?: return
-            val versions = withContext(Dispatchers.Default) {
-                index.versions(VodItem(id = itemId, name = "", poster = null, rating = null, extension = null))
-            }
+            val played = VodItem(id = itemId, name = "", poster = null, rating = null, extension = null)
+            val index = loadedVersionLookup(kind, listOf(played)) ?: return
+            val versions = withContext(Dispatchers.Default) { index.versions(played) }
             if (versions.any { it.id == itemId }) rememberVersion(kind, versions, itemId)
         } catch (e: CancellationException) {
             throw e
@@ -1035,7 +1114,7 @@ class VodRepository @Inject constructor(
     private suspend fun rememberCount(kind: VodKind) {
         try {
             val playlistId = settings.activePlaylistId.first() ?: return
-            val count = loadItems(kind, ALL_CATEGORIES).size
+            val count = storedPlaylist(kind)?.let { catalogStore.count(it, kind) } ?: loadItems(kind, ALL_CATEGORIES).size
             val playlist = playlistDao.getById(playlistId) ?: return
             if (kind == VodKind.MOVIES && playlist.movieCount != count) playlistDao.setMovieCount(playlistId, count)
             if (kind == VodKind.SERIES && playlist.seriesCount != count) playlistDao.setSeriesCount(playlistId, count)
@@ -1108,8 +1187,12 @@ class VodRepository @Inject constructor(
     suspend fun applyRemoteProgress(key: TraktKey, progress: Float, pausedAtMs: Long, fromOther: Boolean) = withContext(Dispatchers.IO) {
         val playlistId = session().playlistId
         val isMovie = key.kind == TraktKey.MOVIE
-        val items = allItems(if (isMovie) VodKind.MOVIES else VodKind.SERIES)
+        val kind = if (isMovie) VodKind.MOVIES else VodKind.SERIES
         val recent = if (isMovie) progressDao.recentMovies(playlistId, REMOTE_MATCH_LIMIT) else progressDao.recentSeries(playlistId, REMOTE_MATCH_LIMIT)
+        // Iz baze samo stavke koje ovde trebaju (isti TMDB ID i nedavno gledane), ne ceo spisak.
+        val items = storedPlaylist(kind)?.let { stored ->
+            (catalogStore.byTmdb(stored, kind, listOf(key.tmdbId)) + catalogStore.byIds(stored, kind, recent)).distinctBy { it.id }
+        } ?: allItems(kind)
         val listed = items.associateBy { it.id }
         // Isti redosled kao pri slanju: film prvo iz spiska, serija prvo iz detalja.
         val here = watchedHere(recent, key.tmdbId) { id ->
@@ -1308,8 +1391,11 @@ class VodRepository @Inject constructor(
      * serija otvorena pre nego što je ijedan spisak učitan (npr. iz reda „Nastavi gledanje”) ne bi
      * imala TMDB ID, pa ni oznake sa Trakt-a.
      */
-    private suspend fun listTmdbId(kind: VodKind, itemId: Long): Long? =
-        cachedListTmdbId(kind, itemId) ?: loadItems(kind, ALL_CATEGORIES).firstOrNull { it.id == itemId }?.tmdbId
+    private suspend fun listTmdbId(kind: VodKind, itemId: Long): Long? {
+        cachedListTmdbId(kind, itemId)?.let { return it }
+        storedPlaylist(kind)?.let { stored -> return catalogStore.byIds(stored, kind, listOf(itemId)).firstOrNull()?.tmdbId }
+        return loadItems(kind, ALL_CATEGORIES).firstOrNull { it.id == itemId }?.tmdbId
+    }
 
     private suspend fun cachedListTmdbId(kind: VodKind, itemId: Long): Long? {
         val prefix = "${session().cache}$kind/"
@@ -1350,7 +1436,7 @@ class VodRepository @Inject constructor(
             }
             // Jedna kartica po naslovu; kad je ceo spisak liste u memoriji, sa svim verzijama iz njega.
             .let { favorites -> combine(favorites, _catalogs, versionPrefs(playlistId, kind)) { list, _, prefs -> list to prefs } }
-            .map { (list, prefs) -> oneCardPerTitle(kind, list, loadedVersionIndex(kind), prefs) }
+            .map { (list, prefs) -> oneCardPerTitle(kind, list, loadedVersionLookup(kind, list), prefs) }
             // Spojene verzije dolaze iz celog spiska, pa se zaključane sklanjaju i iz kartice.
             .map { list -> hideLockedOrNothing(kind, list) }
             .distinctUntilChanged()
@@ -1483,7 +1569,10 @@ class VodRepository @Inject constructor(
     suspend fun addSeriesFavorites(playlistId: Long, tmdbIds: List<Long>): Set<Long> = withContext(Dispatchers.IO) {
         if (session().playlistId != playlistId) return@withContext emptySet()
         val wanted = tmdbIds.withIndex().associate { (index, id) -> id to index }
-        val matches = allItems(VodKind.SERIES).filter { it.tmdbId != null && wanted.containsKey(it.tmdbId) }.distinctBy { it.id }
+        val matches = (
+            storedPlaylist(VodKind.SERIES)?.let { stored -> catalogStore.byTmdb(stored, VodKind.SERIES, wanted.keys) }
+                ?: allItems(VodKind.SERIES).filter { it.tmdbId != null && wanted.containsKey(it.tmdbId) }
+            ).distinctBy { it.id }
         val found = preferredVersions(matches, progressDao.seriesWithProgress(playlistId).toSet(), categoryNames(VodKind.SERIES))
         val now = System.currentTimeMillis()
         favoriteDao.insertMissing(
@@ -1514,11 +1603,17 @@ class VodRepository @Inject constructor(
     suspend fun trimAutoSeriesFavorites(playlistId: Long, autoTmdbIds: Set<Long>): Boolean = withContext(Dispatchers.IO) {
         if (autoTmdbIds.isEmpty()) return@withContext true
         if (session().playlistId != playlistId) return@withContext false
-        val series = allItems(VodKind.SERIES)
         // Prazan spisak znači da server trenutno ne odgovara kako treba: čišćenje se ponavlja kasnije,
         // umesto da se lista označi kao očišćena a da se ništa ne skloni.
-        if (series.isEmpty()) return@withContext false
-        val versions = series.filter { it.tmdbId != null && it.tmdbId in autoTmdbIds }.distinctBy { it.id }
+        val stored = storedPlaylist(VodKind.SERIES)
+        val versions = if (stored != null) {
+            if (catalogStore.count(stored, VodKind.SERIES) == 0) return@withContext false
+            catalogStore.byTmdb(stored, VodKind.SERIES, autoTmdbIds)
+        } else {
+            val series = allItems(VodKind.SERIES)
+            if (series.isEmpty()) return@withContext false
+            series.filter { it.tmdbId != null && it.tmdbId in autoTmdbIds }
+        }.distinctBy { it.id }
         val tmdbOf = versions.associate { it.id to it.tmdbId!! }
         val favorites = favoriteDao.getByPlaylist(playlistId).filter { it.kind == KIND_SERIES && it.itemId in tmdbOf }
         val groups = favorites.groupBy { tmdbOf.getValue(it.itemId) }.filterValues { it.size > 1 }
@@ -1686,6 +1781,9 @@ class VodRepository @Inject constructor(
 
         /** Koliko poslednje gledanih serija, odnosno filmova, se proverava pri dolasku pozicije sa drugog uređaja. */
         const val REMOTE_MATCH_LIMIT = 10
+
+        /** Najviše stavki koje baza daje pretrazi na proveru. */
+        const val SEARCH_CANDIDATES = 5_000
 
         /** Najviše stavki u redu „Nastavi gledanje”. */
         const val CONTINUE_LIMIT = 20

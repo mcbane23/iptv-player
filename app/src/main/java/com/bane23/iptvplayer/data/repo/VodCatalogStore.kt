@@ -44,8 +44,65 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
     suspend fun category(playlistId: Long, kind: VodKind, categoryId: String): List<VodItem> =
         dao.inCategory(playlistId, kindKey(kind), categoryId).map { it.toVodItem() }
 
+    /** Ceo spisak (kategorija „sve”), redom kojim ga šalje provajder. */
+    suspend fun all(playlistId: Long, kind: VodKind): List<VodItem> = dao.all(playlistId, kindKey(kind)).map { it.toVodItem() }
+
+    /**
+     * Kandidati za pretragu [needle] (već sređen tekst): stavke koje sadrže bar jedan deo upita, redom iz
+     * spiska. Konačan izbor (tačno, uz jednu grešku) pravi SearchText.search.
+     */
+    suspend fun searchCandidates(playlistId: Long, kind: VodKind, needle: String, limit: Int): List<Pair<String, VodItem>> {
+        val (first, second) = SearchText.nearParts(needle)
+        return dao.searchCandidates(playlistId, kindKey(kind), likeContains(first), likeContains(second), limit)
+            .map { it.searchName to it.toVodItem() }
+    }
+
+    /** Najskorije dodato van kategorija [excluded], najnovije prvo. */
+    suspend fun recent(playlistId: Long, kind: VodKind, excluded: Collection<String>, limit: Int): List<VodItem> =
+        // Prazan spisak u `NOT IN ()` nije svuda isti, pa ide vrednost koje nema.
+        dao.recent(playlistId, kindKey(kind), excluded.toList().ifEmpty { listOf(NO_CATEGORY) }, limit).map { it.toVodItem() }
+
+    suspend fun byIds(playlistId: Long, kind: VodKind, ids: Collection<Long>): List<VodItem> =
+        ids.distinct().chunked(CHUNK).flatMap { dao.byIds(playlistId, kindKey(kind), it) }.map { it.toVodItem() }
+
+    suspend fun byTmdb(playlistId: Long, kind: VodKind, tmdbIds: Collection<Long>): List<VodItem> =
+        tmdbIds.distinct().chunked(CHUNK).flatMap { dao.byTmdb(playlistId, kindKey(kind), it) }.map { it.toVodItem() }
+
+    suspend fun firstWithExtension(playlistId: Long, kind: VodKind): VodItem? =
+        dao.firstWithExtension(playlistId, kindKey(kind))?.toVodItem()
+
+    /**
+     * Verzije naslova za svaku stavku iz [items]: stavke iz iste grupe (vidi [groupKeyOf]), redom iz spiska.
+     * Stavka koje nema u upisanom spisku (npr. omiljena iz starijeg spiska) traži se po svom TMDB ID-ju,
+     * odnosno nazivu i godini. Dva upita po 500 stavki, umesto celog spiska u memoriji.
+     */
+    suspend fun versionGroups(playlistId: Long, kind: VodKind, items: List<VodItem>): VersionGroups {
+        val kindKey = kindKey(kind)
+        val groupOf = HashMap<Long, String>(items.size * 2)
+        for (chunk in items.map { it.id }.distinct().chunked(CHUNK)) {
+            for (row in dao.byIds(playlistId, kindKey, chunk)) groupOf[row.itemId] = row.groupKey
+        }
+        for (item in items) {
+            if (item.id !in groupOf) {
+                groupOf[item.id] = groupKeyOf(item.id, item.tmdbId?.takeIf { it > 0 }, favoriteNameKey(item.name), item.year)
+            }
+        }
+        val groups = HashMap<String, MutableList<VodItem>>()
+        for (chunk in groupOf.values.distinct().chunked(CHUNK)) {
+            for (row in dao.inGroups(playlistId, kindKey, chunk)) groups.getOrPut(row.groupKey) { ArrayList(2) }.add(row.toVodItem())
+        }
+        return VersionGroups(groupOf.mapValues { (_, key) -> groups[key].orEmpty() })
+    }
+
     companion object {
         private const val BATCH = 1_000
+
+        /** Najviše vrednosti u jednom `IN (...)` (SQLite dozvoljava 999 parametara). */
+        private const val CHUNK = 500
+        private const val NO_CATEGORY = "\u0000"
+
+        private fun likeContains(text: String): String =
+            "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
         fun kindKey(kind: VodKind): String = if (kind == VodKind.MOVIES) "movie" else "series"
     }
@@ -87,8 +144,15 @@ internal fun vodItemEntity(playlistId: Long, kind: String, position: Int, item: 
         ultraHd = isUltraHd(item.name, categoryName),
         language = versionLanguage(item.name, categoryName),
         // Isti oblik kao titleKey u VodVersions.kt, da sačuvani izbori verzija važe i dalje.
-        groupKey = if (tmdb != null) "t$tmdb" else "n$nameKey/${item.year}",
+        groupKey = groupKeyOf(item.id, tmdb, nameKey, item.year),
     )
+}
+
+/** Grupa verzija: TMDB ID, a bez njega sređen naziv i godina; stavka bez naziva je sama svoja grupa. */
+internal fun groupKeyOf(itemId: Long, tmdb: Long?, nameKey: String, year: Int): String = when {
+    tmdb != null -> "t$tmdb"
+    nameKey.isNotEmpty() -> "n$nameKey/$year"
+    else -> "i$itemId"
 }
 
 /** Stavka spiska iz reda baze. */

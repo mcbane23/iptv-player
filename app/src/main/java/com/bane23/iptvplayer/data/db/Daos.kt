@@ -1206,6 +1206,44 @@ interface VodItemDao {
     @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND categoryId = :categoryId ORDER BY position")
     suspend fun inCategory(playlistId: Long, kind: String, categoryId: String): List<VodItemEntity>
 
+    /** Ceo spisak, redom kojim ga šalje provajder (kategorija „sve”). */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind ORDER BY position")
+    suspend fun all(playlistId: Long, kind: String): List<VodItemEntity>
+
+    /**
+     * Stavke čiji sređen naziv sadrži [first] ili [second] (delovi traženog teksta, vidi SearchText.nearParts),
+     * redom iz spiska, najviše [limit].
+     */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind " +
+            "AND (searchName LIKE :first ESCAPE '\\' OR searchName LIKE :second ESCAPE '\\') ORDER BY position LIMIT :limit",
+    )
+    suspend fun searchCandidates(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodItemEntity>
+
+    /** Najskorije dodate stavke van kategorija [excluded], najnovije prve. */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND added > 0 " +
+            "AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) ORDER BY added DESC, position LIMIT :limit",
+    )
+    suspend fun recent(playlistId: Long, kind: String, excluded: List<String>, limit: Int): List<VodItemEntity>
+
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND itemId IN (:ids) ORDER BY position")
+    suspend fun byIds(playlistId: Long, kind: String, ids: List<Long>): List<VodItemEntity>
+
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND tmdbId IN (:tmdbIds) ORDER BY position")
+    suspend fun byTmdb(playlistId: Long, kind: String, tmdbIds: List<Long>): List<VodItemEntity>
+
+    /** Sve verzije naslova (grupe [groupKeys], vidi VodItemEntity.groupKey), redom iz spiska. */
+    @Query("SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND groupKey IN (:groupKeys) ORDER BY position")
+    suspend fun inGroups(playlistId: Long, kind: String, groupKeys: List<String>): List<VodItemEntity>
+
+    /** Prva stavka koja ima nastavak fajla (za proveru brzine). */
+    @Query(
+        "SELECT * FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND extension IS NOT NULL " +
+            "AND extension != '' ORDER BY position LIMIT 1",
+    )
+    suspend fun firstWithExtension(playlistId: Long, kind: String): VodItemEntity?
+
     /**
      * Stavka bez TMDB ID-ja ide u grupu stavke sa TMDB ID-jem koja ima isti sređen naziv i godinu (godina 0
      * odgovara svakoj), isto kao kod prepoznavanja omiljenih u drugim listama.

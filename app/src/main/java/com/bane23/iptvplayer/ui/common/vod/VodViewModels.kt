@@ -682,7 +682,6 @@ class VodSearchViewModel @Inject constructor(
 
     private var kind = VodKind.MOVIES
     private val openedKind = MutableStateFlow<VodKind?>(null)
-    private var all: List<Pair<String, VodItem>>? = null
     private var searchJob: Job? = null
 
     /** ID-jevi omiljenih, za zvezdicu na posteru. */
@@ -695,11 +694,10 @@ class VodSearchViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     init {
-        // Promena zaključavanja menja šta sme da se nađe: spisak se čita iznova, a prikazani
-        // rezultati se traže ponovo, da zaključano ne ostane na ekranu.
+        // Promena zaključavanja menja šta sme da se nađe: prikazani rezultati se traže ponovo, da
+        // zaključano ne ostane na ekranu.
         viewModelScope.launch {
             repository.activeLockChanges.drop(1).collect {
-                all = null
                 if (_state.value.query.isNotBlank()) setQuery(_state.value.query)
             }
         }
@@ -729,18 +727,6 @@ class VodSearchViewModel @Inject constructor(
                 _state.update { it.copy(results = emptyList(), loading = false, failed = false) }
                 return@launch
             }
-            val items = all ?: try {
-                _state.update { it.copy(loading = true, failed = false) }
-                // Priprema naziva za ceo spisak traje, pa ne ide na glavnoj niti.
-                // Zaključan sadržaj se u pretrazi nalazi samo dok je PIN unet (Bane, 10. 12. 2026).
-                val list = repository.hideLockedInSearch(kind, repository.allItems(kind))
-                withContext(Dispatchers.Default) { list.map { VodSearch.normalize(it.name) to it } }.also { all = it }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
-                return@launch
-            }
             // Omiljeni idu prvi; spisak se uzima u trenutku pretrage, pa se rezultati ne pomeraju pod prstom.
             val favorites = try {
                 repository.activePlaylistId.first()
@@ -751,8 +737,16 @@ class VodSearchViewModel @Inject constructor(
             } catch (_: Exception) {
                 emptySet()
             }
-            val hits = withContext(Dispatchers.Default) {
-                com.bane23.iptvplayer.data.text.SearchText.search(items, needle, MAX_RESULTS) { it.id in favorites }
+            // Prva pretraga pre upisa spiska u bazu čita ceo spisak, pa se pokazuje učitavanje.
+            _state.update { it.copy(loading = true, failed = false) }
+            // Zaključan sadržaj se u pretrazi nalazi samo dok je PIN unet (Bane, 10. 12. 2026).
+            val hits = try {
+                repository.search(kind, needle, MAX_RESULTS, favorites)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(loading = false, failed = true) }
+                return@launch
             }
             // Jedna kartica po naslovu; verzija se bira na ekranu detalja. Spisak je možda pročitan pre
             // poslednje promene zaključavanja, pa se zaključano sklanja još jednom.
