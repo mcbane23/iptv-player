@@ -34,6 +34,29 @@ object ChannelVariants {
         return options.filter { it.height > TARGET_HEIGHT && it.height < chosen.height }.minByOrNull { it.height }?.id ?: chosenId
     }
 
+    /**
+     * Slabija verzija za mrežu koja ne stiže da prati kanal koji se gleda ([currentId], sada [currentHeight]
+     * i [currentBitrate] bit/s; 0 kad se ne zna). Računaju se samo verzije čiji je kvalitet izmeren i
+     * sigurno niži: po protoku kad je poznat za obe, inače po rezoluciji. Od njih se bira najbolja čiji
+     * protok stane u brzinu mreže ([networkBps]); ako nijedna ne staje, najslabija. Null kad slabije nema.
+     */
+    fun lower(options: List<Option>, currentId: Long, currentHeight: Int, currentBitrate: Int, networkBps: Int): Long? {
+        val current = options.firstOrNull { it.id == currentId }
+        val height = currentHeight.takeIf { it > 0 } ?: current?.height ?: 0
+        val bitrate = currentBitrate.takeIf { it > 0 } ?: current?.bitrate ?: 0
+        val lower = options.filter { option ->
+            option.id != currentId && when {
+                option.bitrate > 0 && bitrate > 0 -> option.bitrate < bitrate
+                option.height > 0 && height > 0 -> option.height < height
+                else -> false
+            }
+        }
+        if (lower.isEmpty()) return null
+        val quality = compareBy<Option>({ it.height }, { it.bitrate })
+        val fitting = lower.filter { it.bitrate in 1..networkBps }
+        return (fitting.maxWithOrNull(quality) ?: lower.minWithOrNull(quality))?.id
+    }
+
     /** Oznaka rezolucije za prikaz („720p”), ili null kad nije izmerena. */
     fun heightLabel(height: Int): String? = if (height > 0) "${height}p" else null
 }

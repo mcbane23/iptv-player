@@ -998,10 +998,20 @@ class PlayerEngine(
         }
     }
 
-    /** Film ili epizoda su zastali jer mreža ne stiže da ih prati; vidi [SlowNetworkLoadControl]. */
+    /**
+     * Film, epizoda ili kanal uživo su zastali jer mreža ne stiže da ih prati; vidi [SlowNetworkLoadControl].
+     * Kanal uživo se računa samo kad mreža nije izmerena ili je sporija od kanala: zastoj zbog servera
+     * koji prestane da šalje rešava ponovno povezivanje ([watchStall]), a ne duže čekanje.
+     */
     private fun markSlowNetwork() {
         val control = adaptiveLoadControl ?: return
-        if (!seekable || control.slowNetwork) return
+        if (control.slowNetwork) return
+        if (!seekable) {
+            val network = networkMeter.networkKbps
+            val stream = networkMeter.streamKbps
+            if (network > 0 && stream > 0 && network >= stream) return
+        }
+        control.resumeMs = if (seekable) SlowNetworkLoadControl.SLOW_RESUME_MS else SlowNetworkLoadControl.LIVE_SLOW_RESUME_MS
         control.slowNetwork = true
         _state.update { it.copy(video = it.video.copy(slowNetwork = true)) }
     }

@@ -844,6 +844,7 @@
     <string name="player_source_switched">The channel did not respond. Switched to playlist %1$s.</string>
     <string name="player_source_switched_version">The channel did not respond. Playing version %1$s.</string>
     <string name="player_source_data_saver">Mobile data: playing the %1$s version.</string>
+    <string name="player_source_slow_network">Weak connection: playing the %1$s version.</string>
     <string name="favorite_pick_title">Favorites: %1$s</string>
     <string name="favorite_pick_subtitle">Choose a section for this channel.</string>
     <string name="favorite_list_new">New section</string>

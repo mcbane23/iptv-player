@@ -65,4 +65,26 @@ class ChannelVariantsTest {
         assertEquals(1L, ChannelVariants.pick(listOf(Option(1), Option(2)), 1))
         assertEquals(9L, ChannelVariants.pick(listOf(Option(1, 720)), 9))
     }
+
+    @Test
+    fun `weak network steps down to the best version that fits`() {
+        val options = listOf(Option(1, 1080, 4_400_000), Option(2, 720, 2_500_000), Option(3, 576, 1_200_000))
+        assertEquals(2L, ChannelVariants.lower(options, 1, 1080, 4_400_000, networkBps = 2_900_000))
+        // Ni jedna ne staje: najslabija.
+        assertEquals(3L, ChannelVariants.lower(options, 1, 1080, 4_400_000, networkBps = 900_000))
+        // Sa najslabije nema dalje.
+        assertEquals(null, ChannelVariants.lower(options, 3, 576, 1_200_000, networkBps = 500_000))
+    }
+
+    @Test
+    fun `weak network uses only versions known to be lower`() {
+        // Kvalitet druge verzije se ne zna: ne pušta se, jer može biti i bolja.
+        assertEquals(null, ChannelVariants.lower(listOf(Option(1, 1080), Option(2)), 1, 1080, 0, networkBps = 2_000_000))
+        // Ista rezolucija, manji protok: računa se kao slabija.
+        assertEquals(2L, ChannelVariants.lower(listOf(Option(1, 1080, 8_000_000), Option(2, 1080, 4_000_000)), 1, 1080, 8_000_000, 5_000_000))
+        // Bez protoka se poredi rezolucija; trenutna rezolucija dolazi iz plejera kad nije zapamćena.
+        assertEquals(2L, ChannelVariants.lower(listOf(Option(1), Option(2, 720)), 1, 1080, 0, networkBps = 2_000_000))
+        // Bolja verzija se nikad ne bira.
+        assertEquals(null, ChannelVariants.lower(listOf(Option(1, 720), Option(2, 1080)), 1, 720, 0, networkBps = 2_000_000))
+    }
 }

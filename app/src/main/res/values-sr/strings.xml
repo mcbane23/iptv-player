@@ -847,6 +847,7 @@
     <string name="player_source_switched">Kanal se nije javio. Prebačeno na listu %1$s.</string>
     <string name="player_source_switched_version">Kanal se nije javio. Pušta se verzija %1$s.</string>
     <string name="player_source_data_saver">Mobilni podaci: pušta se verzija %1$s.</string>
+    <string name="player_source_slow_network">Slaba veza: pušta se verzija %1$s.</string>
     <string name="favorite_pick_title">Omiljeni: %1$s</string>
     <string name="favorite_pick_subtitle">Izaberi sekciju za kanal.</string>
     <string name="favorite_list_new">Nova sekcija</string>
