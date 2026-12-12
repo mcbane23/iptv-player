@@ -58,6 +58,58 @@ object SearchText {
     }
 
     /**
+     * Koliko je [text] blizu traženog [needle] kad ga sadrži uz jednu grešku (vidi [near]); manji broj je
+     * bliži pogodak, a [NO_MATCH] znači da ga ne sadrži ni uz grešku. Bliži su delovi naziva koji imaju
+     * bar onoliko slova koliko upit (u upitu fali ili je pogrešno slovo, „spidr” u „spider”) od kraćih (u
+     * upitu je slovo viška, „spidr” u „spir”), a u svakoj od tih grupa oni na početku reči od onih unutar
+     * reči. Oba teksta treba da su već prošla kroz [normalize].
+     */
+    fun nearRank(text: String, needle: String): Int {
+        val n = needle.length
+        if (n < MIN_NEAR_LENGTH) return NO_MATCH
+        var best = NO_MATCH
+        for ((tier, length) in intArrayOf(n + 1, n, n - 1).withIndex()) {
+            val group = if (tier < 2) 0 else 1
+            if (group * 2 >= best) break
+            for (start in 0..text.length - length) {
+                if (!withinOneEdit(text, start, length, needle)) continue
+                val wordStart = start == 0 || !text[start - 1].isLetterOrDigit()
+                best = minOf(best, group * 2 + if (wordStart) 0 else 1)
+                if (best == group * 2) break
+            }
+        }
+        return best
+    }
+
+    /** Vrednost [nearRank] kad naziv ne sadrži upit ni uz jednu grešku. */
+    const val NO_MATCH = Int.MAX_VALUE
+
+    /** Da li se deo [text] od [start] dužine [length] razlikuje od [needle] najviše za jedno slovo. */
+    private fun withinOneEdit(text: String, start: Int, length: Int, needle: String): Boolean {
+        val n = needle.length
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < length && j < n) {
+            if (text[start + i] == needle[j]) {
+                i++
+                j++
+                continue
+            }
+            if (++edits > 1) return false
+            when {
+                length > n -> i++
+                length < n -> j++
+                else -> {
+                    i++
+                    j++
+                }
+            }
+        }
+        return edits + (length - i) + (n - j) <= 1
+    }
+
+    /**
      * Rezultati pretrage: prvo stavke čiji naziv sadrži [needle], a iza njih one koje ga sadrže uz
      * jednu grešku; najviše [limit]. [items] su parovi (normalizovan naziv, stavka). Stavke za koje
      * [favorite] kaže da su omiljene idu ispred svih ostalih (prvo tačni, pa približni pogoci), i
@@ -70,16 +122,17 @@ object SearchText {
         favorite: (T) -> Boolean = { false },
     ): List<T> {
         val favoriteExact = ArrayList<T>()
-        val favoriteClose = ArrayList<T>()
+        val favoriteClose = ArrayList<Pair<Int, T>>()
         val exact = ArrayList<T>()
-        val close = ArrayList<T>()
+        val close = ArrayList<Pair<Int, T>>()
         for ((name, item) in items) {
             if (favorite(item)) {
                 if (needle in name) {
                     favoriteExact += item
                     if (favoriteExact.size >= limit) return favoriteExact
-                } else if (favoriteClose.size < limit && near(name, needle)) {
-                    favoriteClose += item
+                } else {
+                    val rank = nearRank(name, needle)
+                    if (rank != NO_MATCH) favoriteClose += rank to item
                 }
                 continue
             }
@@ -87,11 +140,15 @@ object SearchText {
             val taken = favoriteExact.size + favoriteClose.size
             if (needle in name) {
                 if (taken + exact.size < limit) exact += item
-            } else if (taken + exact.size + close.size < limit && near(name, needle)) {
-                close += item
+            } else if (taken + exact.size < limit) {
+                // Približni se skupljaju svi (ne samo prvih [limit]), da bi bliži pogoci mogli da idu napred.
+                val rank = nearRank(name, needle)
+                if (rank != NO_MATCH) close += rank to item
             }
         }
-        return (favoriteExact + favoriteClose + exact + close).take(limit)
+        // Bliži pogoci prvi (Bane, 11. 12. 2026); među jednako bliskim ostaje redosled iz spiska.
+        fun List<Pair<Int, T>>.ranked() = sortedBy { it.first }.map { it.second }
+        return (favoriteExact + favoriteClose.ranked() + exact + close.ranked()).take(limit)
     }
 
     /**

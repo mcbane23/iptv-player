@@ -272,12 +272,15 @@ class ChannelRepository @Inject constructor(
         val (first, second) = SearchText.nearParts(needle)
         val candidates = channelDao.nearCandidates(playlistId, likePattern(first), likePattern(second), NEAR_CANDIDATES)
         return withContext(Dispatchers.Default) {
+            // Bliži pogoci prvi (vidi SearchText.nearRank); među jednako bliskim ostaje redosled iz baze.
             candidates.asSequence()
                 .filter { !favoritesOnly || it.favorite }
                 .filter { !it.name.contains(text, ignoreCase = true) }
-                .filter { needle in it.searchName || SearchText.near(it.searchName, needle) }
+                .map { it to if (needle in it.searchName) -1 else SearchText.nearRank(it.searchName, needle) }
+                .filter { it.second != SearchText.NO_MATCH }
+                .sortedBy { it.second }
                 .take(limit)
-                .map { ChannelHit(it.id, it.name, it.logo, it.favorite) }
+                .map { (hit, _) -> ChannelHit(hit.id, hit.name, hit.logo, hit.favorite) }
                 .toList()
         }
     }
@@ -296,8 +299,11 @@ class ChannelRepository @Inject constructor(
             val candidates = if (favoritesOnly) favorites.asSequence() else favorites.asSequence() + others.asSequence()
             candidates
                 .filter { !it.name.contains(text, ignoreCase = true) }
-                .filter { hit -> SearchText.normalize(hit.name).let { needle in it || SearchText.near(it, needle) } }
+                .map { hit -> hit to SearchText.normalize(hit.name).let { if (needle in it) -1 else SearchText.nearRank(it, needle) } }
+                .filter { it.second != SearchText.NO_MATCH }
+                .sortedBy { it.second }
                 .take(limit)
+                .map { it.first }
                 .toList()
         }
     }
