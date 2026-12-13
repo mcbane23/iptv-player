@@ -27,7 +27,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Mali pregled kanala na TV-u (Uživo, desna kolona): pušta kanal na kome je fokus, bez zvuka,
+ * Mali pregled kanala na TV-u (Uživo, desna kolona): pušta kanal izabran sa OK (ili, kad je slika isključena,
+ * prati fokus samo sa programom), bez zvuka,
  * i daje šta je na njemu sada i sledeće. Plejer se pravi tek kad prvi put zatreba i zaustavlja
  * pre otvaranja pravog plejera, jer mnogi provajderi dozvoljavaju samo jednu vezu.
  */
@@ -73,6 +74,8 @@ class ChannelPreviewViewModel @Inject constructor(
     private var shownId: Long? = null
     /** Kanal u fokusu koji pregled ne pušta jer je zaključan; pušta se čim se otključa. */
     private var lockedId: Long? = null
+    /** Da li je [shownId] izabran sa OK ([play]), pa se posle otključavanja pušta odmah, bez pauze. */
+    private var shownImmediate = false
 
     init {
         // Kategorija ili kanal se zaključa (ili otključa) dok je kanal u pregledu: slika staje (ili kreće) odmah,
@@ -88,7 +91,7 @@ class ChannelPreviewViewModel @Inject constructor(
                 } else if (!locked && lockedId == id) {
                     lockedId = null
                     shownId = null
-                    focus(id)
+                    focus(id, immediate = shownImmediate)
                 }
             }
         }
@@ -96,18 +99,19 @@ class ChannelPreviewViewModel @Inject constructor(
 
     /**
      * Fokus je prešao na kanal [channelId]. Vodič se učitava posle vrlo kratke pauze, a slika tek posle kratke pauze,
-     * da brzo listanje kroz kanale ne otvara strim za svaki.
+     * da brzo listanje kroz kanale ne otvara strim za svaki. Sa [immediate] (kanal izabran sa OK) oba se rade odmah.
      */
-    fun focus(channelId: Long) {
+    fun focus(channelId: Long, immediate: Boolean = false) {
         if (channelId == shownId) return
         shownId = channelId
+        shownImmediate = immediate
         focusJob?.cancel()
         // Slika prethodnog kanala staje odmah: dok se lista, dekoder ne sme da se otima o snagu sa menijem.
         engine?.pause()
         focusJob = viewModelScope.launch {
             // Stari program ostaje dok ne stigne novi (ekran ga prigušuje), da pregled ne trepće pri svakom koraku.
             // Dok se taster drži i fokus brzo prelazi preko kanala, vodič se ne čita za svaki.
-            delay(NOW_NEXT_DELAY_MS)
+            if (!immediate) delay(NOW_NEXT_DELAY_MS)
             val nowNext = epg.nowNext(channelId)
             val later = epg.later(channelId, LATER_COUNT)
             _nowNext.value = nowNext
@@ -124,12 +128,18 @@ class ChannelPreviewViewModel @Inject constructor(
                 return@launch
             }
             lockedId = null
-            delay(PREVIEW_DELAY_MS)
+            if (!immediate) delay(PREVIEW_DELAY_MS)
             val source = repository.streamSource(channelId) ?: return@launch
             val current = engine ?: createEngine()
             current.play(source)
         }
     }
+
+    /**
+     * Pušta kanal izabran sa OK (TV) odmah. Pregled ostaje na njemu dok se listaju drugi kanali (Bane, 13. 12.):
+     * listanje tada ništa ne učitava.
+     */
+    fun play(channelId: Long) = focus(channelId, immediate = true)
 
     /** Zaustavlja pregled i oslobađa vezu (pre pravog plejera i kad aplikacija ode u pozadinu). */
     fun stop() {
