@@ -822,23 +822,6 @@
     <string name="settings_black_theme_summary">Potpuno crna pozadina, bez sjaja. Prijatnije u mraku i štedi OLED ekran.</string>
     <string name="settings_classic_look">Klasičan izgled</string>
     <string name="settings_classic_look_summary">Bez staklenih efekata: neprovidne pločice i ravna pozadina, raspored ostaje isti. Brže na slabijim uređajima.</string>
-    <string name="epg_link_action">Poveži program</string>
-    <string name="epg_link_title">Program za „%1$s”</string>
-    <string name="epg_link_subtitle">Izaberi kanal iz vodiča čiji program odgovara</string>
-    <string name="epg_link_search">Naziv kanala u vodiču</string>
-    <string name="epg_link_none">Nema sličnih kanala u vodiču. Probaj drugi naziv.</string>
-    <string name="epg_link_guide_empty">Vodič ove liste još nije učitan. Osveži vodič, pa probaj ponovo.</string>
-    <string name="epg_link_remove">Ukloni vezu</string>
-    <string name="epg_link_hint_tv">Dugi OK: poveži program</string>
-    <string name="epg_flow_progress">Kanal %1$d od %2$d · Nazad završava, povezano ostaje</string>
-    <string name="epg_flow_skip">Preskoči kanal</string>
-    <string name="epg_flow_no_guide">Ovaj kanal nema program</string>
-    <string name="epg_flow_done">Svi kanali su pregledani</string>
-    <plurals name="guide_missing">
-        <item quantity="one">%1$d kanal bez programa</item>
-        <item quantity="few">%1$d kanala bez programa</item>
-        <item quantity="other">%1$d kanala bez programa</item>
-    </plurals>
     <string name="player_sources">Izvori</string>
     <string name="player_source_current">%1$s · gleda se sada</string>
     <string name="player_source_failed">%1$s · ne javlja se</string>

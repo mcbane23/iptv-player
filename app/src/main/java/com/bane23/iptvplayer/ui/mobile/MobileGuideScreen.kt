@@ -2,12 +2,6 @@ package com.bane23.iptvplayer.ui.mobile
 
 import androidx.paging.LoadState
 import com.bane23.iptvplayer.ui.common.LoadingMessage
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
-import com.bane23.iptvplayer.ui.common.AppMessages
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.platform.LocalContext
 import com.bane23.iptvplayer.ui.common.ChannelLogo
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.IconButton
@@ -94,22 +88,6 @@ fun MobileGuideScreen(
     val recordings by viewModel.recordings.collectAsStateWithLifecycle()
     val reminders by viewModel.reminders.collectAsStateWithLifecycle()
     RecordingNotices(viewModel.recordingNotice)
-    var linkChannel by remember { mutableStateOf<Channel?>(null) }
-    linkChannel?.let { channel -> MobileEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
-    // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
-    val missing by viewModel.missingCount.collectAsStateWithLifecycle()
-    val linkScope = rememberCoroutineScope()
-    val linkContext = LocalContext.current
-    val linkFlow = remember {
-        GuideLinkFlowState(
-            onFinish = viewModel::reloadMissing,
-            onDone = { AppMessages.show(linkContext, R.string.epg_flow_done) },
-        )
-    }
-    LaunchedEffect(status.refreshedAt) { viewModel.reloadMissing() }
-    linkFlow.current?.let { channel ->
-        MobileEpgLinkDialog(channel = channel, onClose = linkFlow::finish, flow = linkFlow.flow(viewModel::markNoGuide))
-    }
     val channels = viewModel.channelList.collectAsLazyPagingItems()
     val now = System.currentTimeMillis()
     val portrait = !isLandscape()
@@ -137,18 +115,6 @@ fun MobileGuideScreen(
                 color = if (status.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            if (missing > 0) {
-                TextButton(
-                    onClick = { linkScope.launch { linkFlow.start(viewModel.missingChannels()) } },
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                ) {
-                    Text(
-                        text = "⚠ " + pluralStringResource(R.plurals.guide_missing, missing, missing),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -224,8 +190,6 @@ fun MobileGuideScreen(
                 }
                 SelectionPanel(
                     selection = selection,
-                    // Kanal bez programa u vodiču može ručno da se poveže sa kanalom iz vodiča.
-                    onLink = if (program == null) ({ linkChannel = selection.channel }) else null,
                     remindLabel = when {
                         program == null || program.startMs <= now -> null
                         hasReminder -> stringResource(R.string.reminder_remove)
@@ -457,7 +421,6 @@ private fun EmptyCell(modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun SelectionPanel(
     selection: GuideSelection,
-    onLink: (() -> Unit)?,
     remindLabel: String?,
     onRemind: () -> Unit,
     recordLabel: String?,
@@ -507,9 +470,6 @@ private fun SelectionPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) }
-                if (onLink != null) {
-                    TextButton(onClick = onLink) { Text(stringResource(R.string.epg_link_action), maxLines = 1) }
-                }
                 if (remindLabel != null) {
                     TextButton(onClick = onRemind) { Text(remindLabel, maxLines = 1) }
                 }

@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -177,45 +176,6 @@ class GuideViewModel @Inject constructor(
 
     fun open(playlistId: Long, categoryId: Long?) {
         scope.value = Scope(playlistId, categoryId)
-        reloadMissing()
-    }
-
-    /**
-     * Broj kanala liste bez programa u vodiču, za znak sa brojem. Sam spisak se čita tek kad korisnik krene
-     * da ih povezuje ([missingChannels]): na velikim listama to su desetine hiljada kanala, a ceo spisak
-     * je ostajao u memoriji (OutOfMemoryError na TV-u). 0 dok vodič nije učitan: tada nema šta da se poveže.
-     */
-    private val _missingCount = MutableStateFlow(0)
-    val missingCount: StateFlow<Int> = _missingCount.asStateFlow()
-
-    fun reloadMissing() {
-        val playlistId = scope.value?.playlistId ?: return
-        viewModelScope.launch {
-            _missingCount.value = try {
-                if (!epg.observeStatus(playlistId).first().hasPrograms) 0 else channels.countWithoutGuide(playlistId)
-            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                0
-            }
-        }
-    }
-
-    /** Kanali bez programa, redom iz liste, za povezivanje jedan po jedan. */
-    suspend fun missingChannels(): List<Channel> {
-        val playlistId = scope.value?.playlistId ?: return emptyList()
-        return try {
-            channels.channelsWithoutGuide(playlistId)
-        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
-        }
-    }
-
-    /** „Ovaj kanal nema program”: kanal se više ne broji među kanalima bez programa. */
-    fun markNoGuide(channel: Channel) {
-        viewModelScope.launch { channels.markNoGuide(channel) }
     }
 
     /** Pomera prozor za [steps] koraka od pola sata; ne ide dalje u prošlost nego što se vodič čuva. */
