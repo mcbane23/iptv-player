@@ -247,6 +247,12 @@ private fun TvPlaylistRow(
     val deleteFocus = remember { FocusRequester() }
     // Opcije su levo ispod reda, a dugme „Opcije” desno: bez ovoga Dole sa dugmeta skače na sledeću listu.
     val firstOptionFocus = remember { FocusRequester() }
+    val optionsButtonFocus = remember { FocusRequester() }
+    // Dole sa liste ili dugmeta „Opcije” vodi na prvu opciju (nikad pravo na Obriši), a Gore iz opcija nazad na „Opcije”.
+    val downIntoOptions = Modifier.focusProperties {
+        if (expanded) down = if (confirmDelete) cancelFocus else firstOptionFocus
+    }
+    val upToOptionsButton = Modifier.focusProperties { up = optionsButtonFocus }
     // Dugmad se menjaju u mestu, pa fokus mora ručno da pređe na novo dugme.
     var confirmWasOpen by remember { mutableStateOf(false) }
     // Dugi OK na listi otvara iste opcije kao dugme „Opcije”, bez šetnje do njega.
@@ -288,7 +294,7 @@ private fun TvPlaylistRow(
             TvListRow(
                 onClick = { if (!playlist.isActive) onSelect() },
                 onLongClick = { menuOpen = true },
-                modifier = rowModifier.weight(1f),
+                modifier = rowModifier.then(downIntoOptions).weight(1f),
             ) { color ->
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -335,9 +341,7 @@ private fun TvPlaylistRow(
                     if (expanded) onOpenOptions()
                     if (!expanded) confirmDelete = false
                 },
-                modifier = Modifier.focusProperties {
-                    if (expanded) down = if (confirmDelete) cancelFocus else firstOptionFocus
-                },
+                modifier = Modifier.focusRequester(optionsButtonFocus).then(downIntoOptions),
             ) {
                 Text(stringResource(R.string.action_options))
             }
@@ -390,27 +394,27 @@ private fun TvPlaylistRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    TvButton(onClick = onDelete) { Text(stringResource(R.string.action_confirm_delete)) }
-                    TvOutlinedButton(onClick = { confirmDelete = false }, modifier = Modifier.focusRequester(cancelFocus)) {
+                    TvButton(onClick = onDelete, modifier = upToOptionsButton) { Text(stringResource(R.string.action_confirm_delete)) }
+                    TvOutlinedButton(onClick = { confirmDelete = false }, modifier = Modifier.focusRequester(cancelFocus).then(upToOptionsButton)) {
                         Text(stringResource(R.string.action_cancel))
                     }
                 } else {
                     // Tokom osvežavanja dugmad samo ne rade ništa: isključeno dugme bi izgubilo fokus.
                     TvOutlinedButton(
                         onClick = { if (!refreshing && !checking) onCheck() },
-                        modifier = Modifier.focusRequester(firstOptionFocus),
+                        modifier = Modifier.focusRequester(firstOptionFocus).then(upToOptionsButton),
                     ) {
                         Text(stringResource(if (checking) R.string.playlist_checking else R.string.playlist_check))
                     }
-                    TvOutlinedButton(onClick = { if (!refreshing) onRefresh() }) {
+                    TvOutlinedButton(onClick = { if (!refreshing) onRefresh() }, modifier = upToOptionsButton) {
                         Text(stringResource(R.string.action_refresh))
                     }
-                    TvOutlinedButton(onClick = { if (!refreshing) onEdit() }) {
+                    TvOutlinedButton(onClick = { if (!refreshing) onEdit() }, modifier = upToOptionsButton) {
                         Text(stringResource(R.string.action_edit))
                     }
                     TvOutlinedButton(
                         onClick = { if (!refreshing) confirmDelete = true },
-                        modifier = Modifier.focusRequester(deleteFocus),
+                        modifier = Modifier.focusRequester(deleteFocus).then(upToOptionsButton),
                     ) {
                         Text(stringResource(R.string.action_delete))
                     }
