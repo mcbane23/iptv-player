@@ -28,8 +28,11 @@ import androidx.room.RoomDatabase
         VodItemEntity::class,
         EpgImportEntity::class,
         VodSearchFtsEntity::class,
+        VodSlotEntity::class,
+        ChannelImportEntity::class,
+        ChannelImportCategoryEntity::class,
     ],
-    version = 34,
+    version = 35,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

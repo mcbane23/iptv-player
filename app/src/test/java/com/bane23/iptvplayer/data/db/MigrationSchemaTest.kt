@@ -45,6 +45,11 @@ class MigrationSchemaTest {
     }
 
     @Test
+    fun `short write tables match Room`() {
+        for (sql in ShortWritesSql.CREATE) assertTrue(sql, sql in generated)
+    }
+
+    @Test
     fun `new channel columns match Room`() {
         val channels = generated.lines().first { "CREATE TABLE IF NOT EXISTS `channels`" in it }
         for (column in listOf(

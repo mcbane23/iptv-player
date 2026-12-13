@@ -52,6 +52,9 @@ object AppModule {
                 object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
                         ChannelVisibilitySql.TRIGGERS.forEach(db::execSQL)
+                        // Ostaci učitavanja liste prekinutog gašenjem aplikacije (vidi ChannelImportEntity).
+                        db.execSQL("DELETE FROM channel_import")
+                        db.execSQL("DELETE FROM channel_import_categories")
                     }
                 },
             )

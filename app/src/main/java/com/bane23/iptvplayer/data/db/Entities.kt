@@ -583,6 +583,73 @@ data class VodSearchFtsEntity(
     val searchName: String,
 )
 
+/**
+ * Koji od dva skupa redova u `vod_items` je važeći spisak filmova ([kind] "movie") ili serija ("series") liste.
+ * Novi spisak se upisuje pod drugom oznakom (`active` je "movie" ili "movie:b"), u kratkim delovima, pa se
+ * na kraju samo promeni ovaj red. Ekrani tako nikad ne vide pola spiska, a baza nije zauzeta dugo
+ * (upis celog spiska u jednoj transakciji trajao je sekundama i za to vreme su ostali upisi čekali).
+ */
+@Entity(
+    tableName = "vod_slots",
+    primaryKeys = ["playlistId", "kind"],
+    foreignKeys = [
+        ForeignKey(
+            entity = PlaylistEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["playlistId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class VodSlotEntity(
+    val playlistId: Long,
+    val kind: String,
+    val active: String,
+)
+
+/**
+ * Kanali liste dok se lista učitava (vidi `PlaylistRepository`). Nijedan ekran ne čita ovu tabelu: lista se
+ * prvo pročita i upiše ovde, u kratkim delovima, a u `channels` se prebaci na kraju jednom SQL naredbom.
+ * Ranije se cela lista čitala i upisivala u jednoj transakciji, pa su ostali upisi i ekrani koji tek
+ * počinju da prate kanale čekali sekundama. [importId] razlikuje istovremena učitavanja;
+ * [categoryOrdinal] je redni broj kategorije u učitavanju (vidi [ChannelImportCategoryEntity]).
+ */
+@Entity(tableName = "channel_import", indices = [Index("importId")])
+data class ChannelImportEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val importId: Long,
+    val categoryOrdinal: Int?,
+    val name: String,
+    val logo: String?,
+    val streamUrl: String?,
+    val xtreamStreamId: Long?,
+    val tvgId: String?,
+    val tvgName: String?,
+    val number: Int?,
+    val catchupType: String?,
+    val catchupSource: String?,
+    val catchupDays: Int?,
+    val userAgent: String?,
+    val referrer: String?,
+    val sortOrder: Int,
+    val stableKey: String,
+    val epgKey: String?,
+    val quality: Int,
+    val country: String?,
+    val filterHidden: Boolean,
+    val variantKey: String?,
+    val radio: Boolean,
+    val searchName: String,
+)
+
+/** ID kategorije upisane na kraju učitavanja [importId], po njenom rednom broju (vidi [ChannelImportEntity]). */
+@Entity(tableName = "channel_import_categories", primaryKeys = ["importId", "ordinal"])
+data class ChannelImportCategoryEntity(
+    val importId: Long,
+    val ordinal: Int,
+    val categoryId: Long,
+)
+
 /** Omiljeni film ili serija. Naziv i poster se čuvaju da bi se spisak prikazao bez servera. */
 @Entity(
     tableName = "vod_favorites",

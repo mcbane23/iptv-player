@@ -630,6 +630,36 @@ interface ChannelDao {
 
     @Query("DELETE FROM channels WHERE playlistId = :playlistId")
     suspend fun deleteByPlaylist(playlistId: Long)
+
+    /** Deo kanala liste koja se učitava (vidi ChannelImportEntity). */
+    @Insert
+    suspend fun insertImport(channels: List<ChannelImportEntity>)
+
+    @Insert
+    suspend fun insertImportCategories(categories: List<ChannelImportCategoryEntity>)
+
+    /** Prebacuje kanale učitavanja [importId] u listu [playlistId], redom kojim su pročitani. */
+    @Query(
+        "INSERT INTO channels (playlistId, categoryId, name, logo, streamUrl, xtreamStreamId, tvgId, tvgName, " +
+            "number, catchupType, catchupSource, catchupDays, userAgent, referrer, sortOrder, stableKey, epgKey, " +
+            "ruleHidden, quality, country, filterHidden, variantKey, radio, searchName) " +
+            "SELECT :playlistId, m.categoryId, i.name, i.logo, i.streamUrl, i.xtreamStreamId, i.tvgId, i.tvgName, " +
+            "i.number, i.catchupType, i.catchupSource, i.catchupDays, i.userAgent, i.referrer, i.sortOrder, " +
+            "i.stableKey, i.epgKey, 0, i.quality, i.country, i.filterHidden, i.variantKey, i.radio, i.searchName " +
+            "FROM channel_import i LEFT JOIN channel_import_categories m ON m.importId = i.importId " +
+            "AND m.ordinal = i.categoryOrdinal WHERE i.importId = :importId ORDER BY i.id",
+    )
+    suspend fun moveImport(playlistId: Long, importId: Long)
+
+    /** Briše najviše [limit] kanala učitavanja [importId]; vraća broj obrisanih. */
+    @Query(
+        "DELETE FROM channel_import WHERE id IN (SELECT id FROM channel_import WHERE importId = :importId " +
+            "LIMIT :limit)",
+    )
+    suspend fun clearImportPart(importId: Long, limit: Int): Int
+
+    @Query("DELETE FROM channel_import_categories WHERE importId = :importId")
+    suspend fun clearImportCategories(importId: Long)
 }
 
 /** Izmerena rezolucija i protok kanala (vidi [ChannelQualityEntity]). */
@@ -1215,8 +1245,18 @@ interface VodItemDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<VodItemEntity>)
 
-    @Query("DELETE FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
-    suspend fun deleteKind(playlistId: Long, kind: String)
+    /** Briše najviše [limit] stavki skupa [kind] liste; vraća broj obrisanih (vidi VodSlotEntity). */
+    @Query(
+        "DELETE FROM vod_items WHERE rowid IN (SELECT rowid FROM vod_items WHERE playlistId = :playlistId " +
+            "AND kind = :kind LIMIT :limit)",
+    )
+    suspend fun deleteKindPart(playlistId: Long, kind: String, limit: Int): Int
+
+    @Query("SELECT active FROM vod_slots WHERE playlistId = :playlistId AND kind = :kind")
+    suspend fun activeSlot(playlistId: Long, kind: String): String?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setSlot(slot: VodSlotEntity)
 
     @Query("SELECT COUNT(*) FROM vod_items WHERE playlistId = :playlistId AND kind = :kind")
     suspend fun count(playlistId: Long, kind: String): Int

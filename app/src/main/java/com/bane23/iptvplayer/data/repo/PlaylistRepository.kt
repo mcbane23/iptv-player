@@ -4,11 +4,16 @@ import com.bane23.iptvplayer.domain.ChannelRules
 import com.bane23.iptvplayer.domain.ChannelFilter
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
 import com.bane23.iptvplayer.data.db.CategoryEntity
 import com.bane23.iptvplayer.data.db.ChannelEntity
+import com.bane23.iptvplayer.data.db.ChannelImportCategoryEntity
+import com.bane23.iptvplayer.data.db.ChannelImportEntity
+import com.bane23.iptvplayer.data.db.DbTiming
 import com.bane23.iptvplayer.data.db.PlaylistEntity
 import com.bane23.iptvplayer.data.m3u.M3uItem
 import com.bane23.iptvplayer.data.m3u.M3uParser
@@ -36,12 +41,15 @@ import java.net.ConnectException
 import java.net.ProtocolException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.SSLException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -153,12 +161,14 @@ class PlaylistRepository @Inject constructor(
     suspend fun addPlaylist(draft: PlaylistDraft): Long = guarded {
         val entity = draft.toNewEntity()
         val id = fetchContent(entity).use { fetched ->
-            db.withTransaction {
-                // Nova lista se pridružuje spoju ako su liste spojene.
-                val joined = entity.copy(merged = playlistDao.anyMerged())
-                val newId = playlistDao.insert(joined)
-                writeContent(joined.copy(id = newId), fetched)
-                newId
+            withStaged(entity, fetched) { staged ->
+                db.withTransaction {
+                    // Nova lista se pridružuje spoju ako su liste spojene.
+                    val joined = entity.copy(merged = playlistDao.anyMerged())
+                    val newId = playlistDao.insert(joined)
+                    writeContent(joined.copy(id = newId), fetched, staged)
+                    newId
+                }
             }
         }
         if (settings.activePlaylistId.first() == null) settings.setActivePlaylistId(id)
@@ -171,7 +181,7 @@ class PlaylistRepository @Inject constructor(
         val existing = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
         val fresh = draft.toNewEntity(existingPassword = existing.passwordEncrypted)
         fetchContent(fresh.copy(id = id)).use { fetched ->
-            db.withTransaction {
+            withStaged(fresh.copy(id = id), fetched) { staged -> db.withTransaction {
                 // Čita se iznova: dok je sadržaj stizao sa servera, lista je mogla da se promeni (npr. vodič).
                 val current = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
                 val updated = fresh.copy(
@@ -182,8 +192,8 @@ class PlaylistRepository @Inject constructor(
                     merged = current.merged,
                 )
                 playlistDao.update(updated)
-                writeContent(updated, fetched)
-            }
+                writeContent(updated, fetched, staged)
+            } }
         }
         // Drugi server ili nalog: filmovi i serije sačuvani na uređaju više ne važe.
         if (fresh.source != existing.source || fresh.username != existing.username ||
@@ -198,10 +208,12 @@ class PlaylistRepository @Inject constructor(
     suspend fun refreshPlaylist(id: Long) = guarded {
         val entity = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
         fetchContent(entity).use { fetched ->
-            db.withTransaction {
-                // Lista je mogla da bude obrisana dok je sadržaj stizao sa servera.
-                val current = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
-                writeContent(current, fetched)
+            withStaged(entity, fetched) { staged ->
+                db.withTransaction {
+                    // Lista je mogla da bude obrisana dok je sadržaj stizao sa servera.
+                    val current = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
+                    writeContent(current, fetched, staged)
+                }
             }
         }
         epgScheduler.refreshNow(id)
@@ -323,9 +335,6 @@ class PlaylistRepository @Inject constructor(
         )
     }
 
-    /** Podešavanja kategorija liste koja se upravo osvežava (naziv -> stara kategorija). */
-    private var categoryPrefs: Map<String, CategoryEntity> = emptyMap()
-
     /**
      * Sadržaj liste preuzet sa servera u privremeni fajl, spreman za upis u bazu. Preuzimanje ide pre
      * transakcije: dok ono traje (kod sporog servera i minut), baza ostaje slobodna za sve ostalo.
@@ -380,28 +389,81 @@ class PlaylistRepository @Inject constructor(
         return file
     }
 
-    /** Briše stari sadržaj liste i upisuje preuzeti. Poziva se unutar transakcije; ne koristi mrežu. */
-    private suspend fun writeContent(playlist: PlaylistEntity, fetched: Fetched) {
+    /** Kanali liste pročitani u pomoćnu tabelu (vidi ChannelImportEntity), spremni za prebacivanje. */
+    private class Staged(val importId: Long, val categories: List<String>, val epgUrl: String?)
+
+    private val importIds = AtomicLong(System.currentTimeMillis())
+
+    /**
+     * Čita preuzet sadržaj liste u pomoćnu tabelu, van transakcije i u kratkim upisima, pa poziva [block].
+     * Pomoćni redovi se posle brišu, i kad učitavanje ne uspe.
+     */
+    private suspend fun <T> withStaged(playlist: PlaylistEntity, fetched: Fetched, block: suspend (Staged) -> T): T {
+        val importId = importIds.incrementAndGet()
+        try {
+            val started = SystemClock.elapsedRealtime()
+            val writer = ChannelWriter(importId)
+            val epgUrl = when (playlist.type) {
+                PlaylistType.M3U_URL -> fetched.file!!.inputStream().use { importM3u(playlist.id, it, writer) }
+                PlaylistType.M3U_FILE -> openFile(playlist.source).use { importM3u(playlist.id, it, writer) }
+                PlaylistType.XTREAM -> {
+                    importXtream(playlist, fetched, writer)
+                    null
+                }
+            }
+            Log.i(DbTiming.TAG, "lista pročitana (${writer.total} kanala) za ${SystemClock.elapsedRealtime() - started} ms")
+            return block(Staged(importId, writer.categoryNames, epgUrl))
+        } finally {
+            withContext(NonCancellable) { clearStaged(importId) }
+        }
+    }
+
+    private suspend fun clearStaged(importId: Long) {
+        try {
+            while (channelDao.clearImportPart(importId, CLEAR_PART) > 0) delay(STAGE_PAUSE_MS)
+            channelDao.clearImportCategories(importId)
+        } catch (e: Exception) {
+            // Ostatak se briše pri sledećem otvaranju baze.
+            Log.w(DbTiming.TAG, "pomoćni kanali nisu obrisani", e)
+        }
+    }
+
+    /**
+     * Briše stari sadržaj liste i prebacuje pročitani ([staged]). Poziva se unutar transakcije; ne koristi
+     * mrežu i ne čita fajl, pa traje kratko.
+     */
+    private suspend fun writeContent(playlist: PlaylistEntity, fetched: Fetched, staged: Staged) {
+        val started = SystemClock.elapsedRealtime()
         if (fetched.source != playlist.source) playlistDao.setSource(playlist.id, fetched.source)
         // Posebnim upitom, da ga kasniji upisi cele liste (izmena, prelazak na http) ne pregaze starim.
         fetched.account?.let { playlistDao.setAccountInfo(playlist.id, it.expiresAtMs, it.maxConnections) }
         // Sakrivene i zaključane kategorije i njihov redosled se pamte po nazivu, da prežive osvežavanje.
-        categoryPrefs = categoryDao.getByPlaylist(playlist.id)
+        val prefs = categoryDao.getByPlaylist(playlist.id)
             .filter { it.hidden || it.userOrder != null || it.locked }
             .associateBy { it.name }
         channelDao.deleteByPlaylist(playlist.id)
         categoryDao.deleteByPlaylist(playlist.id)
-        val epgUrl = when (playlist.type) {
-            PlaylistType.M3U_URL -> fetched.file!!.inputStream().use { importM3u(playlist.id, it) }
-            PlaylistType.M3U_FILE -> openFile(playlist.source).use { importM3u(playlist.id, it) }
-            PlaylistType.XTREAM -> {
-                importXtream(playlist, fetched)
-                null
-            }
+        val ordinals = staged.categories.mapIndexed { ordinal, name ->
+            val id = categoryDao.insert(
+                CategoryEntity(
+                    playlistId = playlist.id,
+                    name = name,
+                    type = CategoryType.LIVE,
+                    sortOrder = ordinal,
+                    hidden = prefs[name]?.hidden ?: false,
+                    userOrder = prefs[name]?.userOrder,
+                    // Zaključana kategorija ostaje zaključana i tokom osvežavanja; dalje je održava LockRepository.
+                    locked = prefs[name]?.locked ?: false,
+                ),
+            )
+            ChannelImportCategoryEntity(staged.importId, ordinal, id)
         }
+        ordinals.chunked(BATCH_SIZE).forEach { channelDao.insertImportCategories(it) }
+        channelDao.moveImport(playlist.id, staged.importId)
         // Ručno povezani kanali odmah dobijaju svoj kanal iz vodiča, ne tek posle učitavanja vodiča.
         channelDao.applyEpgLinks(playlist.id)
-        playlistDao.markRefreshed(playlist.id, System.currentTimeMillis(), epgUrl ?: playlist.epgUrl)
+        playlistDao.markRefreshed(playlist.id, System.currentTimeMillis(), staged.epgUrl ?: playlist.epgUrl)
+        Log.i(DbTiming.TAG, "lista ${playlist.id} upisana za ${SystemClock.elapsedRealtime() - started} ms")
     }
 
     /**
@@ -517,9 +579,8 @@ class PlaylistRepository @Inject constructor(
     }
 
     /** Vraća EPG link iz zaglavlja liste, ako postoji. */
-    private suspend fun importM3u(playlistId: Long, input: InputStream): String? {
+    private suspend fun importM3u(playlistId: Long, input: InputStream, writer: ChannelWriter): String? {
         var epgUrl: String? = null
-        val writer = ChannelWriter(playlistId)
         try {
             TextCharset.reader(input).buffered().useLines { lines ->
                 for (item in M3uParser.parse(lines)) {
@@ -623,8 +684,7 @@ class PlaylistRepository @Inject constructor(
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private suspend fun importXtream(playlist: PlaylistEntity, fetched: Fetched) {
-        val writer = ChannelWriter(playlist.id)
+    private suspend fun importXtream(playlist: PlaylistEntity, fetched: Fetched, writer: ChannelWriter) {
         for ((key, name) in fetched.categories) writer.ensureCategory(key, name)
         val radioCategories = fetched.categories.filter { (_, name) -> RadioMatch.isRadioCategory(name) }.map { it.first }.toHashSet()
         fetched.file!!.inputStream().buffered(COPY_BUFFER).use { input ->
@@ -672,53 +732,67 @@ class PlaylistRepository @Inject constructor(
     }
 
     /** Upisuje kanale u paketima i usput pravi kategorije po redosledu pojavljivanja. */
-    private inner class ChannelWriter(private val playlistId: Long) {
-        private val categoryIds = HashMap<String, Long>()
-        private val categoryNames = HashMap<Long, String>()
+    /** Upisuje pročitane kanale u pomoćnu tabelu učitavanja [importId], po [BATCH_SIZE] u kratkom upisu. */
+    private inner class ChannelWriter(private val importId: Long) {
+        /** Redni broj kategorije po ključu iz liste. */
+        private val categoryOrdinals = HashMap<String, Int>()
+
+        /** Nazivi kategorija redom kojim su se pojavile (indeks = redni broj). */
+        val categoryNames = ArrayList<String>()
+
         // Filter kanala u trenutku uvoza: kanali se upisuju već filtrirani, da se pri osvežavanju
         // liste filter ne „ugasi” dok ga ChannelRulesSync ponovo ne primeni.
         private var filter: ChannelFilter? = null
-        private val batch = ArrayList<ChannelEntity>(BATCH_SIZE)
+        private val batch = ArrayList<ChannelImportEntity>(BATCH_SIZE)
         var total = 0
             private set
 
-        suspend fun ensureCategory(key: String, name: String): Long {
-            categoryIds[key]?.let { return it }
-            val id = categoryDao.insert(
-                CategoryEntity(
-                    playlistId = playlistId,
-                    name = name,
-                    type = CategoryType.LIVE,
-                    sortOrder = categoryIds.size,
-                    hidden = categoryPrefs[name]?.hidden ?: false,
-                    userOrder = categoryPrefs[name]?.userOrder,
-                    // Zaključana kategorija ostaje zaključana i tokom osvežavanja; dalje je održava LockRepository.
-                    locked = categoryPrefs[name]?.locked ?: false,
-                ),
-            )
-            categoryIds[key] = id
-            categoryNames[id] = name
-            return id
+        fun ensureCategory(key: String, name: String): Int {
+            categoryOrdinals[key]?.let { return it }
+            val ordinal = categoryNames.size
+            categoryNames.add(name)
+            categoryOrdinals[key] = ordinal
+            return ordinal
         }
 
+        /** [build] dobija null za kategoriju: kanal se za kategoriju vezuje pri prebacivanju, po rednom broju. */
         suspend fun add(
             categoryKey: String?,
             categoryName: String?,
             build: (categoryId: Long?, order: Int) -> ChannelEntity,
         ) {
             val key = categoryKey?.takeIf { it.isNotBlank() }
-            val categoryId = key?.let { ensureCategory(it, categoryName?.takeIf { n -> n.isNotBlank() } ?: it) }
-            val channel = build(categoryId, total)
+            val ordinal = key?.let { ensureCategory(it, categoryName?.takeIf { n -> n.isNotBlank() } ?: it) }
+            val channel = build(null, total)
             val current = filter ?: settings.liveFilter.first().also { filter = it }
             val quality = ChannelRules.quality(channel.name)
-            val category = categoryId?.let { categoryNames[it] }
+            val category = ordinal?.let { categoryNames[it] }
             val country = ChannelRules.country(channel.name, category)
             batch.add(
-                channel.copy(
+                ChannelImportEntity(
+                    importId = importId,
+                    categoryOrdinal = ordinal,
+                    name = channel.name,
+                    logo = channel.logo,
+                    streamUrl = channel.streamUrl,
+                    xtreamStreamId = channel.xtreamStreamId,
+                    tvgId = channel.tvgId,
+                    tvgName = channel.tvgName,
+                    number = channel.number,
+                    catchupType = channel.catchupType,
+                    catchupSource = channel.catchupSource,
+                    catchupDays = channel.catchupDays,
+                    userAgent = channel.userAgent,
+                    referrer = channel.referrer,
+                    sortOrder = channel.sortOrder,
+                    stableKey = channel.stableKey,
+                    epgKey = channel.epgKey,
                     quality = quality,
                     country = country,
                     filterHidden = current.hides(quality, country),
                     variantKey = ChannelRules.variantKey(channel.name, category),
+                    radio = channel.radio,
+                    searchName = channel.searchName,
                 ),
             )
             total++
@@ -727,8 +801,10 @@ class PlaylistRepository @Inject constructor(
 
         suspend fun flush() {
             if (batch.isEmpty()) return
-            channelDao.insertAll(ArrayList(batch))
+            channelDao.insertImport(ArrayList(batch))
             batch.clear()
+            // Predah između kratkih upisa, da ostali upiti dođu na red.
+            delay(STAGE_PAUSE_MS)
         }
     }
 
@@ -763,6 +839,8 @@ class PlaylistRepository @Inject constructor(
         /** Folder u memoriji aplikacije sa listama iz fajla koje su stigle uvozom. */
         const val IMPORTED_DIR = "imported-lists"
         const val COPY_BUFFER = 64 * 1024
+        const val CLEAR_PART = 2_000
+        const val STAGE_PAUSE_MS = 5L
         const val MAX_EPG_SHIFT_HOURS = 14
     }
 }
