@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -219,7 +220,7 @@ fun TvParentalScreen(
             null -> null
         }
         when {
-            state.loading -> Unit
+            state.loading -> LoadingMessage(Modifier.fillMaxSize())
 
             state.step == ParentalStep.MANAGE || closing -> {
                 val locked = stringResource(R.string.parental_locked)

@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import androidx.compose.foundation.layout.fillMaxSize
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -402,10 +404,14 @@ fun ProgramProgress(progress: Float, modifier: Modifier = Modifier) {
  */
 @Composable
 fun MobileChannelSkeletonList(modifier: Modifier = Modifier, rows: Int = 10) {
-    Column(
-        modifier = modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        repeat(rows) { MobileChannelCard(channel = null, onClick = {}, onToggleFavorite = {}) }
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            repeat(rows) { MobileChannelCard(channel = null, onClick = {}, onToggleFavorite = {}) }
+        }
+        // Lista se čita duže od trena: poruka da aplikacija nije stala.
+        LoadingMessage(Modifier.align(Alignment.Center))
     }
 }

@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
+import androidx.paging.LoadState
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
@@ -281,6 +283,10 @@ fun TvGuideScreen(
                         Box(modifier = Modifier.height(ROW_HEIGHT))
                     }
                 }
+            }
+            // Kanali se čitaju duže od trena: poruka da aplikacija nije stala.
+            if (channels.itemCount == 0 && channels.loadState.refresh is LoadState.Loading) {
+                LoadingMessage(Modifier.align(Alignment.Center))
             }
             NowLine(windowStart = windowStart, now = now)
         }

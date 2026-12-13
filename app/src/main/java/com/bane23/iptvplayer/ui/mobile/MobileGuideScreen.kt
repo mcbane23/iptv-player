@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import androidx.paging.LoadState
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
@@ -169,37 +171,43 @@ fun MobileGuideScreen(
                 TextButton(onClick = { viewModel.shift(1) }) { Text(stringResource(R.string.guide_later)) }
             }
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(if (portrait) 4.dp else 0.dp),
-            ) {
-                items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
-                    val channel = channels[index]
-                    if (channel != null && portrait) {
-                        GuideListRow(
-                            channel = channel,
-                            at = listAt,
-                            windowStart = ui.windowStart,
-                            reloadKey = status.refreshedAt,
-                            viewModel = viewModel,
-                            onPlay = { onPlay(channel.id) },
-                            onSchedule = { scheduleChannel = channel },
-                        )
-                    } else if (channel != null) {
-                        GuideRow(
-                            channel = channel,
-                            windowStart = ui.windowStart,
-                            reloadKey = status.refreshedAt,
-                            now = now,
-                            selection = ui.selection,
-                            recordings = recordings,
-                            reminders = reminders,
-                            viewModel = viewModel,
-                        )
-                    } else {
-                        Box(modifier = Modifier.height(ROW_HEIGHT + 28.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (portrait) 4.dp else 0.dp),
+                ) {
+                    items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
+                        val channel = channels[index]
+                        if (channel != null && portrait) {
+                            GuideListRow(
+                                channel = channel,
+                                at = listAt,
+                                windowStart = ui.windowStart,
+                                reloadKey = status.refreshedAt,
+                                viewModel = viewModel,
+                                onPlay = { onPlay(channel.id) },
+                                onSchedule = { scheduleChannel = channel },
+                            )
+                        } else if (channel != null) {
+                            GuideRow(
+                                channel = channel,
+                                windowStart = ui.windowStart,
+                                reloadKey = status.refreshedAt,
+                                now = now,
+                                selection = ui.selection,
+                                recordings = recordings,
+                                reminders = reminders,
+                                viewModel = viewModel,
+                            )
+                        } else {
+                            Box(modifier = Modifier.height(ROW_HEIGHT + 28.dp))
+                        }
                     }
+                }
+                // Kanali se čitaju duže od trena: poruka da aplikacija nije stala.
+                if (channels.itemCount == 0 && channels.loadState.refresh is LoadState.Loading) {
+                    LoadingMessage(Modifier.align(Alignment.Center))
                 }
             }
 

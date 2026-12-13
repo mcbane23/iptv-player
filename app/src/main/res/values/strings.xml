@@ -1084,4 +1084,5 @@
     <string name="category_column_top">To top</string>
     <string name="category_column_visible">Visible</string>
     <string name="edit_type_hint">Got a list link: M3U link. Got a file: M3U file. Got a server, username and password: Xtream Codes.</string>
+    <string name="loading_data">Loading…</string>
 </resources>
