@@ -1058,8 +1058,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       broj kanala bez programa broji baza, bez čitanja desetina hiljada ključeva u memoriju
 - [x] Uživo kreće od poslednje otvorene grupe i posle gašenja aplikacije (Bane, 10. 12. 2026; telefon i TV);
       „Nedavno” samo kad nijedna grupa nije zapamćena
-- [x] TV: izabrana grupa Uživo se pamti odmah na OK (Bane, 13. 12. 2026). Pamćenje posle 1,5 s se gubilo kad se
-      kanal pusti brzo, pa je posle gašenja ostajala stara „Nedavno”
+- [x] Uživo na startu aplikacije uvek kreće od „Nedavno gledano”, bez njih od omiljenih, pa od svih kanala; grupa
+      se ne pamti posle gašenja, samo dok je aplikacija otvorena (Bane, 13. 12. 2026; zamenjuje stavku iznad)
 
 - [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
       svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);

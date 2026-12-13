@@ -32,12 +32,6 @@ class FavoriteListGroupsTest {
     }
 
     @Test
-    fun `a list remembered by an older version opens favorites`() {
-        assertEquals(ChannelGroups.FAVORITES, LastLiveCategory.resolve("l:7", categories, hasRecent = false))
-        assertEquals("fav", LastLiveCategory.token(ChannelGroups.FAVORITES, categories))
-    }
-
-    @Test
     fun `sections are not separate groups on the live screen`() {
         val state = LiveTvUiState(categories = categories, favoriteSections = FavoriteSections(2, listOf(sport)))
         assertTrue(state.hasGroup(ChannelGroups.FAVORITES))

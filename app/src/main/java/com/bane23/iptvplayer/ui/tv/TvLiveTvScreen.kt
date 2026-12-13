@@ -159,7 +159,7 @@ fun TvLiveTvScreen(
     }
     val playlists by playlistsViewModel.state.collectAsStateWithLifecycle()
     val playlistId = state.playlistId
-    // Kreće se od grupe otvorene prošli put (bez nje od nedavno gledanih). Ključevi vraćaju izbor na početak
+    // Na startu se kreće od nedavno gledanih (bez njih od omiljenih, pa svih kanala). Ključevi vraćaju izbor na početak
     // kad se lista učita i kad se promeni aktivna lista.
     var selectedCategory by rememberSaveable(state.loading, playlistId) {
         mutableStateOf(state.lastCategoryId ?: ALL_CHANNELS)
@@ -274,9 +274,8 @@ fun TvLiveTvScreen(
             channelsViewModel.select(playlistId, selectedCategory.takeIf { it != ALL_CHANNELS }, clearWhileLoading = true)
         }
     }
-    // Izbor se pamti odmah: kategorija se ionako bira tek na OK. Odloženo pamćenje se gubilo kad se kanal
-    // pusti brzo, jer ekran tada nestaje, pa je Uživo posle gašenja krenulo od „Nedavno” (Bane, 13. 12. 2026).
-    // Grupa sa kojom je ekran krenuo se ne upisuje ponovo, da zamena za nedostupnu ne obriše sačuvanu.
+    // Izbor se pamti odmah (dok je aplikacija otvorena): kategorija se ionako bira tek na OK, a odloženo
+    // pamćenje se gubilo kad se kanal pusti brzo, jer ekran tada nestaje.
     val categoryMemory = remember(state.loading, playlistId) { LiveCategoryMemory(selectedCategory) }
     LaunchedEffect(playlistId, selectedCategory, state.loading) {
         if (playlistId != null && !state.loading) {
