@@ -13,14 +13,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -55,8 +58,15 @@ class LockRepository @Inject constructor(
 
     val hasPin: Flow<Boolean> = settings.pinRecord.map { it != null }
 
-    /** Pojedinačno zaključani kanali, filmovi i serije svih lista, poslednje zaključano prvo. */
-    val lockedItems: Flow<List<LockedItemEntity>> = db.lockedItemDao().observeAll()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Pojedinačno zaključani kanali, filmovi i serije svih lista, poslednje zaključano prvo. Čuva se u memoriji
+     * od pokretanja: novi Room tok mora da sačeka da baza završi upis koji je u toku (osvežavanje vodiča ili liste
+     * zna da drži bazu i po desetak sekundi), pa bi provera PIN-a toliko čekala i prikazivala praznu pozadinu.
+     */
+    val lockedItems: Flow<List<LockedItemEntity>> =
+        db.lockedItemDao().observeAll().stateIn(scope, SharingStarted.Eagerly, null).filterNotNull()
 
     /**
      * Ključevi svega što je izabrano za zaključavanje, bez obzira na to da li je trenutno otključano:
@@ -115,8 +125,6 @@ class LockRepository @Inject constructor(
             }
         }
     }.distinctUntilChanged()
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
         // Kolona `locked` prati podešavanja: menja se kad se unese PIN, kad se ponovo zaključa, kad se

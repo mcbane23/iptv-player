@@ -57,6 +57,9 @@ class PinGateViewModel @Inject constructor(
     fun check(target: LockTarget) {
         if (checked) return
         checked = true
+        // „Otključaj sve” se otvara samo sa zaključane kategorije, pa unos PIN-a ide odmah, bez čekanja
+        // provere: ako ipak ništa nije zaključano, provera ispod zatvara ekran.
+        if (target == LockTarget.Everything) _state.update { it.copy(status = GateStatus.LOCKED) }
         // Provera se ponavlja kad se stanje zaključavanja promeni: sadržaj otvoren posle PIN-a se ponovo
         // zatvara čim se zaključa (izlazak iz aplikacije, „Zaključaj ponovo”).
         viewModelScope.launch {
