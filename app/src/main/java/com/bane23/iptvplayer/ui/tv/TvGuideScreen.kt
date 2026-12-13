@@ -2,12 +2,7 @@ package com.bane23.iptvplayer.ui.tv
 
 import androidx.paging.LoadState
 import com.bane23.iptvplayer.ui.common.LoadingMessage
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
-import com.bane23.iptvplayer.ui.common.guide.GuideLinkFlowState
-import com.bane23.iptvplayer.ui.common.AppMessages
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.offset
@@ -152,23 +147,6 @@ fun TvGuideScreen(
             )
         }
     }
-    // Kanal na čijem je nazivu dugo držan OK: ručno povezivanje sa programom iz vodiča.
-    var linkChannel by remember { mutableStateOf<Channel?>(null) }
-    linkChannel?.let { channel -> TvEpgLinkDialog(channel = channel, onClose = { linkChannel = null }) }
-    // Kanali bez programa: znak sa brojem u zaglavlju pokreće povezivanje jedan po jedan.
-    val missing by viewModel.missingCount.collectAsStateWithLifecycle()
-    val linkScope = rememberCoroutineScope()
-    val linkContext = LocalContext.current
-    val linkFlow = remember {
-        GuideLinkFlowState(
-            onFinish = viewModel::reloadMissing,
-            onDone = { AppMessages.show(linkContext, R.string.epg_flow_done) },
-        )
-    }
-    LaunchedEffect(status.refreshedAt) { viewModel.reloadMissing() }
-    linkFlow.current?.let { channel ->
-        TvEpgLinkDialog(channel = channel, onClose = linkFlow::finish, flow = linkFlow.flow(viewModel::markNoGuide))
-    }
     RecordingNotices(viewModel.recordingNotice)
     val channels = viewModel.channelList.collectAsLazyPagingItems()
     val firstFocus = remember { FocusRequester() }
@@ -195,6 +173,10 @@ fun TvGuideScreen(
     }
     // Prvi ulazak u vodič: fokus ide na emisiju koja traje na prvom kanalu, ne na dugmad gore.
     var focusFirstRow by remember { mutableStateOf(lastChannelId == null) }
+    // Nazad iz programa prvo vraća fokus na traku gore („Ranije”, „Sada”, „Kasnije”); tek Nazad iz trake
+    // izlazi kao do sada (prethodna sekcija ili bočni meni). Bane, 13. 12. 2026.
+    var gridFocused by remember { mutableStateOf(false) }
+    BackHandler(enabled = gridFocused) { firstFocus.tryRequestFocus() }
     // Vreme se osvežava povremeno, ne pri svakom crtanju: inače svaki korak iznova crta sve redove vodiča.
     val now by rememberNow()
 
@@ -232,11 +214,6 @@ fun TvGuideScreen(
             TvOutlinedButton(onClick = { if (!status.loading) viewModel.refresh() }) {
                 Text(stringResource(R.string.action_refresh))
             }
-            if (missing > 0) {
-                TvOutlinedButton(onClick = { linkScope.launch { linkFlow.start(viewModel.missingChannels()) } }) {
-                    Text("⚠ " + pluralStringResource(R.plurals.guide_missing, missing, missing))
-                }
-            }
             TvClock(modifier = Modifier.padding(start = 12.dp))
         }
         Text(
@@ -247,7 +224,11 @@ fun TvGuideScreen(
         )
         TimeRuler(windowStart = windowStart, now = now)
 
-        Box(modifier = Modifier.weight(1f)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .onFocusChanged { gridFocused = it.hasFocus },
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -267,7 +248,6 @@ fun TvGuideScreen(
                             viewModel = viewModel,
                             onPlay = { onPlay(channel.id) },
                             onArchive = { onArchive(channel.id) },
-                            onLink = { linkChannel = channel },
                             onFocused = { programStart ->
                                 lastChannelId = channel.id
                                 lastProgramStart = programStart
@@ -402,7 +382,6 @@ private fun GuideRow(
     viewModel: GuideViewModel,
     onPlay: () -> Unit,
     onArchive: () -> Unit,
-    onLink: () -> Unit,
     onFocused: (programStart: Long?) -> Unit,
     restoreFocus: Boolean,
     restoreProgramStart: Long?,
@@ -451,7 +430,6 @@ private fun GuideRow(
                 viewModel.select(channel, null)
             },
             onClick = if (hasArchive) onArchive else onPlay,
-            onLongClick = onLink,
             modifier = Modifier
                 .width(CHANNEL_WIDTH)
                 .focusRequester(channelFocus)
@@ -613,10 +591,8 @@ private fun SelectionPanel(selected: () -> GuideSelection?) {
         }
         // Kod buduće emisije piše šta OK radi: nudi podsetnik i snimanje.
         val recordHint = if (program != null && program.startMs > now) stringResource(R.string.guide_hint_future_tv) else null
-        // Na nazivu kanala piše da dugi OK povezuje kanal sa programom iz vodiča.
-        val linkHint = if (program == null) stringResource(R.string.epg_link_hint_tv) else null
         Text(
-            text = listOfNotNull(selection.channel.name, program?.timeRange(), archiveHint, recordHint, linkHint).joinToString(" · "),
+            text = listOfNotNull(selection.channel.name, program?.timeRange(), archiveHint, recordHint).joinToString(" · "),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
