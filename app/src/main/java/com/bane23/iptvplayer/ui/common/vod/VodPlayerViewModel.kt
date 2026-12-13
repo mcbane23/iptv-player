@@ -215,6 +215,15 @@ class VodPlayerViewModel @Inject constructor(
     )
 
     private var item: Item? = null
+
+    /**
+     * Trajanje iz podataka provajdera (ms), 0 kad ga nema. Koristi se samo dok plejer ne zna trajanje,
+     * npr. TS fajl za koji server ne javlja veličinu.
+     */
+    private var providerDurationMs = 0L
+
+    /** Trajanje za prikaz i pamćenje pozicije: od plejera, a dok ga on ne zna, od provajdera. */
+    private val effectiveDurationMs: Long get() = engine.durationMs.takeIf { it > 0 } ?: providerDurationMs
     private var series: SeriesDetails? = null
     private var source: StreamSource? = null
     private var started = false
@@ -235,10 +244,13 @@ class VodPlayerViewModel @Inject constructor(
         viewModelScope.launch {
             while (isActive) {
                 delay(POSITION_TICK_MS)
-                val duration = engine.durationMs
+                // Proteklo vreme se prikazuje i kad trajanje nije poznato.
+                val duration = effectiveDurationMs
+                val position = engine.positionMs
+                _ui.update {
+                    it.copy(positionMs = position, durationMs = duration, nextCard = if (duration > 0) nextCard(position, duration) else null)
+                }
                 if (duration > 0) {
-                    val position = engine.positionMs
-                    _ui.update { it.copy(positionMs = position, durationMs = duration, nextCard = nextCard(position, duration)) }
                     val now = System.currentTimeMillis()
                     // Dok je pauzirano pozicija stoji, pa nema šta novo da se upiše u bazu.
                     if (now - lastSavedAt >= SAVE_EVERY_MS && engine.positionMs != lastSavedPositionMs) saveProgress()
@@ -286,12 +298,14 @@ class VodPlayerViewModel @Inject constructor(
         // Puštena verzija se otvara i sledeći put kad naslov ima više verzija (jezik, kvalitet).
         viewModelScope.launch { repository.rememberPlayedVersion(VodKind.MOVIES, movieId) }
         item = Item(movieId, seriesId = null, title = name, poster = poster, extension = extension)
+        providerDurationMs = 0
         _ui.update { it.copy(title = name, pauseTitle = pauseTitle(name, null), pausePoster = poster, onlineSubtitles = subtitles.isAvailable) }
         // Opis i slike za ekran pauze; puštanje ih ne čeka i radi i kad se ne učitaju.
         viewModelScope.launch {
             runCatching { repository.movie(movieId) }.onSuccess { details ->
                 // Otvoren bez slike (npr. slanjem sa telefona): „Nastavi gledanje” dobija poster iz detalja.
                 if (poster == null) item = item?.takeIf { it.id == movieId && it.seriesId == null }?.copy(poster = details.poster) ?: item
+                if (item?.id == movieId) providerDurationMs = (details.durationSeconds ?: 0) * 1000
                 _ui.update {
                     it.copy(
                         description = details.plot?.takeIf(String::isNotBlank),
@@ -319,6 +333,8 @@ class VodPlayerViewModel @Inject constructor(
         if (started) return
         started = true
         _ui.update { it.copy(title = title) }
+        // Trajanje emisije iz vodiča, dok ga plejer ne zna.
+        providerDurationMs = (stopMs - startMs).coerceAtLeast(0)
         viewModelScope.launch {
             play(startOver = true) {
                 archive.source(channelId, startMs, stopMs, startToken) ?: throw java.io.IOException("No archive")
@@ -697,6 +713,7 @@ class VodPlayerViewModel @Inject constructor(
     ) {
         nextCancelled = false
         item = Item(episode.id, seriesId, title = details.name, poster = details.poster, extension = null)
+        providerDurationMs = (episode.durationSeconds ?: 0) * 1000
         _ui.update {
             it.copy(
                 title = listOfNotNull(details.name, episode.title).joinToString(" · "),
@@ -802,7 +819,7 @@ class VodPlayerViewModel @Inject constructor(
     private fun saveProgress(finished: Boolean = false, stopped: Boolean = false) {
         val current = item ?: return
         if (!finished && lateRemoteJob?.isActive == true) return
-        val duration = engine.durationMs
+        val duration = effectiveDurationMs
         if (duration <= 0) return
         lastSavedAt = System.currentTimeMillis()
         val position = if (finished) duration else engine.positionMs
