@@ -18,7 +18,6 @@ import com.bane23.iptvplayer.domain.Channel
 import com.bane23.iptvplayer.domain.ChannelGroups
 import com.bane23.iptvplayer.domain.FavoriteList
 import com.bane23.iptvplayer.domain.FavoriteSections
-import com.bane23.iptvplayer.data.repo.LockRepository
 import com.bane23.iptvplayer.player.BufferSize
 import com.bane23.iptvplayer.player.DecoderMode
 import com.bane23.iptvplayer.player.PlayerSettings
@@ -122,8 +121,6 @@ class LiveTvViewModel @Inject constructor(
                 flowOf(LiveTvUiState(loading = false))
             } else {
                 flow<LiveTvUiState> {
-                    // Čita se jednom po listi: dok je ekran otvoren, izbor vodi sam ekran.
-                    val last = repository.lastCategory(playlistId)
                     val loaded = combine(
                         repository.observeCategories(playlistId),
                         repository.observeChannelCount(playlistId),
@@ -143,10 +140,9 @@ class LiveTvViewModel @Inject constructor(
                     }.combine(repository.observeFavoriteSections(playlistId)) { ui, sections ->
                         ui.copy(
                             favoriteSections = sections,
-                            // Uživo kreće od grupe otvorene prošli put, i posle gašenja aplikacije (Bane,
-                            // 10. 12. 2026). Kad nijedna nije zapamćena, od nedavno gledanih ako ih ima.
-                            lastCategoryId = LastLiveCategory.resolve(last, ui.categories, ui.recentCount > 0)
-                                ?: ChannelGroups.RECENT.takeIf { last == null && ui.recentCount > 0 },
+                            // Na startu aplikacije Uživo kreće od nedavno gledanih; grupa se ne pamti posle
+                            // gašenja (Bane, 13. 12. 2026). Bez njih od omiljenih, pa od svih kanala.
+                            lastCategoryId = LiveStartGroup.of(ui.recentCount, ui.favoriteCount),
                         )
                     }
                     // Izbor napravljen dok je aplikacija otvorena ima prednost nad sačuvanim, da grupa
@@ -158,11 +154,7 @@ class LiveTvViewModel @Inject constructor(
                                 // gledani kanal ne prebacuje spisak na „Nedavno” (Bane, test 8. 12. 2026).
                                 ?: startGroups[playlistId]?.takeIf { ui.hasGroup(it) }
                             if (group == null) {
-                                // Bez zapamćene grupe ekran prikazuje „Sve kanale”: i to se pamti kao početna.
-                                // Dok se kategorije učitavaju, sačuvana kategorija još ne može da se nađe.
-                                val start = ui.lastCategoryId
-                                    ?: ChannelGroups.ALL.takeIf { last == null || ui.categories.isNotEmpty() }
-                                start?.let { startGroups[playlistId] = it }
+                                ui.lastCategoryId?.let { startGroups[playlistId] = it }
                                 ui
                             } else {
                                 ui.copy(lastCategoryId = group)
@@ -192,13 +184,10 @@ class LiveTvViewModel @Inject constructor(
         return repository.positionOf(channel, categoryId)
     }
 
-    /** Pamti grupu koju je korisnik otvorio; Uživo sledeći put kreće od nje. */
+    /** Pamti grupu koju je korisnik otvorio, samo dok je aplikacija otvorena. */
     fun rememberCategory(groupId: Long) {
-        val current = state.value
-        val playlistId = current.playlistId ?: return
+        val playlistId = state.value.playlistId ?: return
         picked.update { it + (playlistId to groupId) }
-        val token = LastLiveCategory.token(groupId, current.categories) ?: return
-        viewModelScope.launch { repository.setLastCategory(playlistId, token) }
     }
 
     /** Sakriva kategoriju; vraća se na ekranu „Uredi kategorije”. */
@@ -212,42 +201,28 @@ class LiveTvViewModel @Inject constructor(
     }
 }
 
+/** Grupa od koje Uživo kreće pri pokretanju aplikacije. */
+object LiveStartGroup {
+    fun of(recentCount: Int, favoriteCount: Int): Long = when {
+        recentCount > 0 -> ChannelGroups.RECENT
+        favoriteCount > 0 -> ChannelGroups.FAVORITES
+        else -> ChannelGroups.ALL
+    }
+}
+
 /**
- * Zapis poslednje otvorene grupe kanala. Kategorija se pamti po nazivu, jer se njen ID menja
- * kad se lista osveži.
+ * Prati koju grupu ekran Uživo treba da zapamti: samo onu koju je korisnik promenio, ne grupu sa kojom je
+ * ekran krenuo, i svaku izmenu samo jednom.
  */
-object LastLiveCategory {
-    private const val FAVORITES = "fav"
-    private const val RECENT = "recent"
-    private const val ALL = "all"
-    private const val CATEGORY = "c:"
-    private const val LIST = "l:"
+class LiveCategoryMemory(startedWith: Long) {
+    private var remembered = startedWith
 
-    fun token(groupId: Long, categories: List<Category>): String? = when (groupId) {
-        ChannelGroups.FAVORITES -> FAVORITES
-        ChannelGroups.RECENT -> RECENT
-        ChannelGroups.ALL -> ALL
-        else -> categories.firstOrNull { it.id == groupId }?.let { CATEGORY + plainName(it.name) }
+    /** Grupa koju treba sačuvati, ili null kad je [selected] već zapamćena. */
+    fun changed(selected: Long): Long? {
+        if (selected == remembered) return null
+        remembered = selected
+        return selected
     }
-
-    fun resolve(token: String?, categories: List<Category>, hasRecent: Boolean): Long? {
-        if (token == null) return null
-        return when {
-            token == FAVORITES -> ChannelGroups.FAVORITES
-            token == RECENT -> ChannelGroups.RECENT.takeIf { hasRecent }
-            token == ALL -> ChannelGroups.ALL
-            // Imenovane liste omiljenih su postale sekcije spiska „Omiljeni”.
-            token.startsWith(LIST) -> ChannelGroups.FAVORITES
-            token.startsWith(CATEGORY) -> {
-                val name = token.removePrefix(CATEGORY)
-                categories.firstOrNull { plainName(it.name) == name }?.id
-            }
-            else -> null
-        }
-    }
-
-    /** Naziv bez katanca koji zaključana kategorija nosi ispred naziva. */
-    private fun plainName(name: String): String = name.removePrefix(LockRepository.LOCK_MARK)
 }
 
 /** Kanali jedne kategorije (ili cele liste), učitavani stranu po stranu. */

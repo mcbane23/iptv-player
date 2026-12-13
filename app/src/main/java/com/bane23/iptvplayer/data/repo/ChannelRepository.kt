@@ -145,11 +145,6 @@ class ChannelRepository @Inject constructor(
     }
 
     /** Kategorija otvorena poslednji put u Uživo (vidi `LiveTvViewModel`), ili null. */
-    suspend fun lastCategory(playlistId: Long): String? = settings.lastCategory(playlistId, SECTION_LIVE).first()
-
-    suspend fun setLastCategory(playlistId: Long, value: String) =
-        settings.setLastCategory(playlistId, SECTION_LIVE, value)
-
     /** Da li je lista Xtream nalog (takve liste imaju i filmove i serije). */
     fun observeIsXtream(playlistId: Long): Flow<Boolean> =
         playlistDao.observeById(playlistId).map { it?.type == PlaylistType.XTREAM }

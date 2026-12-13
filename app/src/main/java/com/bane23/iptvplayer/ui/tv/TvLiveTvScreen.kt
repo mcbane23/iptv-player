@@ -76,6 +76,7 @@ import com.bane23.iptvplayer.ui.common.SkeletonLogo
 import com.bane23.iptvplayer.ui.common.SkeletonTextLines
 import com.bane23.iptvplayer.ui.common.skeleton
 import com.bane23.iptvplayer.ui.common.LiveTvViewModel
+import com.bane23.iptvplayer.ui.common.LiveCategoryMemory
 import com.bane23.iptvplayer.ui.common.PlaylistsViewModel
 import com.bane23.iptvplayer.ui.common.accountExpiresSoon
 import com.bane23.iptvplayer.ui.common.accountLine
@@ -158,7 +159,7 @@ fun TvLiveTvScreen(
     }
     val playlists by playlistsViewModel.state.collectAsStateWithLifecycle()
     val playlistId = state.playlistId
-    // Kreće se od nedavno gledanih (bez njih od kategorije otvorene prošli put). Ključevi vraćaju izbor na početak
+    // Na startu se kreće od nedavno gledanih (bez njih od omiljenih, pa svih kanala). Ključevi vraćaju izbor na početak
     // kad se lista učita i kad se promeni aktivna lista.
     var selectedCategory by rememberSaveable(state.loading, playlistId) {
         mutableStateOf(state.lastCategoryId ?: ALL_CHANNELS)
@@ -273,11 +274,12 @@ fun TvLiveTvScreen(
             channelsViewModel.select(playlistId, selectedCategory.takeIf { it != ALL_CHANNELS }, clearWhileLoading = true)
         }
     }
-    // Izbor se pamti tek kad se korisnik zadrži na kategoriji, ne pri svakom prolasku preko nje.
+    // Izbor se pamti odmah (dok je aplikacija otvorena): kategorija se ionako bira tek na OK, a odloženo
+    // pamćenje se gubilo kad se kanal pusti brzo, jer ekran tada nestaje.
+    val categoryMemory = remember(state.loading, playlistId) { LiveCategoryMemory(selectedCategory) }
     LaunchedEffect(playlistId, selectedCategory, state.loading) {
         if (playlistId != null && !state.loading) {
-            delay(REMEMBER_CATEGORY_DELAY_MS)
-            viewModel.rememberCategory(selectedCategory)
+            categoryMemory.changed(selectedCategory)?.let(viewModel::rememberCategory)
         }
     }
     // Sakrivanje: fokus prvo pređe na susednu kategoriju, pa tek onda red nestane.
@@ -1226,7 +1228,6 @@ private const val FOCUS_RESTORE_STEP_MS = 60L
 
 /** Koliko se najduže čeka da spisak kanala stigne pri ulasku u Uživo (velike liste se čitaju i po par sekundi). */
 private const val WATCHED_LOAD_WAIT_MS = 4_000
-private const val REMEMBER_CATEGORY_DELAY_MS = 1500L
 private const val MOVE_SETTLE_MS = 150L
 private const val PREVIEW_SETTLE_MS = 200L
 private val SECTION_ROWS_MAX_HEIGHT = 200.dp
