@@ -21,12 +21,13 @@ import androidx.media3.extractor.SeekPoint
 import androidx.media3.extractor.SniffFailure
 import androidx.media3.extractor.TrackOutput
 import androidx.media3.extractor.mkv.MatroskaExtractor
+import androidx.media3.extractor.ts.TsExtractor
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 /** Šta se zna o premotavanju sadržaja koji se sada pušta; ispisuje se u informacijama o strimu. */
 enum class SeekKind {
-    /** Fajl ima indeks (ili nije matroska): premotava se obično. */
+    /** Fajl ima indeks, ili server javlja veličinu TS fajla: premotava se obično. */
     NORMAL,
 
     /** Fajl nema indeks; mesto se procenjuje. */
@@ -35,7 +36,7 @@ enum class SeekKind {
     /** Fajl nema ni indeks ni trajanje; trajanje se još meri, pa premotavanje stiže za koji trenutak. */
     MEASURING,
 
-    /** Server ne javlja veličinu fajla, pa mesto ne može da se proceni. */
+    /** Server ne javlja veličinu fajla (ni na upit „od bajta 0”), pa mesto ne može da se proceni. */
     NO_SIZE,
 
     /** Server ne dozvoljava čitanje fajla od sredine. */
@@ -50,6 +51,13 @@ class ApproxSeekState {
     /** Stanje premotavanja sadržaja koji se sada pušta. */
     @Volatile
     var kind = SeekKind.NORMAL
+
+    /** Pušta se film, epizoda ili arhiva (ne kanal uživo): tada se veličina fajla traži od servera. */
+    @Volatile
+    var vod = false
+
+    /** Adrese kod kojih server nije prihvatio upit „od bajta 0”; kod njih se više ne pita. */
+    val probeRefused: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Adrese kod kojih server nije dozvolio čitanje od sredine; kod njih se više ne pokušava. */
     val refused: MutableSet<String> = ConcurrentHashMap.newKeySet()
@@ -81,6 +89,50 @@ class RangeGuard(private val state: ApproxSeekState, private val onBytes: (Int) 
     override fun onTransferEnd(source: DataSource, dataSpec: DataSpec, isNetwork: Boolean) = Unit
 }
 
+/**
+ * Neki serveri fajl šalju bez veličine (bez Content-Length), pa plejer ne zna ni trajanje TS fajla ni
+ * gde je šta u njemu, i ne može da premota. Zato se film ili epizoda traže „od bajta 0” (Range): server
+ * koji ume da čita od sredine tada odgovori i ukupnom veličinom (Content-Range). Sa veličinom TS čitač
+ * sam pročita trajanje sa kraja fajla i premotava, a matroska bez indeksa dobija približno premotavanje.
+ * Server koji upit odbije dobija običan zahtev, i ta adresa se više ne pita.
+ */
+@OptIn(UnstableApi::class)
+class RangeProbeDataSource(
+    private val delegate: HttpDataSource,
+    private val state: ApproxSeekState,
+) : DataSource {
+    override fun addTransferListener(transferListener: TransferListener) = delegate.addTransferListener(transferListener)
+
+    override fun open(dataSpec: DataSpec): Long {
+        val key = dataSpec.uri.toString()
+        val probe = state.vod &&
+            dataSpec.position == 0L &&
+            dataSpec.length == C.LENGTH_UNSET.toLong() &&
+            key !in state.probeRefused &&
+            dataSpec.httpRequestHeaders.keys.none { it.equals(RANGE, ignoreCase = true) }
+        if (!probe) return delegate.open(dataSpec)
+        return try {
+            delegate.open(dataSpec.withAdditionalHeaders(mapOf(RANGE to "bytes=0-")))
+        } catch (e: HttpDataSource.InvalidResponseCodeException) {
+            state.probeRefused.add(key)
+            delegate.close()
+            delegate.open(dataSpec)
+        }
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int = delegate.read(buffer, offset, length)
+
+    override fun getUri(): Uri? = delegate.uri
+
+    override fun getResponseHeaders(): Map<String, List<String>> = delegate.responseHeaders
+
+    override fun close() = delegate.close()
+
+    private companion object {
+        const val RANGE = "Range"
+    }
+}
+
 /** Čitači fajlova kao i obično, s tim što matroska čitač ume približno da premota fajl bez indeksa. */
 @OptIn(UnstableApi::class)
 class ApproxSeekExtractorsFactory(
@@ -97,7 +149,13 @@ class ApproxSeekExtractorsFactory(
         val allowed = !noRanges && key !in state.refused
         state.kind = SeekKind.NORMAL
         return delegate.createExtractors(uri, responseHeaders)
-            .map { if (it is MatroskaExtractor) ApproxSeekExtractor(it, key, state, allowed) else it }
+            .map {
+                when (it) {
+                    is MatroskaExtractor -> ApproxSeekExtractor(it, key, state, allowed)
+                    is TsExtractor -> TsSizeWatch(it, state)
+                    else -> it
+                }
+            }
             .toTypedArray()
     }
 }
@@ -338,5 +396,22 @@ internal class ApproxSeekMap(private val anchors: SeekAnchors, private val durat
     override fun getSeekPoints(timeUs: Long): SeekMap.SeekPoints {
         val time = timeUs.coerceIn(0, durationUs)
         return SeekMap.SeekPoints(SeekPoint(time, anchors.positionFor(time)))
+    }
+}
+
+/**
+ * TS čitač bez izmena; samo javlja u informacijama o strimu kad film ili epizoda stižu bez veličine,
+ * jer se tada ne zna trajanje i ne može da se premota.
+ */
+@OptIn(UnstableApi::class)
+internal class TsSizeWatch(private val delegate: Extractor, private val state: ApproxSeekState) : Extractor by delegate {
+    private var checked = false
+
+    override fun read(input: ExtractorInput, seekPosition: PositionHolder): Int {
+        if (!checked) {
+            checked = true
+            if (state.vod && input.length == C.LENGTH_UNSET.toLong()) state.kind = SeekKind.NO_SIZE
+        }
+        return delegate.read(input, seekPosition)
     }
 }
