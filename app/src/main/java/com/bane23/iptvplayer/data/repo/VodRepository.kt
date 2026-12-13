@@ -355,6 +355,7 @@ class VodRepository @Inject constructor(
     private val trakt: TraktQueue,
     private val disk: VodDiskCache,
     private val catalogStore: VodCatalogStore,
+    private val searchIndex: VodSearchIndex,
 ) {
     private val playlistDao = db.playlistDao()
     private val progressDao = db.watchProgressDao()
@@ -605,7 +606,14 @@ class VodRepository @Inject constructor(
         val series = kind == VodKind.SERIES
         val categoryIds = LockRepository.vodCategoryIds(keys, playlistId, series)
         val ids = HashSet<Long>(LockRepository.vodItemIds(keys, playlistId, series))
-        for (categoryId in categoryIds) (storedCategory(kind, categoryId) ?: loadItems(kind, categoryId)).mapTo(ids) { it.id }
+        if (categoryIds.isEmpty()) return LockedVod(ids, categoryIds)
+        // Iz upisanog spiska samo ID-jevi (zaključana kategorija može imati hiljade stavki); inače kao ranije.
+        val stored = storedPlaylist(kind)
+        if (stored == playlistId) {
+            ids += withContext(Dispatchers.IO) { catalogStore.idsInCategories(playlistId, kind, categoryIds) }
+        } else {
+            for (categoryId in categoryIds) (storedCategory(kind, categoryId) ?: loadItems(kind, categoryId)).mapTo(ids) { it.id }
+        }
         return LockedVod(ids, categoryIds)
     }
 
@@ -897,8 +905,15 @@ class VodRepository @Inject constructor(
         }
         var mark = SystemClock.elapsedRealtime()
         fun lap(): Long = SystemClock.elapsedRealtime().let { now -> (now - mark).also { mark = now } }
+        // Sa indeksom reči se traže reči koje počinju upisanim tekstom (Bane, 13. 12. 2026); bez njega (dok se
+        // posle ažuriranja ne napravi) deo naziva bilo gde, prolaskom kroz ceo spisak.
+        val byWords = searchIndex.ready
         val rows = withContext(Dispatchers.IO) {
-            catalogStore.searchRows(stored, kind, needle, limit + SEARCH_EXACT_ROWS, SEARCH_CANDIDATES, favorites)
+            if (byWords) {
+                catalogStore.searchWordRows(stored, kind, needle, limit + SEARCH_EXACT_ROWS, SEARCH_CANDIDATES, favorites)
+            } else {
+                catalogStore.searchRows(stored, kind, needle, limit + SEARCH_EXACT_ROWS, SEARCH_CANDIDATES, favorites)
+            }
         }
         val rowsMs = lap()
         if (rows.isEmpty()) {
@@ -910,11 +925,16 @@ class VodRepository @Inject constructor(
         val open = hideLockedInSearch(kind, light).mapTo(HashSet()) { it.id }
         val lockMs = lap()
         val chosen = withContext(Dispatchers.Default) {
-            SearchText.search(rows.filter { it.itemId in open }.map { it.searchName to it.itemId }, needle, limit) { it in favorites }
+            val candidates = rows.filter { it.itemId in open }.map { it.searchName to it.itemId }
+            if (byWords) {
+                SearchText.search(candidates, needle, limit, { SearchText.wordsMatch(it, needle) }) { it in favorites }
+            } else {
+                SearchText.search(candidates, needle, limit) { it in favorites }
+            }
         }
         val matchMs = lap()
         return withContext(Dispatchers.IO) { catalogStore.itemsInOrder(stored, kind, chosen) }.also {
-            Log.i(SEARCH_LOG_TAG, "$kind rows ${rows.size} $rowsMs ms, lock $lockMs ms, match $matchMs ms, read ${lap()} ms")
+            Log.i(SEARCH_LOG_TAG, "$kind ${if (byWords) "words" else "scan"} rows ${rows.size} $rowsMs ms, lock $lockMs ms, match $matchMs ms, read ${lap()} ms")
         }
     }
 

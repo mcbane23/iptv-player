@@ -1241,6 +1241,24 @@ interface VodItemDao {
     )
     suspend fun searchRows(playlistId: Long, kind: String, first: String, second: String, limit: Int): List<VodSearchRow>
 
+    /**
+     * Stavke čiji sređen naziv ima reči koje odgovaraju [match] (FTS4 upit, npr. `spider* man*`: svaka reč
+     * upita je početak neke reči naziva), redom iz spiska, najviše [limit]. Ide preko indeksa reči
+     * (`vod_search`), bez prolaska kroz ceo spisak.
+     */
+    @Query(
+        // CROSS JOIN drži redosled: prvo indeks reči, pa samo nađeni redovi. Običan JOIN je SQLite okretao
+        // (prolaz kroz ceo spisak po `position` uz proveru svake stavke), što je sekundama sporije.
+        "SELECT v.itemId AS itemId, v.categoryId AS categoryId, v.searchName AS searchName FROM vod_search " +
+            "CROSS JOIN vod_items v ON v.rowid = vod_search.docid WHERE vod_search MATCH :match " +
+            "AND v.playlistId = :playlistId AND v.kind = :kind ORDER BY v.position LIMIT :limit",
+    )
+    suspend fun searchWords(playlistId: Long, kind: String, match: String, limit: Int): List<VodSearchRow>
+
+    /** ID-jevi stavki u kategorijama [categoryIds] (zaključane kategorije), bez čitanja celih redova. */
+    @Query("SELECT itemId FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND categoryId IN (:categoryIds)")
+    suspend fun idsInCategories(playlistId: Long, kind: String, categoryIds: List<String>): List<Long>
+
     /** Isto što i [searchRows], za stavke [ids] (omiljene), bez obzira na naziv. */
     @Query("SELECT itemId, categoryId, searchName FROM vod_items WHERE playlistId = :playlistId AND kind = :kind AND itemId IN (:ids)")
     suspend fun searchRowsByIds(playlistId: Long, kind: String, ids: List<Long>): List<VodSearchRow>

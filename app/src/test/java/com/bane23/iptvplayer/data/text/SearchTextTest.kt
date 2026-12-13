@@ -120,4 +120,34 @@ class SearchTextTest {
         val items = listOf("spirits" to 1, "korra" to 2, "spider-man" to 3, "amazing spider" to 4)
         assertEquals(listOf(3, 4, 1), SearchText.search(items, "spidr", limit = 10))
     }
+
+    @Test
+    fun `words split like the simple fts tokenizer`() {
+        assertEquals(listOf("spider", "man", "2002"), SearchText.words("spider-man (2002)"))
+        assertEquals(listOf("en", "4k", "the", "batman"), SearchText.words("en - 4k | the batman"))
+        assertEquals(listOf("пауk"), SearchText.words("пауk"))
+        assertEquals(emptyList<String>(), SearchText.words(" -- "))
+    }
+
+    @Test
+    fun `wordsMatch needs every query word at a word start`() {
+        assertTrue(SearchText.wordsMatch("spider-man (2002)", "spider"))
+        assertTrue(SearchText.wordsMatch("spider-man (2002)", "man spi"))
+        assertTrue(SearchText.wordsMatch("spiderman", "spider"))
+        assertFalse(SearchText.wordsMatch("spiderman", "man"))
+        assertFalse(SearchText.wordsMatch("spider-man", "spider woman"))
+    }
+
+    @Test
+    fun `wordsQuery builds prefix queries`() {
+        assertEquals("spider* man*", SearchText.wordsQuery("spider-man"))
+        assertEquals("spi* man*", SearchText.wordsQuery("spidr man", prefixLength = 3))
+        assertEquals("", SearchText.wordsQuery("--"))
+    }
+
+    @Test
+    fun `search by words treats word starts as exact`() {
+        val items = listOf("amazing spiderman" to 1, "spider-man" to 2, "spidr x" to 3)
+        assertEquals(listOf(1, 2, 3), SearchText.search(items, "spider", limit = 10, exactMatch = { SearchText.wordsMatch(it, "spider") }))
+    }
 }

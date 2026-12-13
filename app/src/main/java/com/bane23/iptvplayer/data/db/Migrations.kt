@@ -359,13 +359,24 @@ object Migrations {
         }
     }
 
+    /**
+     * Indeks reči za pretragu filmova i serija (vidi VodSearchFtsEntity). Pravi se prazan, a postojeće redove
+     * upiše VodSearchIndex u pozadini, da prvo pokretanje posle ažuriranja ne čeka.
+     */
+    private val MIGRATION_33_34 = object : Migration(33, 34) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(VodSearchSql.CREATE_TABLE)
+            VodSearchSql.TRIGGERS.forEach(db::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
         MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32,
-        MIGRATION_32_33,
+        MIGRATION_32_33, MIGRATION_33_34,
     )
 }
 
@@ -467,4 +478,21 @@ internal object SearchIndexSql {
     )
 
     val CREATE = listOf(VOD_POSITION, EPG_CHANNEL)
+}
+
+/** Indeks reči iz verzije baze 34 (vidi MIGRATION_33_34); mora da bude isti kao onaj koji pravi Room. */
+internal object VodSearchSql {
+    const val CREATE_TABLE =
+        "CREATE VIRTUAL TABLE IF NOT EXISTS `vod_search` USING FTS4(`searchName` TEXT NOT NULL, content=`vod_items`)"
+
+    val TRIGGERS = listOf(
+        "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_vod_search_BEFORE_UPDATE BEFORE UPDATE ON `vod_items` " +
+            "BEGIN DELETE FROM `vod_search` WHERE `docid`=OLD.`rowid`; END",
+        "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_vod_search_BEFORE_DELETE BEFORE DELETE ON `vod_items` " +
+            "BEGIN DELETE FROM `vod_search` WHERE `docid`=OLD.`rowid`; END",
+        "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_vod_search_AFTER_UPDATE AFTER UPDATE ON `vod_items` " +
+            "BEGIN INSERT INTO `vod_search`(`docid`, `searchName`) VALUES (NEW.`rowid`, NEW.`searchName`); END",
+        "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_vod_search_AFTER_INSERT AFTER INSERT ON `vod_items` " +
+            "BEGIN INSERT INTO `vod_search`(`docid`, `searchName`) VALUES (NEW.`rowid`, NEW.`searchName`); END",
+    )
 }

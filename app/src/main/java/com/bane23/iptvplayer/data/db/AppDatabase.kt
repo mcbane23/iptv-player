@@ -27,8 +27,9 @@ import androidx.room.RoomDatabase
         ChannelQualityEntity::class,
         VodItemEntity::class,
         EpgImportEntity::class,
+        VodSearchFtsEntity::class,
     ],
-    version = 33,
+    version = 34,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

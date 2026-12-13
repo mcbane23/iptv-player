@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.bane23.iptvplayer.data.text.SearchText
@@ -568,6 +569,18 @@ data class VodItemEntity(
     val language: String?,
     /** Ključ naslova: sve verzije istog filma ili serije imaju isti (TMDB ID, a bez njega naziv i godina). */
     val groupKey: String,
+)
+
+/**
+ * Indeks reči sređenih naziva filmova i serija (FTS4 nad `vod_items.searchName`), za brzu pretragu: reč koja
+ * počinje upisanim tekstom nalazi se bez prolaska kroz ceo spisak (Bane, 13. 12. 2026). Room ga održava
+ * okidačima pri upisu u `vod_items`; postojeće redove posle ažuriranja upiše `VodSearchIndex`.
+ */
+@Fts4(contentEntity = VodItemEntity::class)
+@Entity(tableName = "vod_search")
+data class VodSearchFtsEntity(
+    @PrimaryKey @ColumnInfo(name = "rowid") val rowId: Long,
+    val searchName: String,
 )
 
 /** Omiljeni film ili serija. Naziv i poster se čuvaju da bi se spisak prikazao bez servera. */

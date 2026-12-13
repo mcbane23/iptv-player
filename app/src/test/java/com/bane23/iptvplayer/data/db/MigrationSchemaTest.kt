@@ -34,6 +34,12 @@ class MigrationSchemaTest {
     }
 
     @Test
+    fun `vod_search table and triggers match Room`() {
+        assertTrue(VodSearchSql.CREATE_TABLE, VodSearchSql.CREATE_TABLE in generated)
+        for (trigger in VodSearchSql.TRIGGERS) assertTrue(trigger, trigger in generated)
+    }
+
+    @Test
     fun `epg_import table matches Room`() {
         assertTrue(EpgImportSql.CREATE_TABLE, EpgImportSql.CREATE_TABLE in generated)
     }

@@ -67,6 +67,9 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
     @Inject
     lateinit var channelSearch: com.bane23.iptvplayer.data.repo.ChannelSearchBackfill
 
+    @Inject
+    lateinit var vodSearch: com.bane23.iptvplayer.data.repo.VodSearchIndex
+
     /** Jezik izabran u podešavanjima važi i za tekstove van aktivnosti (obaveštenja, kratke poruke). */
     override fun attachBaseContext(base: Context) {
         // Pre svega ostalog, da se zabeleži i pad pri samom pokretanju.
@@ -89,6 +92,8 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
         channelRules.start()
         // Kolona za brzu pretragu kanala, jednom posle ažuriranja.
         channelSearch.start()
+        // Indeks reči za pretragu filmova i serija, jednom posle ažuriranja.
+        vodSearch.start()
         // Budilnici podsetnika ne preživljavaju gašenje uređaja.
         CoroutineScope(Dispatchers.IO).launch { reminders.restoreAlarms() }
         // Pri svakom pokretanju preuzima se ono što je na Trakt nalogu gledano drugde.
