@@ -191,6 +191,12 @@ fun TvLiveTvScreen(
     var openedPlayer by rememberSaveable { mutableStateOf(false) }
     // Kanal na kome je fokus, za logo i naziv u pregledu kad slike nema.
     var focusedChannel by remember { mutableStateOf<Channel?>(null) }
+    // Kanal u malom pregledu: bira se prvim OK, a drugi OK na njemu ga otvara preko celog ekrana. Pregled ostaje
+    // na njemu dok se listaju drugi kanali, pa listanje ništa ne učitava (Bane, 13. 12. 2026). Kad je slika
+    // pregleda isključena, pregled prati fokus samo sa programom, a OK odmah otvara kanal, kao ranije.
+    val previewEnabled by previewViewModel.enabled.collectAsStateWithLifecycle()
+    var previewId by rememberSaveable(playlistId) { mutableStateOf<Long?>(null) }
+    var previewChannel by remember { mutableStateOf<Channel?>(null) }
     val now by rememberNow()
     // Meni kategorije (dugi OK): sakrij, pomeri na vrh, uredi.
     var menuCategory by remember { mutableStateOf<Category?>(null) }
@@ -263,7 +269,12 @@ fun TvLiveTvScreen(
     // Pregled ne sme da drži vezu kad se izađe sa ekrana ili aplikacija ode u pozadinu.
     DisposableEffect(Unit) { onDispose { previewViewModel.stop() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { previewViewModel.stop() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { lastChannelId?.let(previewViewModel::focus) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        // Posle povratka iz plejera pregled nastavlja kanal koji je gledan; to radi povratak fokusa ispod.
+        if (!openedPlayer) {
+            if (previewEnabled) previewId?.let(previewViewModel::play) else lastChannelId?.let(previewViewModel::focus)
+        }
+    }
 
     // Kategorija se bira tek na OK (Bane), ne dok fokus prolazi preko nje: [focusedCategory] menjaju
     // samo pritisci, pa se kanali ne menjaju ispod fokusa dok se kreće kroz spisak.
@@ -804,7 +815,8 @@ fun TvLiveTvScreen(
                 }
                 LaunchedEffect(emptyGroup, selectedCategory) {
                     if (emptyGroup && focusedChannel != null) {
-                        previewViewModel.stop()
+                        // Izabrani kanal u pregledu svira dalje; bez slike pregled je pratio fokus, pa staje.
+                        if (!previewEnabled) previewViewModel.stop()
                         focusedChannel = null
                     }
                 }
@@ -893,12 +905,21 @@ fun TvLiveTvScreen(
                         Column {
                         if (sectionTitle != null) TvSectionTitle(sectionTitle)
                         TvListRow(
+                            selected = previewEnabled && channel != null && channel.id == previewId,
                             onClick = {
                                 channel?.let {
-                                    // Veza pregleda se zatvara pre pravog plejera (provajderi sa jednom vezom).
-                                    previewViewModel.stop()
-                                    openedPlayer = true
-                                    onPlay(it.id, selectedCategory.takeIf { id -> id != ALL_CHANNELS })
+                                    if (previewEnabled && it.id != previewId) {
+                                        // Prvi OK: kanal kreće u malom pregledu.
+                                        previewId = it.id
+                                        previewChannel = it
+                                        previewViewModel.play(it.id)
+                                    } else {
+                                        // Veza pregleda se zatvara pre pravog plejera (provajderi sa jednom vezom).
+                                        previewViewModel.stop()
+                                        previewId = it.id
+                                        openedPlayer = true
+                                        onPlay(it.id, selectedCategory.takeIf { id -> id != ALL_CHANNELS })
+                                    }
                                 }
                             },
                             onLongClick = {
@@ -917,7 +938,7 @@ fun TvLiveTvScreen(
                                     returnChannelId = it.id
                                     returnCategory = selectedCategory
                                     focusedChannel = it
-                                    previewViewModel.focus(it.id)
+                                    if (!previewEnabled) previewViewModel.focus(it.id)
                                 }
                             },
                             modifier = rowFocus.row(channel?.id),
@@ -998,16 +1019,28 @@ fun TvLiveTvScreen(
                 }
                 // Pregled prati kanal tek kad se listanje zaustavi (Bane, 26. 11.): pri brzom koraku kroz kanale
                 // desna kolona se ne slaže iznova na svaki pritisak. Prvi kanal i izlazak sa kanala važe odmah.
-                val previewChannel by produceState<Channel?>(initialValue = null) {
+                val focusPreviewChannel by produceState<Channel?>(initialValue = null) {
                     snapshotFlow { focusedChannel?.takeIf { it.id == lastChannelId } }.collectLatest { next ->
                         if (value != null && next != null) delay(PREVIEW_SETTLE_MS)
                         value = next
                     }
                 }
+                // Posle povratka iz plejera (ili okretanja ekrana) kanal u pregledu se traži u spisku, za logo i naziv.
+                LaunchedEffect(previewId) {
+                    val id = previewId ?: return@LaunchedEffect
+                    repeat(PREVIEW_LOOKUP_ATTEMPTS) {
+                        if (previewChannel?.id == id) return@LaunchedEffect
+                        channels.itemSnapshotList.firstOrNull { it?.id == id }?.let { found ->
+                            previewChannel = found
+                            return@LaunchedEffect
+                        }
+                        delay(PREVIEW_LOOKUP_STEP_MS)
+                    }
+                }
                 ChannelPreviewPane(
                     viewModel = previewViewModel,
                     // Kanal se čita tek u pregledu, da korak kroz kanale ne crta iznova ceo ekran.
-                    channel = { previewChannel },
+                    channel = { if (previewEnabled) previewChannel?.takeIf { it.id == previewId } else focusPreviewChannel },
                     now = now,
                     modifier = Modifier
                         .weight(0.32f)
@@ -1088,6 +1121,11 @@ fun TvLiveTvScreen(
                         // U plejeru je kanal možda promenjen: fokus ide na poslednji gledani. Ako ga u ovom
                         // spisku nema (ili još nije učitan), ostaje kanal koji je otvoren.
                         val watched = viewModel.lastWatchedChannelId()
+                        // Pregled nastavlja kanal koji je gledan poslednji.
+                        if (previewEnabled) (watched ?: previewId)?.let { id ->
+                            previewId = id
+                            previewViewModel.play(id)
+                        }
                         if (selectedCategory == ChannelGroups.RECENT) {
                             // U „Nedavno” gledani kanal prelazi na vrh spiska. Fokus čeka da novi redosled stigne
                             // i ide na vrh; inače bi red sa fokusom nestao ispod njega i fokus bi pao na bočni meni.
@@ -1233,6 +1271,9 @@ private const val ROW_SEARCH = "__search"
 private const val ROW_FILTER = "__filter"
 private const val FOCUS_RESTORE_ATTEMPTS = 10
 private const val FOCUS_RESTORE_STEP_MS = 60L
+// Kanal u pregledu se posle povratka traži u spisku do 4 s (velike liste se učitavaju sporije).
+private const val PREVIEW_LOOKUP_ATTEMPTS = 40
+private const val PREVIEW_LOOKUP_STEP_MS = 100L
 
 /** Koliko se najduže čeka da spisak kanala stigne pri ulasku u Uživo (velike liste se čitaju i po par sekundi). */
 private const val WATCHED_LOAD_WAIT_MS = 4_000
@@ -1278,6 +1319,7 @@ private fun ChannelPreviewPane(
     val nowNext by viewModel.nowNext.collectAsStateWithLifecycle()
     val later by viewModel.later.collectAsStateWithLifecycle()
     val nowNextChannel by viewModel.nowNextChannel.collectAsStateWithLifecycle()
+    val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val channel = channel()
     // Dok se program novog kanala učitava, stari tekst ostaje, samo prigušen: pregled ne trepće i ne skače.
     val stale = channel != null && nowNextChannel != channel.id
@@ -1314,8 +1356,8 @@ private fun ChannelPreviewPane(
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }
-            } else {
-                // Fokus još nije na kanalu: uputstvo u crnom okviru.
+            } else if (enabled) {
+                // Nijedan kanal još nije izabran: uputstvo u crnom okviru.
                 Text(
                     text = stringResource(R.string.live_preview_hint_tv),
                     color = Color.White.copy(alpha = 0.7f),

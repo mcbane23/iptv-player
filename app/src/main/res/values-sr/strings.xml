@@ -785,7 +785,7 @@
     <string name="step_increase">Povećaj: %1$s</string>
     <string name="subtitle_shift_value">%1$s s</string>
     <string name="live_preview_hint">Dodirni kanal da ga vidiš u pregledu.</string>
-    <string name="live_preview_hint_tv">Izaberi kanal da ga vidiš u pregledu.</string>
+    <string name="live_preview_hint_tv">Pritisni OK na kanalu da ga vidiš u pregledu. Drugi OK ga otvara preko celog ekrana.</string>
     <string name="live_preview_open">Preko celog ekrana</string>
     <string name="live_badge">UŽIVO</string>
     <string name="epg_until">%1$s · do %2$s</string>
@@ -796,7 +796,7 @@
     <string name="settings_trakt_summary">Odgledani filmovi i epizode se usklađuju sa Trakt nalogom</string>
     <string name="settings_opensubtitles_summary">Nalog za više preuzimanja titlova sa interneta</string>
     <string name="settings_recordings_summary">Snimljeni kanali i zakazana snimanja</string>
-    <string name="settings_tv_preview_summary">U spisku kanala se desno, bez zvuka, pušta kanal na kome je fokus, uz ono što je na njemu sada i sledeće.</string>
+    <string name="settings_tv_preview_summary">U spisku kanala se desno, bez zvuka, pušta kanal izabran sa OK ili dodirom, uz ono što je na njemu sada i sledeće.</string>
     <string name="settings_tv_vod_preview_summary">Iznad postera se vide naziv, podaci i opis filma ili serije na kojoj je fokus.</string>
     <string name="settings_language_summary">Jezik menija i poruka. Dostupni jezici: %1$s.</string>
     <string name="settings_accent_color_summary">Boja dugmadi, oznaka i sjaja u pozadini</string>

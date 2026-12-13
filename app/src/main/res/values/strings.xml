@@ -783,7 +783,7 @@
     <string name="step_increase">Increase: %1$s</string>
     <string name="subtitle_shift_value">%1$s s</string>
     <string name="live_preview_hint">Tap a channel to preview it.</string>
-    <string name="live_preview_hint_tv">Select a channel to preview it.</string>
+    <string name="live_preview_hint_tv">Press OK on a channel to preview it. Press OK again for full screen.</string>
     <string name="live_preview_open">Open full screen</string>
     <string name="live_badge">LIVE</string>
     <string name="epg_until">%1$s · until %2$s</string>
@@ -794,7 +794,7 @@
     <string name="settings_trakt_summary">Watched movies and episodes are synced with your Trakt account</string>
     <string name="settings_opensubtitles_summary">Account for more online subtitle downloads</string>
     <string name="settings_recordings_summary">Recorded channels and scheduled recordings</string>
-    <string name="settings_tv_preview_summary">In the channel list, the focused channel plays muted on the right, with what is on now and next.</string>
+    <string name="settings_tv_preview_summary">In the channel list, the channel picked with OK or a tap plays muted on the right, with what is on now and next.</string>
     <string name="settings_tv_vod_preview_summary">The title, details and description of the focused movie or series show above the posters.</string>
     <string name="settings_language_summary">Language of menus and messages. Available: %1$s.</string>
     <string name="settings_accent_color_summary">Color of buttons, highlights and the background glow</string>
