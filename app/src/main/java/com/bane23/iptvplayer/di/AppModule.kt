@@ -43,6 +43,10 @@ object AppModule {
             // Samo baze iz ranog razvoja (verzije 1 do 4) i vraćanje na stariju verziju prave bazu iznova.
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1, 2, 3, 4)
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+            // Room na uređajima sa malo memorije (Android ih označava kao low-RAM, kao neki projektori) bira
+            // običan dnevnik bez WAL-a, pa svako čitanje čeka da se završi upis vodiča ili liste, i ekran stoji
+            // prazan. WAL pušta čitanje dok upis traje.
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             // Okidači za vidljivost kanala: Room ih ne pravi sam, pa se proveravaju pri svakom otvaranju.
             .addCallback(
                 object : RoomDatabase.Callback() {
