@@ -250,6 +250,21 @@ object LastLiveCategory {
     private fun plainName(name: String): String = name.removePrefix(LockRepository.LOCK_MARK)
 }
 
+/**
+ * Prati koju grupu ekran Uživo treba da zapamti: samo onu koju je korisnik promenio, ne grupu sa kojom je
+ * ekran krenuo, i svaku izmenu samo jednom.
+ */
+class LiveCategoryMemory(startedWith: Long) {
+    private var remembered = startedWith
+
+    /** Grupa koju treba sačuvati, ili null kad je [selected] već zapamćena. */
+    fun changed(selected: Long): Long? {
+        if (selected == remembered) return null
+        remembered = selected
+        return selected
+    }
+}
+
 /** Kanali jedne kategorije (ili cele liste), učitavani stranu po stranu. */
 @HiltViewModel
 class ChannelListViewModel @Inject constructor(
