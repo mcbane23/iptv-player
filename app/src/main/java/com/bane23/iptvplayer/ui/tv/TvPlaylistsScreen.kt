@@ -23,6 +23,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -244,6 +245,8 @@ private fun TvPlaylistRow(
     var confirmDelete by remember { mutableStateOf(false) }
     val cancelFocus = remember { FocusRequester() }
     val deleteFocus = remember { FocusRequester() }
+    // Opcije su levo ispod reda, a dugme „Opcije” desno: bez ovoga Dole sa dugmeta skače na sledeću listu.
+    val firstOptionFocus = remember { FocusRequester() }
     // Dugmad se menjaju u mestu, pa fokus mora ručno da pređe na novo dugme.
     var confirmWasOpen by remember { mutableStateOf(false) }
     // Dugi OK na listi otvara iste opcije kao dugme „Opcije”, bez šetnje do njega.
@@ -326,11 +329,16 @@ private fun TvPlaylistRow(
                 }
             }
             // Dugme ostaje isto i kad su opcije otvorene, da fokus ne nestane sa njega.
-            TvOutlinedButton(onClick = {
-                expanded = !expanded
-                if (expanded) onOpenOptions()
-                if (!expanded) confirmDelete = false
-            }) {
+            TvOutlinedButton(
+                onClick = {
+                    expanded = !expanded
+                    if (expanded) onOpenOptions()
+                    if (!expanded) confirmDelete = false
+                },
+                modifier = Modifier.focusProperties {
+                    if (expanded) down = if (confirmDelete) cancelFocus else firstOptionFocus
+                },
+            ) {
                 Text(stringResource(R.string.action_options))
             }
         }
@@ -388,7 +396,10 @@ private fun TvPlaylistRow(
                     }
                 } else {
                     // Tokom osvežavanja dugmad samo ne rade ništa: isključeno dugme bi izgubilo fokus.
-                    TvOutlinedButton(onClick = { if (!refreshing && !checking) onCheck() }) {
+                    TvOutlinedButton(
+                        onClick = { if (!refreshing && !checking) onCheck() },
+                        modifier = Modifier.focusRequester(firstOptionFocus),
+                    ) {
                         Text(stringResource(if (checking) R.string.playlist_checking else R.string.playlist_check))
                     }
                     TvOutlinedButton(onClick = { if (!refreshing) onRefresh() }) {
