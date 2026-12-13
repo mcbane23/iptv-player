@@ -272,7 +272,7 @@ fun MobileVodPlayerScreen(
                             // Meniji se otvaraju iznad trake, pa se njeno mesto pamti.
                             modifier = Modifier.playerMenuBar(anchors),
                             startLabel = formatDuration(preview ?: ui.positionMs),
-                            endLabel = formatDuration(ui.durationMs),
+                            endLabel = if (ui.durationMs > 0) formatDuration(ui.durationMs) else stringResource(R.string.vod_duration_unknown),
                             leading = {
                                 PlayerIconButton(
                                     icon = AppIcons.FastRewind,
