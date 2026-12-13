@@ -113,12 +113,14 @@ object SearchText {
      * Rezultati pretrage: prvo stavke čiji naziv sadrži [needle], a iza njih one koje ga sadrže uz
      * jednu grešku; najviše [limit]. [items] su parovi (normalizovan naziv, stavka). Stavke za koje
      * [favorite] kaže da su omiljene idu ispred svih ostalih (prvo tačni, pa približni pogoci), i
-     * uzimaju se pre ograničenja broja rezultata.
+     * uzimaju se pre ograničenja broja rezultata. [exactMatch] kaže šta je tačan pogodak (podrazumevano:
+     * naziv sadrži [needle]; za pretragu po rečima [wordsMatch]).
      */
     fun <T> search(
         items: List<Pair<String, T>>,
         needle: String,
         limit: Int,
+        exactMatch: (name: String) -> Boolean = { needle in it },
         favorite: (T) -> Boolean = { false },
     ): List<T> {
         val favoriteExact = ArrayList<T>()
@@ -127,7 +129,7 @@ object SearchText {
         val close = ArrayList<Pair<Int, T>>()
         for ((name, item) in items) {
             if (favorite(item)) {
-                if (needle in name) {
+                if (exactMatch(name)) {
                     favoriteExact += item
                     if (favoriteExact.size >= limit) return favoriteExact
                 } else {
@@ -138,7 +140,7 @@ object SearchText {
             }
             // Ostali dolaze tek iza omiljenih, pa se ne traže kad je mesta već popunjeno.
             val taken = favoriteExact.size + favoriteClose.size
-            if (needle in name) {
+            if (exactMatch(name)) {
                 if (taken + exact.size < limit) exact += item
             } else if (taken + exact.size < limit) {
                 // Približni se skupljaju svi (ne samo prvih [limit]), da bi bliži pogoci mogli da idu napred.
@@ -150,6 +152,42 @@ object SearchText {
         fun List<Pair<Int, T>>.ranked() = sortedBy { it.first }.map { it.second }
         return (favoriteExact + favoriteClose.ranked() + exact + close.ranked()).take(limit)
     }
+
+    /**
+     * Reči teksta onako kako ih deli indeks reči u bazi (FTS4, tokenizer „simple”): delovi između znakova
+     * koji su ASCII, a nisu slovo ni cifra. Tekst treba da je već prošao kroz [normalize].
+     */
+    fun words(text: String): List<String> {
+        val result = ArrayList<String>()
+        var start = -1
+        for (i in text.indices) {
+            val c = text[i]
+            val separator = c.code < 128 && !c.isLetterOrDigit()
+            if (separator) {
+                if (start >= 0) result += text.substring(start, i)
+                start = -1
+            } else if (start < 0) {
+                start = i
+            }
+        }
+        if (start >= 0) result += text.substring(start)
+        return result
+    }
+
+    /** Da li je svaka reč [needle] početak neke reči [name] (pogodak pretrage po rečima). */
+    fun wordsMatch(name: String, needle: String): Boolean {
+        val wanted = words(needle)
+        if (wanted.isEmpty()) return false
+        val have = words(name)
+        return wanted.all { w -> have.any { it.startsWith(w) } }
+    }
+
+    /**
+     * FTS4 upit za reči [needle]: svaka reč kao početak reči (`spider* man*`). Uz [prefixLength] se od
+     * svake reči uzima samo toliko prvih slova (kandidati za poklapanje uz grešku). Prazno kad upit nema reči.
+     */
+    fun wordsQuery(needle: String, prefixLength: Int = Int.MAX_VALUE): String =
+        words(needle).joinToString(" ") { "${it.take(prefixLength)}*" }
 
     /**
      * Spaja tačne ([exact]) i približne ([close]) pogotke tako da omiljeni idu prvi: omiljeni tačni,

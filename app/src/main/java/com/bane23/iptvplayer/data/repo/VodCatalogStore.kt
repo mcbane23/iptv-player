@@ -92,6 +92,42 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
         return rows.values.toList()
     }
 
+    /**
+     * Kandidati za pretragu po rečima (indeks `vod_search`), redom iz spiska: stavke čije reči počinju rečima
+     * upita [needle], najviše [exactLimit]; kad ih je manje i upit je dovoljno dug za poklapanje uz grešku,
+     * i stavke čije reči počinju sa prva tri slova reči upita (najviše [nearLimit]), za SearchText.nearRank.
+     * Omiljeni ([favorites]) se čitaju posebno, po ID-ju.
+     */
+    suspend fun searchWordRows(
+        playlistId: Long,
+        kind: VodKind,
+        needle: String,
+        exactLimit: Int,
+        nearLimit: Int,
+        favorites: Collection<Long>,
+    ): List<VodSearchRow> {
+        val kindKey = kindKey(kind)
+        val rows = LinkedHashMap<Long, VodSearchRow>()
+        for (chunk in favorites.distinct().chunked(CHUNK)) {
+            for (row in dao.searchRowsByIds(playlistId, kindKey, chunk)) rows[row.itemId] = row
+        }
+        val exactQuery = SearchText.wordsQuery(needle)
+        if (exactQuery.isEmpty()) return rows.values.toList()
+        val exact = dao.searchWords(playlistId, kindKey, exactQuery, exactLimit)
+        for (row in exact) rows.putIfAbsent(row.itemId, row)
+        if (needle.length >= SearchText.MIN_NEAR_LENGTH && exact.size < exactLimit) {
+            val nearQuery = SearchText.wordsQuery(needle, NEAR_PREFIX)
+            if (nearQuery != exactQuery) {
+                for (row in dao.searchWords(playlistId, kindKey, nearQuery, nearLimit)) rows.putIfAbsent(row.itemId, row)
+            }
+        }
+        return rows.values.toList()
+    }
+
+    /** ID-jevi stavki u kategorijama [categoryIds]. */
+    suspend fun idsInCategories(playlistId: Long, kind: VodKind, categoryIds: Collection<String>): List<Long> =
+        categoryIds.distinct().chunked(CHUNK).flatMap { dao.idsInCategories(playlistId, kindKey(kind), it) }
+
     /** Stavke [ids] redom kojim su date; ID kojeg nema u upisanom spisku se preskače. */
     suspend fun itemsInOrder(playlistId: Long, kind: VodKind, ids: List<Long>): List<VodItem> {
         val byId = byIds(playlistId, kind, ids).associateBy { it.id }
@@ -144,6 +180,9 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 
     companion object {
         private const val BATCH = 1_000
+
+        /** Toliko prvih slova svake reči upita mora da bude tačno za poklapanje uz grešku. */
+        private const val NEAR_PREFIX = 3
 
         /** Najviše vrednosti u jednom `IN (...)` (SQLite dozvoljava 999 parametara). */
         private const val CHUNK = 500
