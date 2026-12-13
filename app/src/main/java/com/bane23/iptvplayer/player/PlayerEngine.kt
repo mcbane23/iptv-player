@@ -262,7 +262,12 @@ class PlayerEngine(
     private val adaptiveLoadControl: SlowNetworkLoadControl? = if (shared || smallBuffer) null else loadControl(settings.buffer)
 
     val player: ExoPlayer = ExoPlayer.Builder(appContext, renderersFactory)
-        .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(appContext, httpFactory), extractorsFactory))
+        .setMediaSourceFactory(
+            DefaultMediaSourceFactory(
+                DefaultDataSource.Factory(appContext) { RangeProbeDataSource(httpFactory.createDataSource(), approxSeek) },
+                extractorsFactory,
+            ),
+        )
         .setLoadControl(adaptiveLoadControl ?: sharedLoadControl())
         // Kad se slušalice odvoje (Bluetooth veza pukne ili se kabl izvuče), zvuk bi prešao na
         // zvučnik uređaja; plejer se tada sam pauzira.
@@ -549,6 +554,7 @@ class PlayerEngine(
         stallJob?.cancel()
         stallStep = 0
         seekable = startPositionMs != null
+        approxSeek.vod = seekable
         resumePositionMs = startPositionMs ?: 0
         val newSource = source != this.source
         if (newSource) {
