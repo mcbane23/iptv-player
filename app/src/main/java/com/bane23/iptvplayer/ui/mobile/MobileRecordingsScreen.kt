@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,7 +93,7 @@ fun MobileRecordingsScreen(
             }
             val list = recordings
             when {
-                list == null -> Unit
+                list == null -> LoadingMessage(Modifier.fillMaxSize())
 
                 list.isEmpty() -> EmptyState(
                     icon = AppIcons.Record,

@@ -1086,4 +1086,5 @@
     <string name="category_column_top">Na vrh</string>
     <string name="category_column_visible">Vidljivo</string>
     <string name="edit_type_hint">Imaš link liste: M3U link. Imaš fajl: M3U fajl. Imaš server, korisničko ime i lozinku: Xtream Codes.</string>
+    <string name="loading_data">Učitavanje…</string>
 </resources>

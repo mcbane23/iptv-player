@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import com.bane23.iptvplayer.ui.common.theme.LiveRed
 import com.bane23.iptvplayer.ui.common.theme.FavoriteGold
 import androidx.activity.compose.BackHandler
@@ -547,36 +548,40 @@ fun TvLiveTvScreen(
         }
 
         when {
-            state.loading -> Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                // Obrisi kolona dok se lista učitava; ništa nije fokusirano, pa daljinski čeka.
-                Column(modifier = Modifier.weight(0.26f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    repeat(SKELETON_ROWS) {
-                        Box(
-                            modifier = Modifier
-                                .padding(start = 16.dp, top = 8.dp)
-                                .fillMaxWidth(0.7f)
-                                .height(16.dp)
-                                .skeleton(4.dp),
-                        )
-                    }
-                }
-                Column(modifier = Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    repeat(SKELETON_ROWS) {
-                        Row(
-                            modifier = Modifier.padding(start = 62.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SkeletonLogo(size = 36.dp)
-                            SkeletonTextLines(modifier = Modifier.weight(1f).padding(start = 16.dp))
+            state.loading -> Box(modifier = Modifier.fillMaxSize()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    // Obrisi kolona dok se lista učitava; ništa nije fokusirano, pa daljinski čeka.
+                    Column(modifier = Modifier.weight(0.26f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        repeat(SKELETON_ROWS) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 16.dp, top = 8.dp)
+                                    .fillMaxWidth(0.7f)
+                                    .height(16.dp)
+                                    .skeleton(4.dp),
+                            )
                         }
                     }
+                    Column(modifier = Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        repeat(SKELETON_ROWS) {
+                            Row(
+                                modifier = Modifier.padding(start = 62.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                SkeletonLogo(size = 36.dp)
+                                SkeletonTextLines(modifier = Modifier.weight(1f).padding(start = 16.dp))
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(0.32f)
+                            .aspectRatio(16f / 9f)
+                            .skeleton(12.dp),
+                    )
                 }
-                Box(
-                    modifier = Modifier
-                        .weight(0.32f)
-                        .aspectRatio(16f / 9f)
-                        .skeleton(12.dp),
-                )
+                // Lista se čita duže od trena: poruka da aplikacija nije stala.
+                LoadingMessage(Modifier.align(Alignment.Center))
             }
 
             playlistId == null -> {
@@ -833,16 +838,19 @@ fun TvLiveTvScreen(
                 rowFocus.peek = { index -> if (index in 0 until channels.itemCount) channels.peek(index) else null }
                 rowFocus.count = { channels.itemCount }
                 if (switching && !selectedLocked) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        repeat(SKELETON_ROWS) {
-                            Row(
-                                modifier = Modifier.padding(start = 62.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                SkeletonLogo(size = 32.dp)
-                                SkeletonTextLines(modifier = Modifier.weight(1f).padding(start = 16.dp))
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            repeat(SKELETON_ROWS) {
+                                Row(
+                                    modifier = Modifier.padding(start = 62.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    SkeletonLogo(size = 32.dp)
+                                    SkeletonTextLines(modifier = Modifier.weight(1f).padding(start = 16.dp))
+                                }
                             }
                         }
+                        LoadingMessage(Modifier.align(Alignment.Center))
                     }
                 } else LazyColumn(
                     state = channelListState,

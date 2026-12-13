@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,7 @@ fun MobilePlaylistsScreen(
             }
 
             when {
-                state.loading -> Unit
+                state.loading -> LoadingMessage(Modifier.fillMaxSize())
 
                 state.playlists.isEmpty() -> EmptyState(
                     icon = AppIcons.Playlists,

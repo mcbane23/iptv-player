@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,7 +137,7 @@ fun TvPlaylistsScreen(
         }
 
         when {
-            state.loading -> Unit
+            state.loading -> LoadingMessage(Modifier.fillMaxSize())
 
             state.playlists.isEmpty() -> TvEmptyState(icon = AppIcons.Playlists, text = stringResource(R.string.playlists_empty))
 

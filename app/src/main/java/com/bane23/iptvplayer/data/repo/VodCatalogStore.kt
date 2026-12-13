@@ -1,13 +1,20 @@
 package com.bane23.iptvplayer.data.repo
 
-import androidx.room.withTransaction
+import android.os.SystemClock
+import android.util.Log
 import com.bane23.iptvplayer.data.db.AppDatabase
+import com.bane23.iptvplayer.data.db.DbTiming
 import com.bane23.iptvplayer.data.db.VodItemEntity
+import com.bane23.iptvplayer.data.db.VodSlotEntity
 import com.bane23.iptvplayer.data.db.VodSearchRow
 import com.bane23.iptvplayer.data.text.SearchText
 import javax.inject.Inject
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -19,37 +26,73 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 
     private val dao get() = db.vodItemDao()
 
+    /** Važeći skup redova po listi i vrsti ("12/movie" -> "movie:b"), vidi VodSlotEntity. */
+    private val slots = ConcurrentHashMap<String, String>()
+
+    private val writeLock = Mutex()
+
     /**
-     * Zamenjuje spisak [kind] liste [playlistId] sa [items] (redom kojim ih šalje provajder). Upisuje se u
-     * jednoj transakciji, pa ekrani do kraja upisa vide stari spisak, a posle odmah ceo novi.
+     * Zamenjuje spisak [kind] liste [playlistId] sa [items] (redom kojim ih šalje provajder). Novi spisak se
+     * upisuje pod drugom oznakom (vidi VodSlotEntity), u kratkim upisima sa predahom, pa ostali upisi i
+     * čitanja ne čekaju. Ekrani do kraja upisa vide stari spisak, a posle odmah ceo novi.
      * [categoryNames]: naziv kategorije po ID-ju, za jezik i 4K kad ih naziv stavke ne kaže.
      */
-    suspend fun replace(playlistId: Long, kind: VodKind, items: List<VodItem>, categoryNames: Map<String, String>) {
-        val kindKey = kindKey(kind)
-        // Grupe po nazivu se izračunaju pre transakcije, da baza bude zauzeta samo za sam upis.
-        val anchors = withContext(Dispatchers.Default) { NameAnchors(items) }
-        // Redovi baze se prave po delovima: ceo spisak redova uz ceo spisak stavki ne staje u memoriju
-        // slabijeg uređaja (projektor, 192 MB, pao sa stotinama hiljada filmova, 11. 12. 2026).
-        db.withTransaction {
-            dao.deleteKind(playlistId, kindKey)
+    suspend fun replace(playlistId: Long, kind: VodKind, items: List<VodItem>, categoryNames: Map<String, String>) =
+        writeLock.withLock {
+            val started = SystemClock.elapsedRealtime()
+            val base = kindKey(kind)
+            val current = slot(playlistId, kind)
+            val next = if (current == base) base + SECOND_SLOT else base
+            // Ostatak prekinutog upisa (aplikacija ugašena usred upisa).
+            deleteSlot(playlistId, next)
+            // Grupe po nazivu se izračunaju pre upisa, da baza bude zauzeta samo za sam upis.
+            val anchors = withContext(Dispatchers.Default) { NameAnchors(items) }
+            // Redovi baze se prave po delovima: ceo spisak redova uz ceo spisak stavki ne staje u memoriju
+            // slabijeg uređaja (projektor, 192 MB, pao sa stotinama hiljada filmova, 11. 12. 2026).
             var position = 0
             for (chunk in items.chunked(BATCH)) {
                 val rows = chunk.map { item ->
-                    anchors.apply(vodItemEntity(playlistId, kindKey, position++, item, item.categoryId?.let(categoryNames::get)))
+                    anchors.apply(vodItemEntity(playlistId, next, position++, item, item.categoryId?.let(categoryNames::get)))
                 }
                 dao.insertAll(rows)
+                delay(PAUSE_MS)
             }
+            // Jedan mali upis: od sada svi čitaju novi spisak.
+            dao.setSlot(VodSlotEntity(playlistId, base, next))
+            slots["$playlistId/$base"] = next
+            // Ko je baš sada čitao stari spisak stigne da ga dočita.
+            delay(OLD_SLOT_GRACE_MS)
+            deleteSlot(playlistId, current)
+            Log.i(DbTiming.TAG, "spisak $base liste $playlistId (${items.size}) upisan za ${SystemClock.elapsedRealtime() - started} ms")
         }
+
+    /**
+     * Posao koji ne sme da teče uporedo sa upisom spiska (pravljenje indeksa reči, vidi VodSearchIndex).
+     */
+    suspend fun <T> exclusive(block: suspend () -> T): T = writeLock.withLock { block() }
+
+    private suspend fun deleteSlot(playlistId: Long, key: String) {
+        while (dao.deleteKindPart(playlistId, key, BATCH) > 0) delay(PAUSE_MS)
     }
 
-    suspend fun count(playlistId: Long, kind: VodKind): Int = dao.count(playlistId, kindKey(kind))
+    /** Oznaka važećeg spiska [kind] liste (vidi VodSlotEntity). */
+    private suspend fun slot(playlistId: Long, kind: VodKind): String {
+        val base = kindKey(kind)
+        val key = "$playlistId/$base"
+        slots[key]?.let { return it }
+        val active = dao.activeSlot(playlistId, base) ?: base
+        slots[key] = active
+        return active
+    }
+
+    suspend fun count(playlistId: Long, kind: VodKind): Int = dao.count(playlistId, slot(playlistId, kind))
 
     /** Sadržaj kategorije iz baze, redom kojim ga šalje provajder; prazno kad je nema u upisanom spisku. */
     suspend fun category(playlistId: Long, kind: VodKind, categoryId: String): List<VodItem> =
-        dao.inCategory(playlistId, kindKey(kind), categoryId).map { it.toVodItem() }
+        dao.inCategory(playlistId, slot(playlistId, kind), categoryId).map { it.toVodItem() }
 
     /** Ceo spisak (kategorija „sve”), redom kojim ga šalje provajder. */
-    suspend fun all(playlistId: Long, kind: VodKind): List<VodItem> = dao.all(playlistId, kindKey(kind)).map { it.toVodItem() }
+    suspend fun all(playlistId: Long, kind: VodKind): List<VodItem> = dao.all(playlistId, slot(playlistId, kind)).map { it.toVodItem() }
 
     /**
      * Kandidati za pretragu [needle] (već sređen tekst), redom iz spiska; konačan izbor pravi
@@ -70,7 +113,7 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
         nearLimit: Int,
         favorites: Collection<Long>,
     ): List<VodSearchRow> {
-        val kindKey = kindKey(kind)
+        val kindKey = slot(playlistId, kind)
         val rows = LinkedHashMap<Long, VodSearchRow>()
         for (chunk in favorites.distinct().chunked(CHUNK)) {
             for (row in dao.searchRowsByIds(playlistId, kindKey, chunk)) rows[row.itemId] = row
@@ -106,7 +149,7 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
         nearLimit: Int,
         favorites: Collection<Long>,
     ): List<VodSearchRow> {
-        val kindKey = kindKey(kind)
+        val kindKey = slot(playlistId, kind)
         val rows = LinkedHashMap<Long, VodSearchRow>()
         for (chunk in favorites.distinct().chunked(CHUNK)) {
             for (row in dao.searchRowsByIds(playlistId, kindKey, chunk)) rows[row.itemId] = row
@@ -126,7 +169,7 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 
     /** ID-jevi stavki u kategorijama [categoryIds]. */
     suspend fun idsInCategories(playlistId: Long, kind: VodKind, categoryIds: Collection<String>): List<Long> =
-        categoryIds.distinct().chunked(CHUNK).flatMap { dao.idsInCategories(playlistId, kindKey(kind), it) }
+        categoryIds.distinct().chunked(CHUNK).flatMap { dao.idsInCategories(playlistId, slot(playlistId, kind), it) }
 
     /** Stavke [ids] redom kojim su date; ID kojeg nema u upisanom spisku se preskače. */
     suspend fun itemsInOrder(playlistId: Long, kind: VodKind, ids: List<Long>): List<VodItem> {
@@ -137,23 +180,23 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
     /** ID-jevi stavki [ids] i svih njihovih verzija (ista grupa, vidi [groupKeyOf]). */
     suspend fun withVersions(playlistId: Long, kind: VodKind, ids: Collection<Long>): Set<Long> {
         val all = HashSet<Long>(ids)
-        for (chunk in ids.distinct().chunked(CHUNK)) all += dao.versionIdsOf(playlistId, kindKey(kind), chunk)
+        for (chunk in ids.distinct().chunked(CHUNK)) all += dao.versionIdsOf(playlistId, slot(playlistId, kind), chunk)
         return all
     }
 
     /** Najskorije dodato van kategorija [excluded], najnovije prvo. */
     suspend fun recent(playlistId: Long, kind: VodKind, excluded: Collection<String>, limit: Int): List<VodItem> =
         // Prazan spisak u `NOT IN ()` nije svuda isti, pa ide vrednost koje nema.
-        dao.recent(playlistId, kindKey(kind), excluded.toList().ifEmpty { listOf(NO_CATEGORY) }, limit).map { it.toVodItem() }
+        dao.recent(playlistId, slot(playlistId, kind), excluded.toList().ifEmpty { listOf(NO_CATEGORY) }, limit).map { it.toVodItem() }
 
     suspend fun byIds(playlistId: Long, kind: VodKind, ids: Collection<Long>): List<VodItem> =
-        ids.distinct().chunked(CHUNK).flatMap { dao.byIds(playlistId, kindKey(kind), it) }.map { it.toVodItem() }
+        ids.distinct().chunked(CHUNK).flatMap { dao.byIds(playlistId, slot(playlistId, kind), it) }.map { it.toVodItem() }
 
     suspend fun byTmdb(playlistId: Long, kind: VodKind, tmdbIds: Collection<Long>): List<VodItem> =
-        tmdbIds.distinct().chunked(CHUNK).flatMap { dao.byTmdb(playlistId, kindKey(kind), it) }.map { it.toVodItem() }
+        tmdbIds.distinct().chunked(CHUNK).flatMap { dao.byTmdb(playlistId, slot(playlistId, kind), it) }.map { it.toVodItem() }
 
     suspend fun firstWithExtension(playlistId: Long, kind: VodKind): VodItem? =
-        dao.firstWithExtension(playlistId, kindKey(kind))?.toVodItem()
+        dao.firstWithExtension(playlistId, slot(playlistId, kind))?.toVodItem()
 
     /**
      * Verzije naslova za svaku stavku iz [items]: stavke iz iste grupe (vidi [groupKeyOf]), redom iz spiska.
@@ -161,7 +204,7 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
      * odnosno nazivu i godini. Dva upita po 500 stavki, umesto celog spiska u memoriji.
      */
     internal suspend fun versionGroups(playlistId: Long, kind: VodKind, items: List<VodItem>): VersionGroups {
-        val kindKey = kindKey(kind)
+        val kindKey = slot(playlistId, kind)
         val groupOf = HashMap<Long, String>(items.size * 2)
         for (chunk in items.map { it.id }.distinct().chunked(CHUNK)) {
             for (row in dao.byIds(playlistId, kindKey, chunk)) groupOf[row.itemId] = row.groupKey
@@ -180,6 +223,14 @@ class VodCatalogStore @Inject constructor(private val db: AppDatabase) {
 
     companion object {
         private const val BATCH = 1_000
+
+        /** Oznaka drugog skupa redova istog spiska (vidi VodSlotEntity). */
+        private const val SECOND_SLOT = ":b"
+
+        /** Predah između kratkih upisa, da ostali upiti dođu na red. */
+        private const val PAUSE_MS = 15L
+
+        private const val OLD_SLOT_GRACE_MS = 2_000L
 
         /** Toliko prvih slova svake reči upita mora da bude tačno za poklapanje uz grešku. */
         private const val NEAR_PREFIX = 3

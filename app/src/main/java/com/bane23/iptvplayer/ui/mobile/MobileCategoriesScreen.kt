@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ fun MobileCategoriesScreen(
                 }
             }
             when {
-                state.loading -> Unit
+                state.loading -> LoadingMessage(Modifier.fillMaxSize())
 
                 state.failed -> EmptyState(
                     icon = AppIcons.Warning,

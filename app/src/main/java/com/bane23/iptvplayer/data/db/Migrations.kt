@@ -370,13 +370,20 @@ object Migrations {
         }
     }
 
+    /** Kratki upisi velikih spiskova: dva skupa filmova/serija i pomoćne tabele za učitavanje kanala. */
+    private val MIGRATION_34_35 = object : Migration(34, 35) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            ShortWritesSql.CREATE.forEach(db::execSQL)
+        }
+    }
+
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
         MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22,
         MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26,
         MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32,
-        MIGRATION_32_33, MIGRATION_33_34,
+        MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35,
     )
 }
 
@@ -495,4 +502,30 @@ internal object VodSearchSql {
         "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_vod_search_AFTER_INSERT AFTER INSERT ON `vod_items` " +
             "BEGIN INSERT INTO `vod_search`(`docid`, `searchName`) VALUES (NEW.`rowid`, NEW.`searchName`); END",
     )
+}
+
+/** Tabele iz verzije baze 35 (vidi MIGRATION_34_35); moraju da budu iste kao one koje pravi Room. */
+internal object ShortWritesSql {
+    const val VOD_SLOTS =
+        "CREATE TABLE IF NOT EXISTS `vod_slots` (`playlistId` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+            "`active` TEXT NOT NULL, PRIMARY KEY(`playlistId`, `kind`), " +
+            "FOREIGN KEY(`playlistId`) REFERENCES `playlists`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+
+    const val CHANNEL_IMPORT =
+        "CREATE TABLE IF NOT EXISTS `channel_import` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+            "`importId` INTEGER NOT NULL, `categoryOrdinal` INTEGER, `name` TEXT NOT NULL, `logo` TEXT, " +
+            "`streamUrl` TEXT, `xtreamStreamId` INTEGER, `tvgId` TEXT, `tvgName` TEXT, `number` INTEGER, " +
+            "`catchupType` TEXT, `catchupSource` TEXT, `catchupDays` INTEGER, `userAgent` TEXT, `referrer` TEXT, " +
+            "`sortOrder` INTEGER NOT NULL, `stableKey` TEXT NOT NULL, `epgKey` TEXT, `quality` INTEGER NOT NULL, " +
+            "`country` TEXT, `filterHidden` INTEGER NOT NULL, `variantKey` TEXT, `radio` INTEGER NOT NULL, " +
+            "`searchName` TEXT NOT NULL)"
+
+    const val CHANNEL_IMPORT_INDEX =
+        "CREATE INDEX IF NOT EXISTS `index_channel_import_importId` ON `channel_import` (`importId`)"
+
+    const val CHANNEL_IMPORT_CATEGORIES =
+        "CREATE TABLE IF NOT EXISTS `channel_import_categories` (`importId` INTEGER NOT NULL, " +
+            "`ordinal` INTEGER NOT NULL, `categoryId` INTEGER NOT NULL, PRIMARY KEY(`importId`, `ordinal`))"
+
+    val CREATE = listOf(VOD_SLOTS, CHANNEL_IMPORT, CHANNEL_IMPORT_INDEX, CHANNEL_IMPORT_CATEGORIES)
 }

@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.ui.common.LoadingMessage
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -146,7 +147,7 @@ fun TvCategoriesScreen(
             )
         }
         when {
-            state.loading -> Unit
+            state.loading -> LoadingMessage(Modifier.fillMaxSize())
 
             state.failed -> {
                 TvEmptyState(icon = AppIcons.Warning, text = stringResource(R.string.vod_load_failed), isError = true)
