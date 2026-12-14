@@ -435,13 +435,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setAccentColor(color.name) }
     }
 
-    /** Tema aplikacije (boje pozadine, neon); null dok se ne pročita, da se u podešavanjima ne trepne pogrešna. */
-    val appTheme: StateFlow<AppTheme?> = settings.appTheme
-        .map<String?, AppTheme?> { AppTheme.fromName(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Boja pozadine (i crna); null dok se ne pročita, da se u podešavanjima ne trepne pogrešna. */
+    val appTheme: StateFlow<AppTheme?> = combine(settings.appTheme, settings.blackTheme) { name, black ->
+        if (black) AppTheme.BLACK else AppTheme.fromName(name)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setAppTheme(theme: AppTheme) {
-        viewModelScope.launch { settings.setAppTheme(theme.name) }
+        viewModelScope.launch { settings.setBackground(theme.name) }
     }
 
     /** Bočni meni na TV-u samo sa ikonicama; menja se strelicom na vrhu menija. */
@@ -606,13 +606,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setPauseInfo(enabled: Boolean) {
         viewModelScope.launch { settings.setPauseInfo(enabled) }
-    }
-
-    val blackTheme: StateFlow<Boolean> = settings.blackTheme
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
-    fun setBlackTheme(enabled: Boolean) {
-        viewModelScope.launch { settings.setBlackTheme(enabled) }
     }
 
     val classicLook: StateFlow<Boolean> = settings.classicLook

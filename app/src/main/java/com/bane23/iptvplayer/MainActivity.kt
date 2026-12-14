@@ -186,8 +186,7 @@ class MainActivity : ComponentActivity() {
             val classic by settingsStore.classicLook.collectAsStateWithLifecycle(initialValue = savedClassic)
             IptvTheme(
                 accent = AccentColor.fromName(accent),
-                theme = AppTheme.fromName(theme),
-                black = black,
+                theme = if (black) AppTheme.BLACK else AppTheme.fromName(theme),
                 classic = classic,
             ) {
                 ScaledUi(UiScale.fromName(scale, isTv)) {

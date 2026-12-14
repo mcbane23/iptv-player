@@ -803,13 +803,14 @@
     <string name="settings_version">Version</string>
     <string name="settings_version_summary">Updates come through Google Play.</string>
     <string name="settings_theme">Background color</string>
-    <string name="settings_theme_summary">Color of the background and the surfaces behind text: gray, navy, graphite, midnight, forest or burgundy.</string>
+    <string name="settings_theme_summary">Color of the background and the surfaces behind text: gray, navy, graphite, midnight, forest, burgundy or black. Black has no glow, is easier in the dark and gentler on OLED screens.</string>
     <string name="theme_gray">Gray</string>
     <string name="theme_navy">Navy</string>
     <string name="theme_graphite">Graphite</string>
     <string name="theme_midnight">Midnight</string>
     <string name="theme_forest">Forest</string>
     <string name="theme_burgundy">Burgundy</string>
+    <string name="theme_black">Black</string>
     <string name="settings_screen_position">Screen position</string>
     <string name="settings_screen_position_summary">How the app is turned; \"always\" also works when rotation is locked on the phone</string>
     <string name="screen_position_auto">Automatic (follows the phone)</string>
@@ -817,8 +818,6 @@
     <string name="screen_position_landscape">Always landscape</string>
     <string name="tv_rail_collapse">Icons only</string>
     <string name="tv_rail_expand">Show menu names</string>
-    <string name="settings_black_theme">Black background</string>
-    <string name="settings_black_theme_summary">Pure black background, no glow. Easier in the dark and gentler on OLED screens.</string>
     <string name="settings_classic_look">Classic look</string>
     <string name="settings_classic_look_summary">No glass effects: solid tiles and a flat background, the layout stays the same. Faster on weaker devices.</string>
     <string name="player_sources">Sources</string>

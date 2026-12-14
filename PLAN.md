@@ -993,6 +993,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       „Razmak od ivica ekrana”, „Crna tema” → „Crna pozadina” (en: Background color, Accent color,
       Interface size, Screen edge spacing, Black background),
       sa opisima i porukama koje ih pominju. Ponašanje isto.
+- [x] Crna kao boja pozadine (Bane, 14. 12. 2026; telefon i TV): prekidač „Crna pozadina” je uklonjen, a
+      „Crna” je sedma boja u „Boja pozadine”. Čuva se u istom ključu kao ranije (`black_theme`), pa ko je
+      imao uključenu crnu posle ažuriranja ima izabranu Crnu, a uvoz i izvoz podešavanja rade i sa starijim verzijama.
 - [x] Napomena o sadržaju i autor (Bane, 28. 11. 2026; telefon i TV): nova instalacija pri prvom pokretanju
       jednom dobija napomenu da je Glowbox samo plejer bez ikakvog sadržaja, sa „Prihvatam” i „Zatvori
       aplikaciju” (isto i posle brisanja podataka aplikacije, jer baza tada ne postoji); postojeći korisnici
