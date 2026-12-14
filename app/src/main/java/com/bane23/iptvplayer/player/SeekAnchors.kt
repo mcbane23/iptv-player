@@ -166,3 +166,60 @@ object SeekLanding {
     fun isCloseEnough(landedUs: Long, targetUs: Long): Boolean =
         landedUs >= targetUs - EARLY_US && landedUs <= targetUs + LATE_US
 }
+
+/** Traženje TS paketa koji počinje sliku ili zvuk i čitanje njegovog vremena (PTS, 90 kHz). */
+object TsPes {
+    /** Veličina TS paketa. */
+    const val PACKET = 188
+
+    private const val SYNC = 0x47
+    private const val PTS_WRAP = 1L shl 33
+
+    /**
+     * Mesto prvog paketa u [buffer] (gleda se prvih [length] bajtova) koji počinje sliku ili zvuk sa
+     * vremenom, ili -1 kad ga nema. Paket se priznaje samo ako i sledeći paket počinje kako treba
+     * (ili je ovaj poslednji u baferu), da se isti bajt usred podataka ne uzme za početak.
+     */
+    fun find(buffer: ByteArray, length: Int): Int {
+        var at = 0
+        while (at + PACKET <= length) {
+            if (u(buffer, at) == SYNC && (at + PACKET == length || u(buffer, at + PACKET) == SYNC) && pts(buffer, at) >= 0) {
+                return at
+            }
+            at++
+        }
+        return -1
+    }
+
+    /** Vreme (PTS) paketa na mestu [at], ili -1 kad paket ne počinje sliku ili zvuk sa vremenom. */
+    fun pts(buffer: ByteArray, at: Int): Long {
+        if (at + PACKET > buffer.size || u(buffer, at) != SYNC) return -1
+        // Paket mora da počinje novi PES (payload_unit_start_indicator).
+        if ((u(buffer, at + 1) and 0x40) == 0) return -1
+        val control = (u(buffer, at + 3) shr 4) and 0x3
+        if ((control and 0x1) == 0) return -1
+        var payload = at + 4
+        if ((control and 0x2) != 0) payload += 1 + u(buffer, at + 4)
+        if (payload + 14 > at + PACKET) return -1
+        if (u(buffer, payload) != 0 || u(buffer, payload + 1) != 0 || u(buffer, payload + 2) != 1) return -1
+        val stream = u(buffer, payload + 3)
+        // Zvuk (0xC0-0xDF), slika (0xE0-0xEF) i privatni tok 1 (AC-3 i sl.).
+        if (stream !in 0xC0..0xEF && stream != 0xBD) return -1
+        if ((u(buffer, payload + 7) and 0x80) == 0) return -1
+        val p = payload + 9
+        return ((u(buffer, p).toLong() shr 1) and 0x7) shl 30 or
+            (u(buffer, p + 1).toLong() shl 22) or
+            ((u(buffer, p + 2).toLong() shr 1) shl 15) or
+            (u(buffer, p + 3).toLong() shl 7) or
+            (u(buffer, p + 4).toLong() shr 1)
+    }
+
+    /** Koliko je prošlo od [firstPts] do [pts], u µs; vreme se posle 26,5 sati vraća na nulu. Ranije od početka je 0. */
+    fun elapsedUs(firstPts: Long, pts: Long): Long {
+        val ticks = Math.floorMod(pts - firstPts, PTS_WRAP)
+        if (ticks > PTS_WRAP / 2) return 0
+        return ticks * 100 / 9
+    }
+
+    private fun u(buffer: ByteArray, index: Int): Int = buffer[index].toInt() and 0xFF
+}
