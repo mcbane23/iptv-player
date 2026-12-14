@@ -47,6 +47,7 @@ import com.bane23.iptvplayer.ui.common.player.playerMenuAnchor
 import com.bane23.iptvplayer.ui.common.player.playerMenuBar
 import com.bane23.iptvplayer.ui.common.player.rememberPlayerMenuAnchors
 import com.bane23.iptvplayer.ui.common.player.PlayerSeekBar
+import com.bane23.iptvplayer.ui.common.player.NoPictureMessage
 import com.bane23.iptvplayer.ui.common.player.PlayerStreamInfo
 import com.bane23.iptvplayer.ui.common.player.PlayerTransportBar
 import com.bane23.iptvplayer.ui.common.player.formatDuration
@@ -74,6 +75,7 @@ fun MobileVodPlayerScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
+    NoPictureMessage(playback.noPicture)
     var controlsVisible by remember { mutableStateOf(true) }
     var panel by remember { mutableStateOf(VodPanel.NONE) }
     val levels = rememberPlayerLevels()

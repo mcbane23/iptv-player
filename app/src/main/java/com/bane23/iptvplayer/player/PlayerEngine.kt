@@ -140,12 +140,20 @@ data class PlaybackState(
     val video: VideoInfo = VideoInfo(),
     /** Korisnik želi da sadržaj ide; false kad je pauzirao, i dok se pauziran sadržaj ponovo učitava. */
     val playRequested: Boolean = true,
+    /** Pušta se samo zvuk, a slike nema; null kad slika ide ili se trake još ne znaju. */
+    val noPicture: NoPicture? = null,
 ) {
     /** Dugme za puštanje i pauzu treba da nudi puštanje: sadržaj stoji ili se učitava pauziran. */
     val showsPaused: Boolean
         get() = status == PlaybackStatus.PAUSED ||
             (!playRequested && (status == PlaybackStatus.LOADING || status == PlaybackStatus.RETRYING))
 }
+
+/**
+ * Zvuk se pušta, a slike nema. [format] je video traka koju uređaj ne može da prikaže;
+ * null znači da snimak uopšte nema video traku.
+ */
+data class NoPicture(val format: Format?)
 
 /** Najveća brzina puštanja sa zvukom; iznad nje snimak ide bez zvuka. */
 const val MAX_SPEED_WITH_SOUND = 2f
@@ -1205,9 +1213,26 @@ class PlayerEngine(
             text.add(TrackOption(EXTERNAL_GROUP, index, label, subtitle.id == activeExternalId, language))
         }
         _state.update {
-            it.copy(audioTracks = audio, textTracks = text, textEnabled = text.any { t -> t.selected })
+            it.copy(
+                audioTracks = audio,
+                textTracks = text,
+                textEnabled = text.any { t -> t.selected },
+                noPicture = noPicture(tracks),
+            )
         }
         restoreChosenText(tracks, text)
+    }
+
+    /**
+     * Zvuk ide, a nijedna video traka nije izabrana: ili je uređaj ne podržava, ili je snimak nema.
+     * Snimak bez video trake se prijavljuje samo za film ili epizodu, jer radio kanali i nemaju sliku.
+     */
+    private fun noPicture(tracks: Tracks): NoPicture? {
+        if (tracks.groups.none { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }) return null
+        val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+        if (video.any { it.isSelected }) return null
+        val group = video.firstOrNull() ?: return if (seekable) NoPicture(null) else null
+        return NoPicture(group.getTrackFormat(0))
     }
 
     /**
