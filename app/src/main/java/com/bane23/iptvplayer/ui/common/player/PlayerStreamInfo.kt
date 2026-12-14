@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -21,12 +22,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import com.bane23.iptvplayer.R
+import com.bane23.iptvplayer.player.NoPicture
 import com.bane23.iptvplayer.player.VideoInfo
+import com.bane23.iptvplayer.ui.common.AppMessages
 import com.bane23.iptvplayer.ui.common.multiview.label
 import com.bane23.iptvplayer.ui.common.multiview.networkLabel
 
@@ -55,7 +59,10 @@ fun PlayerStreamInfo(player: Player, technical: VideoInfo, modifier: Modifier = 
     }
     // Strim koji ne javlja broj sličica u sekundi (čest kod kanala uživo) dobija izmereni.
     val measuredFrameRate = technical.measuredFrameRate
-    val (video, audio) = remember(player, version, measuredFrameRate) {
+    val unsupportedVideo = stringResource(R.string.stream_info_video_unsupported)
+    val noVideo = stringResource(R.string.stream_info_no_video)
+    val unknownFormat = stringResource(R.string.stream_info_unknown_format)
+    val (video, audio) = remember(player, version, measuredFrameRate, unsupportedVideo) {
         val videoFormat = player.selectedFormat(C.TRACK_TYPE_VIDEO)
         val audioFormat = player.selectedFormat(C.TRACK_TYPE_AUDIO)
         val size = player.videoSize
@@ -71,7 +78,15 @@ fun PlayerStreamInfo(player: Player, technical: VideoInfo, modifier: Modifier = 
         val audioLine = audioFormat?.let {
             audioInfoLine(it.sampleMimeType, it.channelCount, it.sampleRate, it.bitrate)
         }
-        videoLine to audioLine
+        // Zvuk ide bez slike: piše se koji video format uređaj ne može da prikaže, ili da ga snimak nema.
+        val missingLine = if (videoFormat == null && audioFormat != null) {
+            val unplayed = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
+            if (unplayed == null) noVideo
+            else unsupportedVideo.format(unplayedVideoLabel(unplayed.getTrackFormat(0)) ?: unknownFormat)
+        } else {
+            null
+        }
+        (videoLine ?: missingLine) to audioLine
     }
 
     Column(
@@ -121,4 +136,32 @@ private fun Player.selectedFormat(trackType: Int): Format? {
         }
     }
     return null
+}
+
+/** Format video trake koja ne može da se pusti (npr. „MPEG-4 · 640×352”); null kad se ne zna ništa. */
+internal fun unplayedVideoLabel(format: Format): String? = videoInfoLine(
+    width = format.width,
+    height = format.height,
+    frameRate = 0f,
+    mimeType = format.sampleMimeType?.takeUnless { it == MimeTypes.VIDEO_UNKNOWN } ?: format.codecs,
+    bitrate = 0,
+)
+
+/**
+ * Jednom javlja kad se pušta samo zvuk: slika je u formatu koji uređaj ne može da prikaže,
+ * ili je snimak uopšte nema. Ponovo se javlja tek kad se pusti nešto drugo.
+ */
+@Composable
+fun NoPictureMessage(noPicture: NoPicture?) {
+    if (noPicture == null) return
+    val format = noPicture.format
+    val text = if (format == null) {
+        stringResource(R.string.player_no_picture)
+    } else {
+        stringResource(
+            R.string.player_no_picture_unsupported,
+            unplayedVideoLabel(format) ?: stringResource(R.string.stream_info_unknown_format),
+        )
+    }
+    LaunchedEffect(noPicture) { AppMessages.show(text, long = true) }
 }

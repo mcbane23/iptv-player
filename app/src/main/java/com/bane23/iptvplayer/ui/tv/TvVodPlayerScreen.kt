@@ -56,6 +56,7 @@ import com.bane23.iptvplayer.ui.common.player.PlayerTransportBar
 import com.bane23.iptvplayer.ui.common.player.formatDuration
 import com.bane23.iptvplayer.ui.common.player.PlayerClock
 import com.bane23.iptvplayer.ui.common.player.PlayerTitle
+import com.bane23.iptvplayer.ui.common.player.NoPictureMessage
 import com.bane23.iptvplayer.ui.common.player.PlayerStreamInfo
 import com.bane23.iptvplayer.ui.common.player.VideoSurface
 import com.bane23.iptvplayer.ui.common.player.label
@@ -92,6 +93,7 @@ fun TvVodPlayerScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
+    NoPictureMessage(playback.noPicture)
     var controls by remember { mutableStateOf(true) }
     var focusOn by remember { mutableStateOf(VodFocus.PLAY) }
     // Traka premotava tek kad se potvrdi sa OK; do tada levo/desno samo pomera fokus preko nje.

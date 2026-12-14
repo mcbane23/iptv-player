@@ -79,6 +79,11 @@
     <string name="player_stream_info">Informacije o strimu</string>
     <string name="stream_info_video">Slika</string>
     <string name="stream_info_unknown">Podaci o strimu još nisu poznati</string>
+    <string name="stream_info_video_unsupported">%1$s · uređaj ne može da je prikaže</string>
+    <string name="stream_info_no_video">Snimak nema sliku</string>
+    <string name="stream_info_unknown_format">nepoznat format</string>
+    <string name="player_no_picture_unsupported">Slika je u formatu koji ovaj uređaj ne može da prikaže (%1$s). Pušta se samo zvuk.</string>
+    <string name="player_no_picture">Ovaj snimak nema sliku. Pušta se samo zvuk.</string>
     <string name="player_subtitles">Titlovi</string>
     <string name="player_subtitles_off">Isključeno</string>
     <string name="player_no_tracks">Nema dostupnih zapisa</string>

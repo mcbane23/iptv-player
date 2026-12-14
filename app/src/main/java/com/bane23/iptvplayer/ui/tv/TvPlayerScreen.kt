@@ -85,6 +85,7 @@ import com.bane23.iptvplayer.ui.common.player.PlayerTitle
 import com.bane23.iptvplayer.ui.common.player.PlayerUiState
 import com.bane23.iptvplayer.ui.common.player.SourceNotices
 import com.bane23.iptvplayer.ui.common.player.PlayerViewModel
+import com.bane23.iptvplayer.ui.common.player.NoPictureMessage
 import com.bane23.iptvplayer.ui.common.player.PlayerStreamInfo
 import com.bane23.iptvplayer.ui.common.player.VideoSurface
 import com.bane23.iptvplayer.ui.common.player.label
@@ -119,6 +120,7 @@ fun TvPlayerScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
+    NoPictureMessage(playback.noPicture)
     val nowNext by viewModel.nowNext.collectAsStateWithLifecycle()
     val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
     val isRecording by viewModel.isRecording.collectAsStateWithLifecycle()

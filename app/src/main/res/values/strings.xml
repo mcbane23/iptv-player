@@ -80,6 +80,11 @@
     <string name="player_stream_info">Stream info</string>
     <string name="stream_info_video">Video</string>
     <string name="stream_info_unknown">No stream details yet</string>
+    <string name="stream_info_video_unsupported">%1$s · this device can\'t show it</string>
+    <string name="stream_info_no_video">This video has no picture</string>
+    <string name="stream_info_unknown_format">unknown format</string>
+    <string name="player_no_picture_unsupported">The picture is in a format this device can\'t show (%1$s). Playing sound only.</string>
+    <string name="player_no_picture">This video has no picture. Playing sound only.</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_subtitles_off">Off</string>
     <string name="player_no_tracks">No tracks available</string>
