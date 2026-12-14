@@ -56,6 +56,9 @@ class ApproxSeekState {
     @Volatile
     var vod = false
 
+    /** Vreme (PTS) prvog paketa slike ili zvuka TS fajla, po adresi; od njega se računa vreme posle skoka. */
+    val firstPts = ConcurrentHashMap<String, Long>()
+
     /** Adrese kod kojih server nije prihvatio upit „od bajta 0”; kod njih se više ne pita. */
     val probeRefused: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -151,8 +154,9 @@ class ApproxSeekExtractorsFactory(
         return delegate.createExtractors(uri, responseHeaders)
             .map {
                 when (it) {
-                    is MatroskaExtractor -> ApproxSeekExtractor(it, key, state, allowed)
-                    is TsExtractor -> TsSizeWatch(it, state)
+                    is MatroskaExtractor -> ApproxSeekExtractor(it, key, state, allowed, MkvLanding())
+                    // Kanal uživo se ionako ne premotava; TS film ili epizoda bez trajanja se premotavaju približno.
+                    is TsExtractor -> if (state.vod) ApproxSeekExtractor(it, key, state, allowed, TsLanding(key, state)) else it
                     else -> it
                 }
             }
@@ -161,10 +165,71 @@ class ApproxSeekExtractorsFactory(
 }
 
 /**
- * Omotač oko matroska čitača. Fajl sa indeksom prolazi netaknut. Za fajl bez indeksa plejeru se
- * umesto „ne može da se premotava” daje procena mesta ([SeekAnchors]); posle skoka se u podacima
- * nađe početak prvog bloka, pročita mu se vreme i, ako je daleko od traženog, skoči se još jednom,
- * bliže. Tek od bloka koji je dovoljno blizu podaci idu pravom čitaču.
+ * Kako se posle skoka u podacima nađe mesto od kog pravi čitač može da nastavi i koji je to trenutak
+ * snimka: u matroska fajlu početak bloka (Cluster), u TS fajlu paket sa vremenom slike ili zvuka.
+ */
+internal interface LandingPoints {
+    /** Koliko bajtova sa početka fajla treba za [readHeader]. */
+    val headerBytes: Int
+
+    /** Koliko bajtova od početka mesta treba da bi se ono prepoznalo; toliko se ostavlja za sledeći krug. */
+    val tailBytes: Int
+
+    /** Čita ono što treba sa početka fajla; [header] drži prvih [length] bajtova. */
+    fun readHeader(header: ByteArray, length: Int)
+
+    /** Prvo mesto u [buffer] (gleda se prvih [length] bajtova), ili -1 kad ga nema. */
+    fun find(buffer: ByteArray, length: Int): Int
+
+    /** Trenutak snimka na mestu [at] (od početka snimka, u µs), ili -1 kad se ne zna. */
+    fun timeUs(buffer: ByteArray, at: Int): Long
+}
+
+/** Matroska: blokovi (Cluster) nose svoje vreme, u jedinici zapisanoj u zaglavlju. */
+internal class MkvLanding : LandingPoints {
+    private var timecodeScaleNs = MkvClusters.DEFAULT_TIMECODE_SCALE_NS
+    override val headerBytes = 8 * 1024
+    override val tailBytes = MkvClusters.HEADER_BYTES
+
+    override fun readHeader(header: ByteArray, length: Int) {
+        timecodeScaleNs = MkvClusters.timecodeScaleNs(header, length)
+    }
+
+    override fun find(buffer: ByteArray, length: Int): Int = MkvClusters.find(buffer, length)
+
+    override fun timeUs(buffer: ByteArray, at: Int): Long {
+        val timecode = MkvClusters.timecode(buffer, at)
+        return if (timecode < 0) -1 else timecode * timecodeScaleNs / 1_000
+    }
+}
+
+/**
+ * TS: paket koji počinje sliku ili zvuk nosi vreme (PTS); od vremena prvog takvog paketa u fajlu se
+ * računa koliko je prošlo. To prvo vreme se pamti po adresi, jer ponovna priprema ne kreće od početka.
+ */
+internal class TsLanding(private val key: String, private val state: ApproxSeekState) : LandingPoints {
+    override val headerBytes = TsPes.PACKET * 1024
+    override val tailBytes = TsPes.PACKET * 2
+
+    override fun readHeader(header: ByteArray, length: Int) {
+        val at = TsPes.find(header, length)
+        if (at >= 0) state.firstPts.putIfAbsent(key, TsPes.pts(header, at))
+    }
+
+    override fun find(buffer: ByteArray, length: Int): Int = TsPes.find(buffer, length)
+
+    override fun timeUs(buffer: ByteArray, at: Int): Long {
+        val first = state.firstPts[key] ?: return -1
+        val pts = TsPes.pts(buffer, at)
+        return if (pts < 0) -1 else TsPes.elapsedUs(first, pts)
+    }
+}
+
+/**
+ * Omotač oko matroska i TS čitača. Fajl sa indeksom (ili TS sa poznatim trajanjem) prolazi netaknut.
+ * Za fajl bez indeksa plejeru se umesto „ne može da se premotava” daje procena mesta ([SeekAnchors]);
+ * posle skoka se u podacima nađe prvo mesto sa vremenom ([LandingPoints]) i, ako je daleko od
+ * traženog, skoči se još jednom, bliže. Tek od mesta koje je dovoljno blizu podaci idu pravom čitaču.
  */
 @OptIn(UnstableApi::class)
 internal class ApproxSeekExtractor(
@@ -173,11 +238,11 @@ internal class ApproxSeekExtractor(
     private val state: ApproxSeekState,
     /** Server nije unapred odbio čitanje od sredine. */
     private val allowed: Boolean,
+    private val landing: LandingPoints,
 ) : Extractor {
 
     private var output: ExtractorOutput? = null
     private var length = C.LENGTH_UNSET.toLong()
-    private var timecodeScaleNs = MkvClusters.DEFAULT_TIMECODE_SCALE_NS
     private var headerRead = false
 
     /** Pravi čitač je javio da fajl nema indeks. */
@@ -231,13 +296,13 @@ internal class ApproxSeekExtractor(
         return result
     }
 
-    /** Jedinica vremena fajla stoji u zaglavlju; treba za čitanje vremena blokova posle skoka. */
+    /** Sa početka fajla se čita ono što treba za vreme mesta posle skoka (vidi [LandingPoints.readHeader]). */
     private fun readHeader(input: ExtractorInput) {
         headerRead = true
-        val header = ByteArray(HEADER_SCAN_BYTES)
+        val header = ByteArray(landing.headerBytes)
         val filled = peek(input, header)
         input.resetPeekPosition()
-        timecodeScaleNs = MkvClusters.timecodeScaleNs(header, filled)
+        landing.readHeader(header, filled)
     }
 
     private enum class Sync { READY, SEEK, END }
@@ -252,17 +317,16 @@ internal class ApproxSeekExtractor(
             input.resetPeekPosition()
             val filled = peek(input, scan)
             input.resetPeekPosition()
-            val at = MkvClusters.find(scan, filled)
+            val at = landing.find(scan, filled)
             if (at < 0) {
                 if (filled < scan.size) return Sync.END
-                input.skipFully(filled - MkvClusters.HEADER_BYTES)
+                input.skipFully(filled - landing.tailBytes)
                 continue
             }
+            val timeUs = landing.timeUs(scan, at)
             input.skipFully(at)
             val position = input.position
-            val timecode = MkvClusters.timecode(scan, at)
-            if (timecode < 0 || known == null) return Sync.READY
-            val timeUs = timecode * timecodeScaleNs / 1_000
+            if (timeUs < 0 || known == null) return Sync.READY
             known.add(position, timeUs)
             announceIfChanged()
             if (SeekLanding.isCloseEnough(timeUs, syncTargetUs) || corrections >= MAX_CORRECTIONS) return Sync.READY
@@ -371,7 +435,6 @@ internal class ApproxSeekExtractor(
 
     private companion object {
         const val SCAN_BYTES = 64 * 1024
-        const val HEADER_SCAN_BYTES = 8 * 1024
 
         /** Najviše ovoliko puta se posle skoka traži bliže mesto; svaki put je novi zahtev serveru. */
         const val MAX_CORRECTIONS = 4
@@ -396,22 +459,5 @@ internal class ApproxSeekMap(private val anchors: SeekAnchors, private val durat
     override fun getSeekPoints(timeUs: Long): SeekMap.SeekPoints {
         val time = timeUs.coerceIn(0, durationUs)
         return SeekMap.SeekPoints(SeekPoint(time, anchors.positionFor(time)))
-    }
-}
-
-/**
- * TS čitač bez izmena; samo javlja u informacijama o strimu kad film ili epizoda stižu bez veličine,
- * jer se tada ne zna trajanje i ne može da se premota.
- */
-@OptIn(UnstableApi::class)
-internal class TsSizeWatch(private val delegate: Extractor, private val state: ApproxSeekState) : Extractor by delegate {
-    private var checked = false
-
-    override fun read(input: ExtractorInput, seekPosition: PositionHolder): Int {
-        if (!checked) {
-            checked = true
-            if (state.vod && input.length == C.LENGTH_UNSET.toLong()) state.kind = SeekKind.NO_SIZE
-        }
-        return delegate.read(input, seekPosition)
     }
 }
