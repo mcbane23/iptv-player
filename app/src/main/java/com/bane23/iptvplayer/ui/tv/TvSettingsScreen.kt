@@ -33,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -196,6 +197,13 @@ fun TvSettingsScreen(
     val firstItemFocus = remember { FocusRequester() }
     val rowFocus = remember { List(choices.size) { FocusRequester() } }
     val optionFocus = remember { FocusRequester() }
+    // Poslednja stavka na kojoj je bio fokus u svakoj grupi: desno iz grupe se vraća na nju, a ne na
+    // prvu ili na stavku u istoj visini (Bane, 14. 12. 2026).
+    val lastItem = remember { mutableStateMapOf<SettingsGroup, Int>() }
+    val lastItemFocus = remember { FocusRequester() }
+    fun enterItems() {
+        if (!lastItemFocus.tryRequestFocus()) firstItemFocus.tryRequestFocus()
+    }
     // Red na kome je poslednji put pritisnut OK. Posle povratka sa podekrana (Kategorije, Roditeljska
     // kontrola, Trakt…) fokus se vraća na njega, a ne na grupu.
     var returnItem by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -455,8 +463,8 @@ fun TvSettingsScreen(
                             icon = group.icon,
                             trailing = "›",
                             selected = currentGroup == group,
-                            // OK ili desno ulazi u stavke grupe, uvek na prvu.
-                            onClick = { firstItemFocus.tryRequestFocus() },
+                            // OK ili desno ulazi u stavke grupe, na stavku sa koje se izašlo (prvi put na prvu).
+                            onClick = { enterItems() },
                             onFocused = {
                                 focusedChoice = GROUP_ROW - group.ordinal
                                 currentGroup = group
@@ -467,7 +475,7 @@ fun TvSettingsScreen(
                                 .focusRequester(groupFocus[group.ordinal])
                                 .onPreviewKeyEvent {
                                     if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight) {
-                                        firstItemFocus.tryRequestFocus()
+                                        enterItems()
                                         true
                                     } else {
                                         false
@@ -477,17 +485,24 @@ fun TvSettingsScreen(
                     }
                 }
 
-                // Sredina: stavke grupe na kojoj je fokus. Levo se uvek vraća na tu grupu.
+                // Sredina: stavke grupe na kojoj je fokus. Levo se uvek vraća na tu grupu, a desno na
+                // otvoren spisak vrednosti (na izabranu), nikad na red koji je slučajno u istoj visini.
                 Column(
                     modifier = Modifier
                         .weight(0.38f)
                         .onFocusChanged { inItems = it.hasFocus }
                         .onPreviewKeyEvent {
-                            if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionLeft) {
-                                currentGroup?.let { group -> groupFocus[group.ordinal].tryRequestFocus() }
-                                true
-                            } else {
-                                false
+                            if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (it.key) {
+                                Key.DirectionLeft -> {
+                                    currentGroup?.let { group -> groupFocus[group.ordinal].tryRequestFocus() }
+                                    true
+                                }
+                                Key.DirectionRight -> {
+                                    if (openChoice != null) optionFocus.tryRequestFocus()
+                                    true
+                                }
+                                else -> false
                             }
                         }
                         .verticalScroll(rememberScrollState()),
@@ -506,9 +521,17 @@ fun TvSettingsScreen(
                                 },
                                 onFocused = {
                                     focusedChoice = item.id
+                                    currentGroup?.let { group -> lastItem[group] = item.id }
                                     if (openChoice != item.id) openChoice = null
                                 },
                                 modifier = Modifier
+                                    .then(
+                                        if (item.id == currentGroup?.let { lastItem[it] }) {
+                                            Modifier.focusRequester(lastItemFocus)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
                                     .then(if (item.id == returnItem) Modifier.focusRequester(returnFocus) else Modifier)
                                     .then(if (index == 0) Modifier.focusRequester(firstItemFocus) else Modifier)
                                     .then(if (item.id >= 0) Modifier.focusRequester(rowFocus[item.id]) else Modifier)
@@ -526,10 +549,25 @@ fun TvSettingsScreen(
                 }
 
                 val open = openChoice
+                // Desno: spisak vrednosti. Levo (kao i Nazad) se uvek vraća tamo odakle je otvoren: sa
+                // vrednosti na mesta, a sa spiska na podešavanje koje ga je otvorilo.
                 Column(
                     modifier = Modifier
                         .weight(0.32f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .onPreviewKeyEvent {
+                            if (it.type != KeyEventType.KeyDown || it.key != Key.DirectionLeft) {
+                                return@onPreviewKeyEvent false
+                            }
+                            val current = openChoice ?: return@onPreviewKeyEvent false
+                            if (openSlot != null) {
+                                openSlot = null
+                            } else {
+                                rowFocus[current].tryRequestFocus()
+                                openChoice = null
+                            }
+                            true
+                        },
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     // Objašnjenje stoji van spiska koji se pomera, pa se vidi na kom god redu da je fokus.

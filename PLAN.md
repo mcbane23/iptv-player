@@ -996,6 +996,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Crna kao boja pozadine (Bane, 14. 12. 2026; telefon i TV): prekidač „Crna pozadina” je uklonjen, a
       „Crna” je sedma boja u „Boja pozadine”. Čuva se u istom ključu kao ranije (`black_theme`), pa ko je
       imao uključenu crnu posle ažuriranja ima izabranu Crnu, a uvoz i izvoz podešavanja rade i sa starijim verzijama.
+- [x] Levo-desno u TV podešavanjima (Bane, 14. 12. 2026): levo sa spiska vrednosti uvek vraća na podešavanje
+      koje ga je otvorilo (sa vrednosti mesta na mesta), desno sa tog podešavanja na izabranu vrednost, a
+      desno ili OK iz grupe na poslednju stavku te grupe (prvi put na prvu), nikad na red u istoj visini.
 - [x] Napomena o sadržaju i autor (Bane, 28. 11. 2026; telefon i TV): nova instalacija pri prvom pokretanju
       jednom dobija napomenu da je Glowbox samo plejer bez ikakvog sadržaja, sa „Prihvatam” i „Zatvori
       aplikaciju” (isto i posle brisanja podataka aplikacije, jer baza tada ne postoji); postojeći korisnici
