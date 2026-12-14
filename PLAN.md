@@ -988,6 +988,10 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Primer boje i teme na TV-u (Bane, 27. 11. 2026): u Podešavanja → Izgled spisak za „Boja aplikacije”
       i „Tema” ima krug u toj boji pre naziva (za temu boja kartica teme, sa tankim okvirom), a posle izbora
       ostaje otvoren da se odmah proba sledeća; Nazad ili levo ga zatvara.
+- [x] Jasniji nazivi u Izgledu (Bane, 14. 12. 2026; telefon i TV): „Tema” → „Boja pozadine”, „Boja
+      aplikacije” → „Boja isticanja”, „Veličina prikaza” → „Veličina interfejsa”, „Margine ekrana” →
+      „Razmak od ivica ekrana” (en: Background color, Accent color, Interface size, Screen edge spacing),
+      sa opisima i porukama koje ih pominju. Ponašanje isto.
 - [x] Napomena o sadržaju i autor (Bane, 28. 11. 2026; telefon i TV): nova instalacija pri prvom pokretanju
       jednom dobija napomenu da je Glowbox samo plejer bez ikakvog sadržaja, sa „Prihvatam” i „Zatvori
       aplikaciju” (isto i posle brisanja podataka aplikacije, jer baza tada ne postoji); postojeći korisnici
