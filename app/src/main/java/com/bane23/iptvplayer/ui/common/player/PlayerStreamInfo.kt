@@ -85,6 +85,7 @@ fun PlayerStreamInfo(player: Player, technical: VideoInfo, modifier: Modifier = 
             else unsupportedVideo.format(unplayedVideoLabel(unplayed.getTrackFormat(0)) ?: unknownFormat)
             // Vrsta fajla (npr. „avi”) pomaže da se vidi da li slike nema u fajlu ili je plejer ne ume da pročita.
             val container = audioFormat.containerMimeType?.substringAfter('/')?.removePrefix("x-")
+                ?: player.fileExtension()
             listOfNotNull(line, container).joinToString("  ·  ")
         } else {
             null
@@ -167,4 +168,10 @@ fun NoPictureMessage(noPicture: NoPicture?) {
         )
     }
     LaunchedEffect(noPicture) { AppMessages.show(text, long = true) }
+}
+
+/** Nastavak fajla iz linka (npr. „avi”), za čitače koji ne javljaju vrstu fajla; null ako ga nema. */
+private fun Player.fileExtension(): String? {
+    val name = currentMediaItem?.localConfiguration?.uri?.lastPathSegment ?: return null
+    return name.substringAfterLast('.', "").lowercase().takeIf { it.length in 2..4 && it.all(Char::isLetterOrDigit) }
 }
