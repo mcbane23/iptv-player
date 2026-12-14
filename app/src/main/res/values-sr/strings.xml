@@ -818,7 +818,7 @@
     <string name="screen_position_landscape">Uvek položeno</string>
     <string name="tv_rail_collapse">Samo ikonice</string>
     <string name="tv_rail_expand">Prikaži nazive u meniju</string>
-    <string name="settings_black_theme">Crna tema</string>
+    <string name="settings_black_theme">Crna pozadina</string>
     <string name="settings_black_theme_summary">Potpuno crna pozadina, bez sjaja. Prijatnije u mraku i štedi OLED ekran.</string>
     <string name="settings_classic_look">Klasičan izgled</string>
     <string name="settings_classic_look_summary">Bez staklenih efekata: neprovidne pločice i ravna pozadina, raspored ostaje isti. Brže na slabijim uređajima.</string>

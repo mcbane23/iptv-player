@@ -817,7 +817,7 @@
     <string name="screen_position_landscape">Always landscape</string>
     <string name="tv_rail_collapse">Icons only</string>
     <string name="tv_rail_expand">Show menu names</string>
-    <string name="settings_black_theme">Black theme</string>
+    <string name="settings_black_theme">Black background</string>
     <string name="settings_black_theme_summary">Pure black background, no glow. Easier in the dark and gentler on OLED screens.</string>
     <string name="settings_classic_look">Classic look</string>
     <string name="settings_classic_look_summary">No glass effects: solid tiles and a flat background, the layout stays the same. Faster on weaker devices.</string>
