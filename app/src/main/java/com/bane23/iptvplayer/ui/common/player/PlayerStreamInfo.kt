@@ -143,6 +143,7 @@ private fun Player.selectedFormat(trackType: Int): Format? {
 }
 
 /** Format video trake koja ne može da se pusti (npr. „MPEG-4 · 640×352”); null kad se ne zna ništa. */
+@OptIn(UnstableApi::class)
 internal fun unplayedVideoLabel(format: Format): String? = videoInfoLine(
     width = format.width,
     height = format.height,
