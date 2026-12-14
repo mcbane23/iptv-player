@@ -82,7 +82,8 @@ class SeriesDumpReceiver : BroadcastReceiver() {
                         "  $kind id=${cursor.getLong(0)} \"${cursor.getString(2)}\" tmdb=${cursor.getString(3)} " +
                             "godina=${cursor.getInt(4)} kategorija=${cursor.getString(5)}\n",
                     )
-                    if (kind.equals("SERIES", ignoreCase = true)) matches += cursor.getLong(0)
+                    // Spisak serija je u tabeli pod „series” ili zamenskim mestom „series…” (vidi VodCatalogStore.slot).
+                    if (kind.startsWith("series", ignoreCase = true) && cursor.getLong(0) !in matches) matches += cursor.getLong(0)
                 }
             }
             for (seriesId in matches) {
