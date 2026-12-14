@@ -1,10 +1,5 @@
 package com.bane23.iptvplayer.ui.tv
 
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,7 +31,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -126,21 +120,6 @@ fun TvSearchAllScreen(
         removed = null
     }
 
-    // Glasovna pretraga preko sistemskog prepoznavanja govora; aplikacija sama ništa ne snima.
-    val context = LocalContext.current
-    val voiceIntent = remember {
-        Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    }
-    val canVoice = remember { voiceIntent.resolveActivity(context.packageManager) != null }
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
-        if (result.resultCode == Activity.RESULT_OK && !spoken.isNullOrEmpty()) {
-            focusResults = true
-            viewModel.submit(spoken)
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -177,12 +156,6 @@ fun TvSearchAllScreen(
                     .onFocusChanged { if (it.isFocused) back.focused(FIELD_KEY) }
                     .tvFieldExit(),
             )
-            if (canVoice) {
-                TvButton(onClick = { runCatching { voice.launch(voiceIntent) } }) {
-                    Icon(AppIcons.Mic, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(text = stringResource(R.string.search_voice), modifier = Modifier.padding(start = 8.dp))
-                }
-            }
         }
         when {
             state.nothingFound -> TvEmptyState(icon = AppIcons.Search, text = stringResource(R.string.search_empty_vod))
