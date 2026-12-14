@@ -31,5 +31,10 @@
             android:name=".dev.HeapDumpReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+        <!-- Samo test verzija: odgovor provajdera za seriju, samo preko adb-a (vidi SeriesDumpReceiver). -->
+        <receiver
+            android:name=".dev.SeriesDumpReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>
