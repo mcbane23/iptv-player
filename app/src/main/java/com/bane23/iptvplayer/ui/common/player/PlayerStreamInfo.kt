@@ -81,8 +81,11 @@ fun PlayerStreamInfo(player: Player, technical: VideoInfo, modifier: Modifier = 
         // Zvuk ide bez slike: piše se koji video format uređaj ne može da prikaže, ili da ga snimak nema.
         val missingLine = if (videoFormat == null && audioFormat != null) {
             val unplayed = player.currentTracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }
-            if (unplayed == null) noVideo
+            val line = if (unplayed == null) noVideo
             else unsupportedVideo.format(unplayedVideoLabel(unplayed.getTrackFormat(0)) ?: unknownFormat)
+            // Vrsta fajla (npr. „avi”) pomaže da se vidi da li slike nema u fajlu ili je plejer ne ume da pročita.
+            val container = audioFormat.containerMimeType?.substringAfter('/')?.removePrefix("x-")
+            listOfNotNull(line, container).joinToString("  ·  ")
         } else {
             null
         }
