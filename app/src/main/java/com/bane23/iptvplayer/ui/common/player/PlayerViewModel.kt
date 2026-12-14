@@ -23,6 +23,7 @@ import com.bane23.iptvplayer.player.DecoderMode
 import com.bane23.iptvplayer.player.PlaybackState
 import com.bane23.iptvplayer.player.PlaybackStatus
 import com.bane23.iptvplayer.player.PlayerEngine
+import com.bane23.iptvplayer.ui.common.AppMessages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -115,7 +116,7 @@ class PlayerViewModel @Inject constructor(
 
     // Podešavanja su potrebna pre nego što se plejer napravi; čitanje iz DataStore-a je kratko.
     private val initialSettings = runBlocking { settings.playerSettings.first() }
-    private val engine = PlayerEngine(context, viewModelScope, initialSettings)
+    private val engine = PlayerEngine(context, viewModelScope, initialSettings, autoTunnel = true)
     val player get() = engine.player
     val playback: StateFlow<PlaybackState> = engine.state
 
@@ -198,6 +199,7 @@ class PlayerViewModel @Inject constructor(
     init {
         // Tajmer gašenja je istekao: kanal se pauzira, pa uređaj posle sam ugasi ekran.
         viewModelScope.launch { sleepTimer.expired.collect { engine.pause() } }
+        viewModelScope.launch { engine.tunnelAutoStarted.collect { AppMessages.show(context, R.string.player_tunnel_auto) } }
         watchPlaylistRefresh()
         watchSourceFailure()
         watchRelock()

@@ -174,6 +174,11 @@ class PlayerEngine(
     private val shared: Boolean = false,
     /** Mali bafer kao kod [shared], a ostalo kao obično: pregled kanala ne treba da skida unapred. */
     private val smallBuffer: Boolean = false,
+    /**
+     * Plejer na celom ekranu: kad uz izabran hardverski dekoder slika kasni za zvukom, sam prelazi na
+     * direktan (tunel) dekoder za taj sadržaj (Bane). Vidi [checkLateFrames].
+     */
+    private val autoTunnel: Boolean = false,
 ) {
 
     private val appContext = context.applicationContext
@@ -219,6 +224,19 @@ class PlayerEngine(
      * (Philips TV sa MediaTek čipom, Bane). Podešavanje dekodera se ne menja.
      */
     private var tunnelFallback = false
+
+    /** Plejer je sam uključio tunel za trenutni sadržaj, jer je slika kasnila; vidi [checkLateFrames]. */
+    private var tunnelAuto = false
+
+    /** Automatski prelaz na tunel je za trenutni sadržaj već iskorišćen ili ga je korisnik preduhitrio. */
+    private var tunnelAutoUsed = false
+
+    /** Poruka o automatskom prelazu čeka da se vidi da li je dekoder zaista krenuo u tunelu. */
+    private var tunnelAutoPending = false
+
+    /** Početak trenutnog prozora merenja kasnih slika (0 = nije počeo) i broj ispuštenih slika tada. */
+    private var lateWindowStartMs = 0L
+    private var lateWindowDropped = 0
 
     /** Zvuk koji se sada pušta ide neraspakovan ka TV-u ili pojačalu. */
     private var audioPassthrough = false
@@ -326,6 +344,11 @@ class PlayerEngine(
 
     /** Direktan dekoder je zapeo, pa plejer do kraja snimka koristi običan hardverski. */
     val tunnelDropped: SharedFlow<Unit> = _tunnelDropped.asSharedFlow()
+
+    private val _tunnelAutoStarted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Slika je kasnila uz hardverski dekoder, pa plejer za ovaj sadržaj koristi direktan. */
+    val tunnelAutoStarted: SharedFlow<Unit> = _tunnelAutoStarted.asSharedFlow()
 
     /** Koji je po redu pokušaj oporavka od zastoja u toku; 0 dok sadržaj teče. */
     private var stallStep = 0
@@ -437,6 +460,11 @@ class PlayerEngine(
                     ),
                 )
             }
+            if (tunnelAutoPending) {
+                tunnelAutoPending = false
+                // Poruka samo ako je tunel zaista uključen; neki uređaji ga za ovaj zvuk ili sliku ne podrže.
+                if (videoTunneled) _tunnelAutoStarted.tryEmit(Unit)
+            }
         }
 
         override fun onVideoInputFormatChanged(
@@ -490,6 +518,8 @@ class PlayerEngine(
      */
     private fun watchVideoCounters(playing: Boolean) {
         statsJob?.cancel()
+        // Kasne slike se mere samo dok slika neprekidno ide: zastoj, pauza i skok počinju novo merenje.
+        lateWindowStartMs = 0
         statsJob = if (playing) {
             scope.launch {
                 while (true) {
@@ -518,6 +548,51 @@ class PlayerEngine(
         val video = _state.value.video
         if (video.droppedFrames != dropped || video.keyframeSkips != skips) {
             _state.update { it.copy(video = it.video.copy(droppedFrames = dropped, keyframeSkips = skips)) }
+        }
+        if (player.isPlaying) checkLateFrames(dropped)
+    }
+
+    /**
+     * Hardverski dekoder ne stiže: slika kasni za zvukom, pa plejer ispušta slike iako mreža stiže
+     * (zastoj zbog mreže prekida merenje). Tada se sadržaj priprema iznova sa direktnim (tunel)
+     * dekoderom, kod kog uređaj sam usklađuje sliku sa zvukom; to je rešilo seckanje serija na XGIMI
+     * projektoru (Bane). Jednom po sadržaju, i samo kad uređaj ima takav dekoder za ovaj format.
+     */
+    private fun checkLateFrames(dropped: Int) {
+        if (!lateFramesWatched()) return
+        val now = SystemClock.elapsedRealtime()
+        if (lateWindowStartMs == 0L || dropped < lateWindowDropped || now - lastSeekMs < LATE_SEEK_GRACE_MS) {
+            lateWindowStartMs = now
+            lateWindowDropped = dropped
+            return
+        }
+        if (dropped - lateWindowDropped >= LATE_FRAMES_LIMIT) {
+            lateWindowStartMs = 0
+            tunnelAutoUsed = true
+            if (!tunnelDecoderAvailable()) return
+            tunnelAuto = true
+            tunnelAutoPending = true
+            applyTunneling()
+            prepareAgain()
+        } else if (now - lateWindowStartMs >= LATE_WINDOW_MS) {
+            lateWindowStartMs = now
+            lateWindowDropped = dropped
+        }
+    }
+
+    private fun lateFramesWatched(): Boolean {
+        if (!autoTunnel || shared || smallBuffer || decoderMode != DecoderMode.AUTO) return false
+        if (tunnelAutoUsed || tunnelFallback || speedChanged || source == null || seekBlocked) return false
+        val video = _state.value.video
+        return !video.software && !video.tunneled
+    }
+
+    private fun tunnelDecoderAvailable(): Boolean {
+        val mime = player.videoFormat?.sampleMimeType ?: return false
+        return try {
+            MediaCodecUtil.getDecoderInfos(mime, false, true).isNotEmpty()
+        } catch (e: MediaCodecUtil.DecoderQueryException) {
+            false
         }
     }
 
@@ -580,8 +655,11 @@ class PlayerEngine(
             frameRateMeter.reset()
             networkMeter.reset()
             adaptiveLoadControl?.slowNetwork = false
-            if (tunnelFallback) {
+            tunnelAutoUsed = false
+            tunnelAutoPending = false
+            if (tunnelFallback || tunnelAuto) {
                 tunnelFallback = false
+                tunnelAuto = false
                 applyTunneling()
             }
         }
@@ -802,9 +880,13 @@ class PlayerEngine(
      * ili epizoda nastavljaju sa istog mesta.
      */
     fun setDecoder(mode: DecoderMode) {
-        if (decoderMode == mode) return
+        // Ručni izbor u toku gledanja važi umesto automatskog prelaza na direktan, i za ostatak sadržaja.
+        if (decoderMode == mode && !tunnelAuto) return
         decoderMode = mode
         tunnelFallback = false
+        tunnelAuto = false
+        tunnelAutoUsed = true
+        tunnelAutoPending = false
         applyTunneling()
         // Sadržaj koji ne može da se premotava bi krenuo od početka; novi dekoder važi od sledećeg puštanja.
         if (source == null || seekBlocked) return
@@ -846,7 +928,8 @@ class PlayerEngine(
     }
 
     private fun tunnelRequested(): Boolean =
-        !shared && !speedChanged && !tunnelHeldForPause && !tunnelFallback && decoderMode == DecoderMode.TUNNEL
+        !shared && !speedChanged && !tunnelHeldForPause && !tunnelFallback &&
+            (decoderMode == DecoderMode.TUNNEL || tunnelAuto)
 
     fun release() {
         PlaybackActivity.set(this, false)
@@ -1372,6 +1455,16 @@ class PlayerEngine(
         const val STALL_TIMEOUT_MS = 5_000L
         const val STALL_SKIP_MS = 2_000L
         const val MAX_STALL_STEPS = 4
+
+        /**
+         * Ovoliko ispuštenih slika u [LATE_WINDOW_MS] neprekidnog gledanja znači da hardverski dekoder ne
+         * stiže (projektor: oko 3 u sekundi; kad sve radi, skoro nijedna).
+         */
+        const val LATE_FRAMES_LIMIT = 25
+        const val LATE_WINDOW_MS = 10_000L
+
+        /** Posle skoka plejer ionako ispusti nekoliko slika, pa se tada ne meri. */
+        const val LATE_SEEK_GRACE_MS = 3_000L
 
         /** Najmanje bajtova za [STALL_TIMEOUT_MS] da bi se smatralo da podaci još stižu (oko 50 kbit/s). */
         const val MIN_STALL_PROGRESS_BYTES = 32 * 1024L

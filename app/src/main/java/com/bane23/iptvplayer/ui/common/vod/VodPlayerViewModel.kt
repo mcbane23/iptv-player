@@ -182,7 +182,7 @@ class VodPlayerViewModel @Inject constructor(
 
     // Podešavanja su potrebna pre nego što se plejer napravi; čitanje iz DataStore-a je kratko.
     private val playerSettings = runBlocking { settings.playerSettings.first() }
-    private val engine = PlayerEngine(context, viewModelScope, playerSettings)
+    private val engine = PlayerEngine(context, viewModelScope, playerSettings, autoTunnel = true)
 
     /** Korak dugmadi napred i nazad, iz podešavanja. */
     val seekStepMs: Long = playerSettings.seekStepSeconds * 1_000L
@@ -270,6 +270,7 @@ class VodPlayerViewModel @Inject constructor(
         viewModelScope.launch { engine.seekLost.collect { AppMessages.show(context, R.string.vod_seek_unavailable) } }
         viewModelScope.launch { engine.stallSkipped.collect { AppMessages.show(context, R.string.vod_stall_skipped) } }
         viewModelScope.launch { engine.tunnelDropped.collect { AppMessages.show(context, R.string.vod_tunnel_dropped) } }
+        viewModelScope.launch { engine.tunnelAutoStarted.collect { AppMessages.show(context, R.string.player_tunnel_auto) } }
         // Kad se epizoda završi, kreće sledeća.
         viewModelScope.launch {
             playback.map { it.ended }.distinctUntilChanged().collect { ended ->
