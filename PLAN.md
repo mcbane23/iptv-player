@@ -1095,6 +1095,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       dodato”, verzije i Trakt čitaju samo ono što prikazuju, a ceo spisak ne ostaje u memoriji; pretraga kanala
       uz promašeno slovo preko kolone `searchName`, bez učitavanja svih naziva. Podešavanje „Čuvaj filmove i
       serije na uređaju” je uklonjeno: spiskovi se uvek čuvaju i osvežavaju zajedno sa listom
+- [x] Dekoder (Bane, 14. 12. 2026): redosled Softverski, Hardverski, Hardverski (direktan) u podešavanjima i
+      plejeru. Uz Hardverski plejer sam prelazi na direktan za taj sadržaj kad slika kasni za zvukom (25+ ispuštenih
+      slika za 10 s neprekidnog gledanja), jednom po sadržaju, uz kratku poruku; ne u prikazu više kanala ni pregledu.
 
 ## 7. Testiranje
 

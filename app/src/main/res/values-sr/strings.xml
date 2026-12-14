@@ -200,6 +200,7 @@
     <string name="vod_progress">%1$s od %2$s</string>
     <string name="vod_seek_unavailable">Ovaj snimak ne može da se premotava</string>
     <string name="vod_tunnel_dropped">Direktan dekoder je zapeo, snimak ide hardverskim</string>
+    <string name="player_tunnel_auto">Slika je kasnila, uključen je direktan dekoder</string>
     <string name="vod_stall_skipped">Snimak je zastao, preskočene su 2 sekunde</string>
     <string name="vod_fetching_position">Učitavam poziciju…</string>
     <string name="vod_resumed_from_other_device">Nastavljeno od %1$s, gde je stalo na drugom uređaju</string>
@@ -242,7 +243,7 @@
     <string name="buffer_normal">Običan</string>
     <string name="buffer_large">Veliki</string>
     <string name="settings_decoder">Dekoder</string>
-    <string name="settings_decoder_summary">Hardverski je najbrži. Crna ili zelena slika: probaj softverski. Slika staje, a zvuk ide: probaj „Hardverski (direktan)”.</string>
+    <string name="settings_decoder_summary">Crna ili zelena slika: probaj softverski. Hardverski je najbrži; kad slika kasni za zvukom, sam prelazi na direktan.</string>
     <string name="decoder_auto">Hardverski</string>
     <string name="decoder_software">Softverski</string>
     <string name="decoder_tunnel">Hardverski (direktan)</string>

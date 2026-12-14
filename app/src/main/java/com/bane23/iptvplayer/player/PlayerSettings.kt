@@ -3,13 +3,16 @@ package com.bane23.iptvplayer.player
 /** Koliko sadržaja plejer učita unapred. Manji bafer brže kreće, veći bolje podnosi slabu vezu. */
 enum class BufferSize { SMALL, NORMAL, LARGE }
 
-/** Koji dekoder plejer bira prvi. */
+/**
+ * Koji dekoder plejer bira prvi. Redosled je i redosled u podešavanjima i u plejeru, od najslabijeg do
+ * najdirektnijeg (Bane); izbor se pamti po imenu, pa promena redosleda ne menja sačuvan izbor.
+ */
 enum class DecoderMode {
-    /** Hardverski dekoder uređaja, a softverski samo ako hardverski ne može. */
-    AUTO,
-
     /** Prvo softverski dekoder; pomaže kad hardverski daje crnu ili iskidanu sliku. */
     SOFTWARE,
+
+    /** Hardverski dekoder uređaja, a softverski samo ako hardverski ne može. */
+    AUTO,
 
     /**
      * Hardverski dekoder u tunel režimu: uređaj sam usklađuje sliku sa zvukom, umesto plejera.

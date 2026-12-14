@@ -202,6 +202,7 @@
     <string name="vod_seek_unavailable">Seeking is not available for this video</string>
     <string name="vod_duration_unknown" translatable="false">--:--</string>
     <string name="vod_tunnel_dropped">Direct decoder got stuck, switched to hardware</string>
+    <string name="player_tunnel_auto">Picture was lagging, switched to the direct decoder</string>
     <string name="vod_stall_skipped">The video stalled, skipped 2 seconds</string>
     <string name="vod_fetching_position">Loading position…</string>
     <string name="vod_resumed_from_other_device">Continued from %1$s, where you stopped on another device</string>
@@ -244,7 +245,7 @@
     <string name="buffer_normal">Normal</string>
     <string name="buffer_large">Large</string>
     <string name="settings_decoder">Decoder</string>
-    <string name="settings_decoder_summary">Hardware is fastest. Black or green picture: try software. Picture freezes while sound plays: try \"Hardware (direct)\".</string>
+    <string name="settings_decoder_summary">Black or green picture: try software. Hardware is fastest; when the picture lags behind the sound, it switches to direct by itself.</string>
     <string name="decoder_auto">Hardware</string>
     <string name="decoder_software">Software</string>
     <string name="decoder_tunnel">Hardware (direct)</string>
