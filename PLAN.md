@@ -845,7 +845,7 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       - [x] Uklonjeno (Bane, 14. 12. 2026): nepouzdano i nedosledno zavisno od daljinskog i sistemskog
         prepoznavanja govora, teško za običnog korisnika. Nema dugmeta „Glasom” ni upita za prepoznavanje govora
 - [x] Nedavne pretrage (Bane, 20. 11. 2026; zajednička pretraga, telefon i TV): dok je polje prazno vidi se
-      poslednjih 8 upita, izbor odmah traži, uz „Obriši”. Upit se pamti kad se potvrdi na tastaturi, izgovori
+      poslednjih 8 upita, izbor odmah traži, uz „Obriši”. Upit se pamti kad se potvrdi na tastaturi
       ili kad se otvori neki rezultat. Čuva se samo na uređaju
 - [x] Brži start i prvo listanje (Bane, 20. 11. 2026): uz profile biblioteka, koje je APK već nosio, dodat je
       profil za kod same aplikacije (`app/src/main/baseline-prof.txt`, jedno pravilo za ceo paket). Android ga
