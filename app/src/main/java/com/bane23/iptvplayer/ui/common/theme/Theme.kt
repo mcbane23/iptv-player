@@ -70,21 +70,19 @@ private val TvType = TvTypography().run {
 
 /**
  * Tamna tema aplikacije sa akcentnom bojom [accent] koju bira korisnik i bojama pozadine iz [theme].
- * Postavlja i Material3 (telefon) i TV Material temu. Sa [black] je pozadina potpuno crna (za OLED
- * ekrane i mračnu sobu), a površine su za nijansu tamnije. Sa [classic] je izgled bez stakla (vidi
+ * Postavlja i Material3 (telefon) i TV Material temu. Sa [classic] je izgled bez stakla (vidi
  * [Glass.classic]).
  */
 @Composable
 fun IptvTheme(
     accent: AccentColor = AccentColor.DEFAULT,
     theme: AppTheme = AppTheme.DEFAULT,
-    black: Boolean = false,
     classic: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val background = if (black) BlackBackground else theme.background
-    val surface = if (black) BlackSurface else theme.surface
-    val surfaceVariant = if (black) BlackSurfaceVariant else theme.surfaceVariant
+    val background = theme.background
+    val surface = theme.surface
+    val surfaceVariant = theme.surfaceVariant
     // Izgled bez stakla: pomoćnici iz Glass.kt čitaju ovo stanje, pa se postavlja pre crtanja sadržaja.
     // Obična pločica je kao red u spisku pre „Stakla” (60% boje površine preko pozadine), ali neprovidna.
     remember(classic, background, surfaceVariant) {
@@ -95,7 +93,7 @@ fun IptvTheme(
     }
     // Dijalozi, meniji, kartice i dugmad za izbor iz Material biblioteke prate temu i boju aplikacije
     // (podrazumevane su sivo-ljubičaste), da se nijedan deo ne izdvaja iz izgleda „Staklo”.
-    val mobileColors = remember(accent, theme, black) {
+    val mobileColors = remember(accent, theme) {
         val tint = accent.color.copy(alpha = Glass.SELECTED_FILL).compositeOver(surface)
         MobileColors.copy(
             primary = accent.color,
@@ -120,11 +118,10 @@ fun IptvTheme(
             outlineVariant = Color.White.copy(alpha = 0.12f).compositeOver(background),
         )
     }
-    val tvColors = remember(accent, theme, black) {
+    val tvColors = remember(accent, theme) {
         TvColors.copy(primary = accent.color, background = background, surface = surface, surfaceVariant = surfaceVariant)
     }
-    // Crna tema zadržava sive obrise, kao i pre.
-    val placeholders = if (black) GrayPlaceholders else theme.placeholders
+    val placeholders = theme.placeholders
     MaterialTheme(colorScheme = mobileColors, typography = MobileType, shapes = MobileShapes) {
         TvMaterialTheme(colorScheme = tvColors, typography = TvType) {
             CompositionLocalProvider(LocalPlaceholderColors provides placeholders, content = content)

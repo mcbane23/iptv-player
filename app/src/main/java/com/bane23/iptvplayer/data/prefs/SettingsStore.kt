@@ -455,12 +455,8 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
         dataStore.edit { it[PAUSE_INFO] = enabled }
     }
 
-    /** Crna tema: potpuno crna pozadina umesto tamnosive, bez sjaja u uglu. */
+    /** Crna pozadina (izbor „Crna” u Boja pozadine); menja se preko [setBackground]. */
     val blackTheme: Flow<Boolean> = dataStore.data.map { it[BLACK_THEME] ?: false }.distinctUntilChanged()
-
-    suspend fun setBlackTheme(enabled: Boolean) {
-        dataStore.edit { it[BLACK_THEME] = enabled }
-    }
 
     /**
      * Klasičan izgled, bez stakla: neprovidne pločice i ravna pozadina. Isključen dok ga korisnik ne
@@ -476,8 +472,20 @@ class SettingsStore @Inject constructor(@ApplicationContext context: Context) {
     /** Ime teme aplikacije koju je korisnik izabrao (vidi `AppTheme`), ili null za podrazumevanu. */
     val appTheme: Flow<String?> = dataStore.data.map { it[APP_THEME] }.distinctUntilChanged()
 
-    suspend fun setAppTheme(name: String) {
-        dataStore.edit { it[APP_THEME] = name }
+    /**
+     * Boja pozadine sa spiska (ime iz `AppTheme`). Crna se i dalje čuva kao stari prekidač [BLACK_THEME],
+     * a ostale boje kao [APP_THEME] uz isključen prekidač, da ranije sačuvana i izvezena podešavanja
+     * daju istu pozadinu i u starijim verzijama.
+     */
+    suspend fun setBackground(name: String) {
+        dataStore.edit {
+            if (name == "BLACK") {
+                it[BLACK_THEME] = true
+            } else {
+                it[BLACK_THEME] = false
+                it[APP_THEME] = name
+            }
+        }
     }
 
     /**

@@ -7,8 +7,9 @@ import com.bane23.iptvplayer.R
 
 /**
  * Tema aplikacije koju korisnik bira u Podešavanjima: boje pozadine i površina. U podešavanjima se
- * čuva ime vrednosti, zato se postojeća imena ne menjaju. Crna tema je poseban prekidač i preko bilo
- * koje od ovih stavlja potpuno crnu pozadinu.
+ * čuva ime vrednosti, zato se postojeća imena ne menjaju. [BLACK] je potpuno crna pozadina (OLED, mračna
+ * soba); čuva se kao stari prekidač „Crna tema” (vidi `SettingsStore.setBackground`), da uvoz i izvoz
+ * podešavanja ostanu usklađeni sa starijim verzijama.
  */
 enum class AppTheme(
     val background: Color,
@@ -22,6 +23,7 @@ enum class AppTheme(
     MIDNIGHT(MidnightBackground, MidnightSurface, MidnightSurfaceVariant, MidnightPlaceholders),
     FOREST(ForestBackground, ForestSurface, ForestSurfaceVariant, ForestPlaceholders),
     BURGUNDY(BurgundyBackground, BurgundySurface, BurgundySurfaceVariant, BurgundyPlaceholders),
+    BLACK(BlackBackground, BlackSurface, BlackSurfaceVariant, GrayPlaceholders),
     ;
 
     companion object {
@@ -48,5 +50,6 @@ fun AppTheme.label(): String = stringResource(
         AppTheme.MIDNIGHT -> R.string.theme_midnight
         AppTheme.FOREST -> R.string.theme_forest
         AppTheme.BURGUNDY -> R.string.theme_burgundy
+        AppTheme.BLACK -> R.string.theme_black
     },
 )

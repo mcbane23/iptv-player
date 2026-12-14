@@ -103,7 +103,6 @@ fun TvSettingsScreen(
     val autoNextEpisode by viewModel.autoNextEpisode.collectAsStateWithLifecycle()
     val channelRules by viewModel.channelRules.collectAsStateWithLifecycle()
     val watchNext by viewModel.watchNext.collectAsStateWithLifecycle()
-    val blackTheme by viewModel.blackTheme.collectAsStateWithLifecycle()
     val classicLook by viewModel.classicLook.collectAsStateWithLifecycle()
     val channelPreview by viewModel.tvChannelPreview.collectAsStateWithLifecycle()
     val vodPreview by viewModel.tvVodPreview.collectAsStateWithLifecycle()
@@ -329,9 +328,6 @@ fun TvSettingsScreen(
 
         // Tema se bira sa spiska, kao i ostala podešavanja sa vrednostima.
         SettingsGroup.LOOK -> choiceItems(SettingsGroup.LOOK) + listOf(
-            TvItem(BLACK_THEME_ROW, stringResource(R.string.settings_black_theme), checked = blackTheme) {
-                viewModel.setBlackTheme(!blackTheme)
-            },
             TvItem(CLASSIC_LOOK_ROW, stringResource(R.string.settings_classic_look), checked = classicLook) {
                 viewModel.setClassicLook(!classicLook)
             },
@@ -686,7 +682,6 @@ private fun FocusedSummary(
         VOD_PREVIEW_ROW -> stringResource(R.string.settings_tv_vod_preview_summary)
         UPDATE_CHECK_ROW -> stringResource(R.string.update_check_summary)
         RESUME_ROW -> stringResource(R.string.settings_resume_last_summary)
-        BLACK_THEME_ROW -> stringResource(R.string.settings_black_theme_summary)
         CLASSIC_LOOK_ROW -> stringResource(R.string.settings_classic_look_summary)
         WEATHER_CITY_ROW -> stringResource(R.string.settings_weather_city_summary)
         PAUSE_INFO_ROW -> stringResource(R.string.settings_pause_info_summary)
@@ -746,7 +741,6 @@ private const val TV_PREVIEW_ROW = -15
 private const val VOD_PREVIEW_ROW = -16
 private const val UPDATE_CHECK_ROW = -17
 private const val WATCH_NEXT_ROW = -18
-private const val BLACK_THEME_ROW = -19
 private const val PAUSE_INFO_ROW = -20
 private const val REMOTE_BUTTONS_ROW = -21
 private const val CRASH_REPORT_ROW = -23

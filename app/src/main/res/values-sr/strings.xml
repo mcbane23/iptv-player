@@ -804,13 +804,14 @@
     <string name="settings_version">Verzija</string>
     <string name="settings_version_summary">Ažuriranja stižu preko Google Play-a.</string>
     <string name="settings_theme">Boja pozadine</string>
-    <string name="settings_theme_summary">Boja pozadine i površina iza teksta: siva, teget, grafit, ponoć, šuma ili bordo.</string>
+    <string name="settings_theme_summary">Boja pozadine i površina iza teksta: siva, teget, grafit, ponoć, šuma, bordo ili crna. Crna je bez sjaja, prijatnija u mraku i štedi OLED ekran.</string>
     <string name="theme_gray">Siva</string>
     <string name="theme_navy">Teget</string>
     <string name="theme_graphite">Grafit</string>
     <string name="theme_midnight">Ponoć</string>
     <string name="theme_forest">Šuma</string>
     <string name="theme_burgundy">Bordo</string>
+    <string name="theme_black">Crna</string>
     <string name="settings_screen_position">Položaj ekrana</string>
     <string name="settings_screen_position_summary">Kako je aplikacija okrenuta; „uvek” važi i kad je rotacija na telefonu zaključana</string>
     <string name="screen_position_auto">Automatski (prati telefon)</string>
@@ -818,8 +819,6 @@
     <string name="screen_position_landscape">Uvek položeno</string>
     <string name="tv_rail_collapse">Samo ikonice</string>
     <string name="tv_rail_expand">Prikaži nazive u meniju</string>
-    <string name="settings_black_theme">Crna pozadina</string>
-    <string name="settings_black_theme_summary">Potpuno crna pozadina, bez sjaja. Prijatnije u mraku i štedi OLED ekran.</string>
     <string name="settings_classic_look">Klasičan izgled</string>
     <string name="settings_classic_look_summary">Bez staklenih efekata: neprovidne pločice i ravna pozadina, raspored ostaje isti. Brže na slabijim uređajima.</string>
     <string name="player_sources">Izvori</string>

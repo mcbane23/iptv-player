@@ -131,7 +131,6 @@ fun MobileSettingsScreen(
     }
     val accentColor by viewModel.accentColor.collectAsStateWithLifecycle()
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
-    val blackTheme by viewModel.blackTheme.collectAsStateWithLifecycle()
     val classicLook by viewModel.classicLook.collectAsStateWithLifecycle()
     val uiScale = UiScale.fromName(viewModel.uiScale.collectAsStateWithLifecycle().value, isTv = false)
     val screenPosition by viewModel.screenPosition.collectAsStateWithLifecycle()
@@ -357,12 +356,6 @@ fun MobileSettingsScreen(
                                 // Tema se bira sa spiska, kao i ostala podešavanja sa vrednostima.
                                 choiceRows(false)
                                 AccentColorRow(selected = accentColor, onSelect = viewModel::setAccentColor)
-                                SettingsSwitchRow(
-                                    title = stringResource(R.string.settings_black_theme),
-                                    summary = stringResource(R.string.settings_black_theme_summary),
-                                    checked = blackTheme,
-                                    onChange = viewModel::setBlackTheme,
-                                )
                                 SettingsSwitchRow(
                                     title = stringResource(R.string.settings_classic_look),
                                     summary = stringResource(R.string.settings_classic_look_summary),
