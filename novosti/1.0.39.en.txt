@@ -1,0 +1,13 @@
+Faster movie and series search, closest matches first even with a typo
+Live starts from recently watched channels, then favorites
+TV Live: the small preview starts only on OK, a second OK opens full screen
+The PIN pad appears right away when unlocking a category
+"Loading…" shown while data is read, and faster database work
+Guide: Back goes to the top bar; manual guide matching removed
+Episodes with unknown duration: time is shown and approximate seeking works
+Clearer option names in Look; Black is now a background color
+TV settings: Left and Right take you back where you came from
+TV playlists: Down leads into the list's options
+Voice search removed on TV
+A notice when a video has no picture; Stream info also says why
+New decoder order and automatic switch to direct when the picture lags

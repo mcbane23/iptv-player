@@ -1,0 +1,13 @@
+Brža pretraga filmova i serija, bliži pogoci prvi i kad je u upitu greška
+Uživo na startu kreće od nedavno gledanih, pa od omiljenih
+TV Uživo: mali pregled kreće tek na OK, drugi OK otvara ceo ekran
+PIN se odmah pojavljuje pri otključavanju kategorije
+Poruka „Učitavanje…” dok se podaci čitaju i brži rad sa bazom
+Vodič: Nazad vodi na gornju traku; uklonjeno ručno uparivanje vodiča
+Epizode bez poznatog trajanja: prikazano vreme i približno premotavanje
+Jasniji nazivi opcija u Izgledu; Crna je sada boja pozadine
+TV podešavanja: levo i desno vraćaju tamo odakle ste došli
+TV liste: Dole vodi na opcije liste
+Uklonjena pretraga glasom na TV-u
+Poruka kad snimak nema sliku; Informacije o strimu kažu i zašto
+Novi redosled dekodera i sam prelaz na direktan kad slika kasni
