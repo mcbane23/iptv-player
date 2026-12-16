@@ -441,6 +441,10 @@
         <item quantity="other">Nalog kod provajdera dozvoljava %1$d strimova istovremeno. Više kanala odjednom može da secka ili da se prekida.</item>
     </plurals>
     <string name="multiview_pick">Izaberi kanal</string>
+    <string name="multiview_search">Pretraži kanale i kategorije</string>
+    <string name="multiview_add_channel">Dodaj u Više kanala</string>
+    <string name="multiview_section_categories">Kategorije</string>
+    <string name="multiview_no_match">Ništa nije pronađeno</string>
     <string name="multiview_failed">Kanal ne radi. Pritisni za novi pokušaj.</string>
 
     <!-- Ažuriranje aplikacije -->

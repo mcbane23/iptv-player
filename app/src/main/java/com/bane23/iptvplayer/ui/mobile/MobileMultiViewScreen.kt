@@ -1,6 +1,13 @@
 package com.bane23.iptvplayer.ui.mobile
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.paging.LoadState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -316,6 +323,7 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
     val favoriteLists by viewModel.favoriteLists.collectAsStateWithLifecycle()
     val favoritesName = stringResource(R.string.category_favorites)
     val channels = viewModel.pickerChannels.collectAsLazyPagingItems()
+    val keyboard = LocalSoftwareKeyboardController.current
     AppScaffold { padding ->
         Column(
             modifier = Modifier
@@ -326,22 +334,58 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
                 title = picker.categoryName ?: stringResource(R.string.multiview_pick),
                 onBack = { viewModel.pickerBack() },
             )
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                if (picker.categoryId == null) {
-                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija; prazni Omiljeni se ne nude.
-                    if (favoriteCount > 0) {
-                        item(key = ChannelGroups.FAVORITES) {
-                            PickerRow(favoritesName, favoriteCount.toString()) {
-                                viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+            val query by viewModel.pickerQuery.collectAsStateWithLifecycle()
+            val results = viewModel.pickerSearch.collectAsLazyPagingItems()
+            val text = query.trim()
+            if (picker.categoryId == null) {
+                // Pretraga kanala kroz celu listu i kategorija po nazivu, iznad spiska kategorija.
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = viewModel::setPickerQuery,
+                    placeholder = { Text(stringResource(R.string.multiview_search)) },
+                    leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
+                    trailingIcon = if (query.isEmpty()) {
+                        null
+                    } else {
+                        {
+                            IconButton(onClick = { viewModel.setPickerQuery("") }) {
+                                Icon(AppIcons.Close, contentDescription = stringResource(R.string.vod_search_clear))
                             }
                         }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            LazyColumn(modifier = Modifier.fillMaxSize().imePadding()) {
+                if (picker.categoryId == null && text.isNotEmpty()) {
+                    val lists = favoriteLists.filter { it.name.contains(text, ignoreCase = true) }
+                    val matched = categories.filter { it.name.contains(text, ignoreCase = true) }
+                    if (lists.isNotEmpty() || matched.isNotEmpty()) {
+                        item(key = "title-categories") { SectionTitle(stringResource(R.string.multiview_section_categories)) }
                     }
-                    items(favoriteLists, key = { it.groupId }) { list ->
+                    items(lists, key = { it.groupId }) { list ->
                         PickerRow(list.name, list.channelCount.toString()) { viewModel.pickGroup(list.groupId, list.name) }
                     }
-                    items(categories, key = { it.id }) { category ->
+                    items(matched, key = { it.id }) { category ->
                         PickerRow(category.name, category.channelCount.toString()) { viewModel.pickCategory(category) }
                     }
+                    if (results.itemCount > 0) {
+                        item(key = "title-channels") { SectionTitle(stringResource(R.string.search_group_channels)) }
+                    }
+                    items(count = results.itemCount, key = results.itemKey { "channel-${it.id}" }) { index ->
+                        val channel = results[index]
+                        MobileChannelRow(channel = channel, onClick = { channel?.let(viewModel::pickChannel) })
+                    }
+                    val loading = results.loadState.refresh is LoadState.Loading
+                    if (!loading && results.itemCount == 0 && lists.isEmpty() && matched.isEmpty()) {
+                        item(key = "empty") { SectionTitle(stringResource(R.string.multiview_no_match)) }
+                    }
+                } else if (picker.categoryId == null) {
                 } else {
                     items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
                         // Isti red kao na Uživo: broj, logo, naziv i šta je sada na programu.
@@ -378,4 +422,15 @@ private fun PickerRow(text: String, trailing: String?, onClick: () -> Unit) {
             )
         }
     }
+}
+
+/** Naslov grupe u rezultatima pretrage (Kategorije, Kanali). */
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+    )
 }

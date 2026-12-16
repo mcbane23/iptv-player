@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import com.bane23.iptvplayer.ui.common.lock.channel
 import com.bane23.iptvplayer.ui.common.lock.LockAction
 import com.bane23.iptvplayer.ui.common.lock.rememberLockMenu
+import com.bane23.iptvplayer.ui.common.multiview.MultiViewAddViewModel
 import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
 import com.bane23.iptvplayer.ui.common.AppMessages
 import androidx.compose.foundation.background
@@ -140,6 +141,7 @@ fun TvLiveTvScreen(
     onUnlock: () -> Unit,
     onCategories: () -> Unit = {},
     onArchive: (channelId: Long) -> Unit = {},
+    onMultiView: () -> Unit = {},
     viewModel: LiveTvViewModel = hiltViewModel(),
     channelsViewModel: ChannelListViewModel = hiltViewModel(),
     previewViewModel: ChannelPreviewViewModel = hiltViewModel(),
@@ -353,6 +355,7 @@ fun TvLiveTvScreen(
         pendingRecent = null
     }
     var scheduleChannel by remember { mutableStateOf<Channel?>(null) }
+    val multiView: MultiViewAddViewModel = hiltViewModel()
     menuChannel?.let { channel ->
         val inRecent = selectedCategory == ChannelGroups.RECENT
         val channelLock = lockMenu.channel(channel)
@@ -369,6 +372,11 @@ fun TvLiveTvScreen(
                 } else {
                     favoriteLists.favoriteAction(channel.id)
                 }
+            },
+            // Kanal ide u slobodno polje multija, koji se odmah otvara (Bane, 16. 12. 2026).
+            stringResource(R.string.multiview_add_channel) to {
+                multiView.add(channel)
+                onMultiView()
             },
             stringResource(R.string.player_schedule) to { scheduleChannel = channel },
             (stringResource(R.string.recent_remove) to {

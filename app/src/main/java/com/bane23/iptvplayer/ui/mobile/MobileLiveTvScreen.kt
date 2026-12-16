@@ -11,6 +11,7 @@ import com.bane23.iptvplayer.ui.common.lock.LockAction
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
 import com.bane23.iptvplayer.ui.common.lock.rememberLockMenu
 import com.bane23.iptvplayer.ui.common.lock.LockMenu
+import com.bane23.iptvplayer.ui.common.multiview.MultiViewAddViewModel
 import com.bane23.iptvplayer.ui.common.KeepNowPlayingFresh
 import com.bane23.iptvplayer.ui.common.AppMessages
 import androidx.compose.foundation.horizontalScroll
@@ -216,6 +217,7 @@ fun MobileLiveTvScreen(
     var beforeFavorites by rememberSaveable { mutableStateOf<Long?>(null) }
     // Zaključana kategorija koju je korisnik hteo da otvori; otvara se sama čim PIN prođe.
     var awaitingUnlock by rememberSaveable { mutableStateOf<Long?>(null) }
+    val multiView: MultiViewAddViewModel = hiltViewModel()
     val lockMenu = rememberLockMenu(onUnlock = {
         pickerOpen = false
         onUnlock()
@@ -432,6 +434,11 @@ fun MobileLiveTvScreen(
                                         evenHeight = true,
                                         // Program tog kanala, isti panel kao u plejeru (Bane, 8. 12. 2026).
                                         onGuide = { picked -> scheduleChannel = picked },
+                                        // Kanal ide u slobodno polje multija, koji se odmah otvara (Bane, 16. 12. 2026).
+                                        onAddToMulti = { picked ->
+                                            multiView.add(picked)
+                                            onMultiView()
+                                        },
                                         onHide = { picked ->
                                             if (picked.id == previewId) previewId = null
                                             hiddenChannels.hide(picked.id)

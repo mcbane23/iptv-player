@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +40,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.tv.material3.MaterialTheme
@@ -162,6 +164,8 @@ fun TvMultiViewScreen(onOpen: (channelId: Long) -> Unit, viewModel: MultiViewVie
 }
 
 private const val WARNING_MS = 10_000L
+private const val FOCUS_ATTEMPTS = 10
+private const val FOCUS_STEP_MS = 50L
 
 /**
  * Opcije jednog polja, preko slike. Nazad ih zatvara. Strelice se obrađuju ovde, da fokus ne
@@ -344,32 +348,91 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
             modifier = Modifier.padding(bottom = 16.dp),
         )
         if (picker.categoryId == null) {
+            val query by viewModel.pickerQuery.collectAsStateWithLifecycle()
+            val results = viewModel.pickerSearch.collectAsLazyPagingItems()
+            val text = query.trim()
+            // Polje za pretragu je prvo: traži kanale kroz celu listu i kategorije po nazivu.
+            TvFilterField(
+                value = query,
+                onChange = viewModel::setPickerQuery,
+                placeholder = stringResource(R.string.multiview_search),
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .padding(bottom = 10.dp),
+            )
             LazyColumn(modifier = Modifier.fillMaxWidth(0.6f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija.
-                item(key = ChannelGroups.FAVORITES) {
-                    TvTextRow(
-                        text = favoritesName,
-                        trailing = favoriteCount.toString(),
-                        onClick = { viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName) },
-                        modifier = Modifier.focusRequester(firstRow),
-                    )
-                }
-                items(favoriteLists, key = { it.groupId }) { list ->
-                    TvTextRow(
-                        text = list.name,
-                        trailing = list.channelCount.toString(),
-                        onClick = { viewModel.pickGroup(list.groupId, list.name) },
-                    )
-                }
-                items(categories, key = { it.id }) { category ->
-                    TvTextRow(
-                        text = category.name,
-                        trailing = category.channelCount.toString(),
-                        onClick = { viewModel.pickCategory(category) },
-                    )
+                if (text.isEmpty()) {
+                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija.
+                    item(key = ChannelGroups.FAVORITES) {
+                        TvTextRow(
+                            text = favoritesName,
+                            trailing = favoriteCount.toString(),
+                            onClick = { viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName) },
+                            modifier = Modifier.focusRequester(firstRow),
+                        )
+                    }
+                    items(favoriteLists, key = { it.groupId }) { list ->
+                        TvTextRow(
+                            text = list.name,
+                            trailing = list.channelCount.toString(),
+                            onClick = { viewModel.pickGroup(list.groupId, list.name) },
+                        )
+                    }
+                    items(categories, key = { it.id }) { category ->
+                        TvTextRow(
+                            text = category.name,
+                            trailing = category.channelCount.toString(),
+                            onClick = { viewModel.pickCategory(category) },
+                        )
+                    }
+                } else {
+                    val lists = favoriteLists.filter { it.name.contains(text, ignoreCase = true) }
+                    val matched = categories.filter { it.name.contains(text, ignoreCase = true) }
+                    if (lists.isNotEmpty() || matched.isNotEmpty()) {
+                        item(key = "title-categories") { PickerSection(stringResource(R.string.multiview_section_categories)) }
+                    }
+                    // Posle povratka iz kategorije (tekst ostaje) fokus ide na prvi red rezultata.
+                    val first = Modifier.focusRequester(firstRow)
+                    itemsIndexed(lists, key = { _, list -> list.groupId }) { index, list ->
+                        TvTextRow(
+                            text = list.name,
+                            trailing = list.channelCount.toString(),
+                            onClick = { viewModel.pickGroup(list.groupId, list.name) },
+                            modifier = if (index == 0) first else Modifier,
+                        )
+                    }
+                    itemsIndexed(matched, key = { _, category -> category.id }) { index, category ->
+                        TvTextRow(
+                            text = category.name,
+                            trailing = category.channelCount.toString(),
+                            onClick = { viewModel.pickCategory(category) },
+                            modifier = if (index == 0 && lists.isEmpty()) first else Modifier,
+                        )
+                    }
+                    if (results.itemCount > 0) {
+                        item(key = "title-channels") { PickerSection(stringResource(R.string.search_group_channels)) }
+                    }
+                    items(count = results.itemCount, key = results.itemKey { "channel-${it.id}" }) { index ->
+                        val channel = results[index]
+                        TvTextRow(
+                            text = channel?.name.orEmpty(),
+                            onClick = { channel?.let(viewModel::pickChannel) },
+                            modifier = if (index == 0 && lists.isEmpty() && matched.isEmpty()) first else Modifier,
+                        )
+                    }
+                    val loading = results.loadState.refresh is LoadState.Loading
+                    if (!loading && results.itemCount == 0 && lists.isEmpty() && matched.isEmpty()) {
+                        item(key = "empty") { PickerSection(stringResource(R.string.multiview_no_match)) }
+                    }
                 }
             }
-            LaunchedEffect(Unit) { firstRow.tryRequestFocus() }
+            LaunchedEffect(Unit) {
+                // Rezultati pretrage mogu stići malo kasnije od samog spiska.
+                repeat(FOCUS_ATTEMPTS) {
+                    if (firstRow.tryRequestFocus()) return@LaunchedEffect
+                    delay(FOCUS_STEP_MS)
+                }
+            }
         } else {
             LazyColumn(modifier = Modifier.fillMaxWidth(0.6f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
@@ -384,4 +447,15 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
             LaunchedEffect(channels.itemCount > 0) { firstRow.tryRequestFocus() }
         }
     }
+}
+
+/** Naslov grupe u rezultatima pretrage (Kategorije, Kanali). */
+@Composable
+private fun PickerSection(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
+    )
 }
