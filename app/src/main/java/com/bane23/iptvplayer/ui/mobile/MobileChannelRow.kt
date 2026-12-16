@@ -189,6 +189,8 @@ fun MobileChannelCard(
     evenHeight: Boolean = false,
     // Kategorija kroz koju daljinski menja kanale kad se kanal pusti na TV-u iz menija.
     castCategoryId: Long? = null,
+    // Stavljanje kanala u prikaz više kanala se nudi samo u spisku Uživo.
+    onAddToMulti: ((Channel) -> Unit)? = null,
 ) {
     val castNav = LocalCastNav.current
     val now by rememberNow()
@@ -311,6 +313,16 @@ fun MobileChannelCard(
                         onToggleFavorite(channel.id)
                     },
                 )
+                if (onAddToMulti != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.multiview_add_channel)) },
+                        leadingIcon = { Icon(AppIcons.MultiView, contentDescription = null) },
+                        onClick = {
+                            menuOpen = false
+                            onAddToMulti(channel)
+                        },
+                    )
+                }
                 if (onGuide != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.player_schedule)) },

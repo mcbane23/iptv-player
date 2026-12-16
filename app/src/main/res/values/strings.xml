@@ -442,6 +442,10 @@
         <item quantity="other">Your provider account allows %1$d streams at a time. More channels at once may stutter or stop.</item>
     </plurals>
     <string name="multiview_pick">Choose a channel</string>
+    <string name="multiview_search">Search channels and categories</string>
+    <string name="multiview_add_channel">Add to multi-view</string>
+    <string name="multiview_section_categories">Categories</string>
+    <string name="multiview_no_match">Nothing found</string>
     <string name="multiview_failed">Channel is not working. Press to try again.</string>
 
     <!-- Ažuriranje aplikacije -->

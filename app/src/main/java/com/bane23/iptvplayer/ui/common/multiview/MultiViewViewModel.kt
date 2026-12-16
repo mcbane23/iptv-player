@@ -21,6 +21,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -76,6 +79,7 @@ class MultiViewViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val locks: LockRepository,
     private val playlists: PlaylistRepository,
+    private val session: MultiViewSession,
 ) : ViewModel() {
     private val _state = MutableStateFlow(MultiViewUiState())
     val state: StateFlow<MultiViewUiState> = _state.asStateFlow()
@@ -92,6 +96,27 @@ class MultiViewViewModel @Inject constructor(
                 _state.update { it.copy(connectionLimit = limit) }
             }
         }
+        // Kanali od prošlog puta (i oni dodati iz Uživo) vraćaju se u svoja polja, pa se svaka promena pamti.
+        viewModelScope.launch {
+            restore()
+            _state.collect { state -> session.save(state.tiles.map { it.channel }, state.count, state.active) }
+        }
+    }
+
+    private suspend fun restore() {
+        val saved = session.channels
+        val count = session.count
+        val active = session.active.coerceIn(0, count - 1)
+        _state.update { it.copy(count = count, active = active) }
+        saved.take(count).forEachIndexed { slot, old ->
+            if (old == null) return@forEachIndexed
+            // ID kanala se menja kad se lista osveži: kanal se traži po stalnom ključu.
+            val id = if (old.stableKey.isEmpty()) old.id else repository.channelIdByKey(old.playlistId, old.stableKey)
+            val channel = id?.let { repository.getChannel(it) } ?: return@forEachIndexed
+            place(slot, channel, makeActive = false)
+        }
+        _state.update { it.copy(active = active) }
+        applyVolume()
     }
 
     /** Kategorije aktivne liste za izbor kanala (zaključane nose katanac u nazivu). */
@@ -113,6 +138,25 @@ class MultiViewViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val pickerCategory = MutableStateFlow<Long?>(null)
+
+    private val _pickerQuery = MutableStateFlow("")
+
+    /** Tekst iz polja za pretragu u izboru kanala. */
+    val pickerQuery: StateFlow<String> = _pickerQuery.asStateFlow()
+
+    /** Kanali iz cele liste čiji naziv sadrži tekst pretrage; zaključani se ne prikazuju. */
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    val pickerSearch: Flow<PagingData<Channel>> =
+        combine(repository.activePlaylistId, _pickerQuery.debounce(SEARCH_DEBOUNCE_MS)) { playlistId, query -> playlistId to query.trim() }
+            .distinctUntilChanged()
+            .flatMapLatest { (playlistId, query) ->
+                if (playlistId == null || query.isEmpty()) flowOf(PagingData.empty()) else repository.search(playlistId, query)
+            }
+            .cachedIn(viewModelScope)
+
+    fun setPickerQuery(query: String) {
+        _pickerQuery.value = query
+    }
 
     /** Kanali kategorije izabrane u izboru kanala. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -147,6 +191,7 @@ class MultiViewViewModel @Inject constructor(
 
     fun openPicker(slot: Int) {
         pickerCategory.value = null
+        _pickerQuery.value = ""
         _state.update { it.copy(picker = MultiPicker(slot)) }
     }
 
@@ -174,20 +219,25 @@ class MultiViewViewModel @Inject constructor(
     fun pickChannel(channel: Channel) {
         val slot = _state.value.picker?.slot ?: return
         viewModelScope.launch {
-            if (locks.isChannelLocked(channel.id)) return@launch
-            val source = repository.streamSource(channel.id) ?: return@launch
-            val engine = engine(slot)
-            _state.update { state ->
-                state.copy(
-                    picker = null,
-                    active = slot,
-                    tiles = state.tiles.replace(slot) { MultiTile(channel, engine.player, PlaybackStatus.LOADING) },
-                )
-            }
-            applyVolume()
-            engine.play(source)
-            if (!foreground) engine.stop()
+            if (place(slot, channel, makeActive = true)) _state.update { it.copy(picker = null) }
         }
+    }
+
+    /** Pušta [channel] u polju [slot]. Zaključan kanal se ne stavlja; tada vraća false. */
+    private suspend fun place(slot: Int, channel: Channel, makeActive: Boolean): Boolean {
+        if (locks.isChannelLocked(channel.id)) return false
+        val source = repository.streamSource(channel.id) ?: return false
+        val engine = engine(slot)
+        _state.update { state ->
+            state.copy(
+                active = if (makeActive) slot else state.active,
+                tiles = state.tiles.replace(slot) { MultiTile(channel, engine.player, PlaybackStatus.LOADING) },
+            )
+        }
+        applyVolume()
+        engine.play(source)
+        if (!foreground) engine.stop()
+        return true
     }
 
     fun retry(index: Int) {
@@ -241,5 +291,6 @@ class MultiViewViewModel @Inject constructor(
 
     companion object {
         const val MAX_TILES = 4
+        private const val SEARCH_DEBOUNCE_MS = 200L
     }
 }

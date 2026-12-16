@@ -274,6 +274,7 @@ fun TvHomeScreen(
                         onUnlock = onUnlock,
                         onCategories = { onCategories(CategorySection.LIVE) },
                         onArchive = onArchive,
+                        onMultiView = onMultiView,
                         viewModel = liveTvViewModel,
                     )
 
