@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -45,6 +46,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -207,12 +209,19 @@ fun TvVodScreen(
         reopening = true
         reopened++
     }
-    // Redosled i Filter iznad postera: Nazad sa njih otvara kategorije, isto kao sa postera.
+    // Pretraga, Redosled i Filter iznad postera izabrane kategorije. Nazad sa postera vodi na njih (na
+    // Pretragu), a Nazad sa njih otvara kategorije (Bane, 16. 12. 2026).
     var headerFocused by remember { mutableStateOf(false) }
+    var headerShown by remember { mutableStateOf(false) }
     val headerFocus = remember { FocusRequester() }
-    var sortFocused by remember { mutableStateOf(false) }
+    val sortFocus = remember { FocusRequester() }
+    var headerButton by remember { mutableIntStateOf(HEADER_SEARCH) }
     BackHandler(enabled = reopening || (!categoriesOpen && (gridFocused || headerFocused))) {
-        if (!reopening) openCategories()
+        when {
+            reopening -> Unit
+            gridFocused && headerShown && headerFocus.tryRequestFocus() -> Unit
+            else -> openCategories()
+        }
     }
     val keyScope = rememberCoroutineScope()
     // Red u levoj koloni na kome je fokus bio pre odlaska u bočni meni; Desno iz menija vraća na njega (Bane).
@@ -609,25 +618,34 @@ fun TvVodScreen(
                     // Redosled i Filter važe za izabranu kategoriju, pa stoje iznad njenih postera, uz njen
                     // naziv (Bane, 25. 11. 2026). Gore sa prvog reda postera stiže do njih.
                     val category = state.selected
-                    if (!showContinue && !showFavorites && category != null) {
+                    val showHeader = !showContinue && !showFavorites && category != null
+                    SideEffect { headerShown = showHeader }
+                    if (showHeader && category != null) {
                         CategoryHeader(
                             name = category.name,
                             count = if (state.loadingItems || state.itemsFailed) null else state.items.size,
                             sort = stringResource(state.sort.label),
                             filter = if (state.filter.active) state.filter.summary() else null,
+                            query = state.query,
+                            onQuery = viewModel::setQuery,
                             onSort = { sortOpen = true },
                             onFilter = { filterOpen = true },
-                            sortFocus = headerFocus,
-                            onSortFocused = { sortFocused = it },
+                            searchFocus = headerFocus,
+                            sortFocus = sortFocus,
+                            onButtonFocused = { headerButton = it },
                             modifier = Modifier
                                 .onFocusChanged { headerFocused = it.hasFocus }
                                 .onPreviewKeyEvent { event ->
                                     when (event.key) {
-                                        // Levo sa dugmadi otvara kategorije i vraća na izabranu.
-                                        // Sa Filtera Levo ide nazad na Redosled (Bane, 25. 11. 2026).
+                                        // Levo sa prvog dugmeta (Pretraga) otvara kategorije i vraća na izabranu;
+                                        // sa ostalih ide na dugme levo (Bane, 25. 11. 2026).
                                         Key.DirectionLeft -> {
                                             if (event.type == KeyEventType.KeyDown) {
-                                                if (sortFocused) openCategories() else headerFocus.tryRequestFocus()
+                                                when (headerButton) {
+                                                    HEADER_SEARCH -> openCategories()
+                                                    HEADER_SORT -> headerFocus.tryRequestFocus()
+                                                    else -> sortFocus.tryRequestFocus()
+                                                }
                                             }
                                             true
                                         }
@@ -699,7 +717,16 @@ fun TvVodScreen(
                             modifier = Modifier.fillMaxSize(),
                         )
                         state.itemsFailed -> TvEmptyState(icon = AppIcons.Warning, text = stringResource(R.string.vod_load_failed), isError = true)
-                        state.items.isEmpty() -> TvEmptyState(icon = if (series) AppIcons.Series else AppIcons.Movies, text = stringResource(if (state.filter.active) R.string.filter_empty else R.string.vod_empty))
+                        state.items.isEmpty() -> TvEmptyState(
+                            icon = if (state.query.isNotBlank()) AppIcons.Search else if (series) AppIcons.Series else AppIcons.Movies,
+                            text = stringResource(
+                                when {
+                                    state.query.isNotBlank() -> R.string.search_empty_vod
+                                    state.filter.active -> R.string.filter_empty
+                                    else -> R.string.vod_empty
+                                },
+                            ),
+                        )
 
                         else -> PosterGrid(columns, gridModifier, onUpFromTop = { headerFocus.tryRequestFocus() }) { showRow ->
                             itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
@@ -870,8 +897,8 @@ private fun SplitRow(open: () -> Float, gap: Dp, content: @Composable () -> Unit
 }
 
 /**
- * Red iznad postera izabrane kategorije: naziv i broj naslova levo, dugmad Redosled i Filter desno.
- * Levo sa prvog dugmeta i Dole obrađuje ekran ([modifier]); Desno sa Redosleda ide na Filter.
+ * Red iznad postera izabrane kategorije: naziv i broj naslova levo, desno pretraga u kategoriji i dugmad
+ * Redosled i Filter. Levo i Dole obrađuje ekran ([modifier]); Desno ide na sledeće dugme.
  */
 @Composable
 private fun CategoryHeader(
@@ -879,10 +906,13 @@ private fun CategoryHeader(
     count: Int?,
     sort: String,
     filter: String?,
+    query: String,
+    onQuery: (String) -> Unit,
     onSort: () -> Unit,
     onFilter: () -> Unit,
+    searchFocus: FocusRequester,
     sortFocus: FocusRequester,
-    onSortFocused: (Boolean) -> Unit,
+    onButtonFocused: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -900,10 +930,24 @@ private fun CategoryHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(end = 12.dp),
         )
-        Row(modifier = modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = modifier.focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Traži samo u ovoj kategoriji, dok se kuca; tekst ostaje dok se ne obriše ili ne izabere druga kategorija.
+            TvFilterField(
+                value = query,
+                onChange = onQuery,
+                placeholder = stringResource(R.string.vod_search_in_category),
+                modifier = Modifier
+                    .width(if (query.isEmpty()) SEARCH_WIDTH else SEARCH_WIDTH_TYPED)
+                    .focusRequester(searchFocus)
+                    .onFocusChanged { if (it.hasFocus) onButtonFocused(HEADER_SEARCH) },
+            )
             TvButton(
                 onClick = onSort,
-                modifier = Modifier.focusRequester(sortFocus).onFocusChanged { onSortFocused(it.isFocused) },
+                modifier = Modifier.focusRequester(sortFocus).onFocusChanged { if (it.isFocused) onButtonFocused(HEADER_SORT) },
             ) {
                 Icon(AppIcons.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
@@ -912,7 +956,7 @@ private fun CategoryHeader(
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
-            TvButton(onClick = onFilter) {
+            TvButton(onClick = onFilter, modifier = Modifier.onFocusChanged { if (it.isFocused) onButtonFocused(HEADER_FILTER) }) {
                 Icon(AppIcons.Filter, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
                     text = filter ?: stringResource(R.string.filter_row),
@@ -1026,6 +1070,11 @@ private val CATEGORIES_STRIP_WIDTH = 44.dp
 private const val CATEGORIES_ANIMATION_MS = 180
 private const val CONTINUE_TARGET = "__continue"
 private const val ROW_SEARCH = "__search"
+private const val HEADER_SEARCH = 0
+private const val HEADER_SORT = 1
+private const val HEADER_FILTER = 2
+private val SEARCH_WIDTH = 220.dp
+private val SEARCH_WIDTH_TYPED = 300.dp
 private const val FOCUSED_POSTER_SCALE = 1.08f
 private const val FOCUS_RESTORE_ATTEMPTS = 10
 private const val FOCUS_RESTORE_STEP_MS = 60L

@@ -91,6 +91,10 @@ fun MobileVodLandscape(
     onSort: (VodSort) -> Unit,
     onFilter: (VodFilter) -> Unit,
     onRetry: () -> Unit,
+    categorySearchOpen: Boolean = false,
+    onOpenCategorySearch: () -> Unit = {},
+    onCloseCategorySearch: () -> Unit = {},
+    onQuery: (String) -> Unit = {},
 ) {
     val favoritesLabel = stringResource(R.string.category_favorites)
     // „Nastavi gledanje” je prikazano dok korisnik ne izabere nešto drugo, kao na TV-u. Izbor i
@@ -196,16 +200,31 @@ fun MobileVodLandscape(
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                 )
-                Text(
-                    text = selectedName,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp),
-                )
+                // Pretraga u kategoriji zauzima mesto naziva izabrane grupe; Redosled i Filter ostaju uz nju.
+                val categoryShown = !showContinue && !showFavorites && state.selected != null
+                if (categorySearchOpen && categoryShown) {
+                    CategorySearchField(
+                        query = state.query,
+                        onQuery = onQuery,
+                        category = selectedName,
+                        detail = if (state.loadingItems) null else "$selectedName · ${state.items.size}",
+                        onClose = onCloseCategorySearch,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, end = 4.dp),
+                    )
+                } else {
+                    Text(
+                        text = selectedName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp),
+                    )
+                }
                 VodSortButton(sort = state.sort, onSort = onSort)
                 FilterButton(
                     title = stringResource(if (series) R.string.filter_title_series else R.string.filter_title_movies),
@@ -213,6 +232,7 @@ fun MobileVodLandscape(
                     choices = vodFilterChoices(state.filter, onFilter),
                     onReset = { onFilter(VodFilter()) },
                 )
+                if (categoryShown && !categorySearchOpen) CategorySearchButton(active = false, onClick = onOpenCategorySearch)
                 ToolbarIcon(
                     AppIcons.Search,
                     stringResource(if (series) R.string.search_series else R.string.search_movies),
@@ -263,8 +283,8 @@ fun MobileVodLandscape(
 
                     state.items.isEmpty() -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         EmptyState(
-                            icon = if (series) AppIcons.Series else AppIcons.Movies,
-                            text = stringResource(if (state.filter.active) R.string.filter_empty else R.string.vod_empty),
+                            icon = if (state.query.isNotBlank()) AppIcons.Search else if (series) AppIcons.Series else AppIcons.Movies,
+                            text = stringResource(vodEmptyText(state.query, state.filter.active)),
                         )
                     }
 

@@ -14,6 +14,7 @@ import androidx.compose.material3.DropdownMenuItem
 import com.bane23.iptvplayer.data.repo.ContinueItem
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
@@ -116,12 +117,22 @@ fun MobileVodScreen(
     val gridState = rememberLazyGridState()
     val shownGroup = if (showingContinue && continueItems.isNotEmpty()) CONTINUE_GROUP else state.selected?.id
     var gridShows by rememberSaveable { mutableStateOf(shownGroup) }
+    // Pretraga samo u izabranoj kategoriji (lupa uz Redosled i Filter); ista u oba položaja telefona.
+    var categorySearchOpen by rememberSaveable { mutableStateOf(false) }
+    val closeCategorySearch = {
+        categorySearchOpen = false
+        viewModel.setQuery("")
+    }
+    BackHandler(enabled = categorySearchOpen) { closeCategorySearch() }
     LaunchedEffect(shownGroup) {
         if (gridShows != shownGroup) {
             gridShows = shownGroup
+            // Druga grupa: pretraga prethodne kategorije više ne važi.
+            categorySearchOpen = false
             gridState.scrollToItem(0)
         }
     }
+    LaunchedEffect(state.query) { if (state.query.isNotEmpty()) gridState.scrollToItem(0) }
     val landscape = onBack == null && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Položen telefon ima kategorije stalno levo; otvoren spisak se zatvara da ne iskoči posle povratka.
     LaunchedEffect(landscape) { if (landscape) pickerOpen = false }
@@ -148,6 +159,10 @@ fun MobileVodScreen(
             onSearch = onSearch,
             onSort = viewModel::setSort,
             onFilter = viewModel::setFilter,
+            categorySearchOpen = categorySearchOpen,
+            onOpenCategorySearch = { categorySearchOpen = true },
+            onCloseCategorySearch = closeCategorySearch,
+            onQuery = viewModel::setQuery,
             onRetry = { if (state.categoriesFailed) viewModel.loadCategories() else viewModel.retryItems() },
         )
         return
@@ -210,7 +225,20 @@ fun MobileVodScreen(
                     ) {
                     Column {
                     topBar()
-                    Row(
+                    val categoryShown = !inContinue && !showingFavorites && state.selected != null
+                    if (categorySearchOpen && categoryShown) {
+                        // Polje preko celog reda čipova; X ga zatvara i vraća čipove.
+                        CategorySearchField(
+                            query = state.query,
+                            onQuery = viewModel::setQuery,
+                            category = state.selected?.name.orEmpty(),
+                            detail = listOfNotNull(state.selected?.name, shownCount?.toString()).joinToString(" · "),
+                            onClose = closeCategorySearch,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    } else Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -264,6 +292,7 @@ fun MobileVodScreen(
                                 onReset = { viewModel.setFilter(VodFilter()) },
                                 compact = true,
                             )
+                            CategorySearchButton(active = false, onClick = { categorySearchOpen = true }, compact = true)
                         }
                     }
                     }
@@ -313,7 +342,10 @@ fun MobileVodScreen(
                             }
 
                             state.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
-                                EmptyState(icon = if (series) AppIcons.Series else AppIcons.Movies, text = stringResource(if (state.filter.active) R.string.filter_empty else R.string.vod_empty))
+                                EmptyState(
+                                    icon = if (state.query.isNotBlank()) AppIcons.Search else if (series) AppIcons.Series else AppIcons.Movies,
+                                    text = stringResource(vodEmptyText(state.query, state.filter.active)),
+                                )
                             }
 
                             else -> items(state.items, key = { it.id }) { item ->
@@ -612,4 +644,11 @@ internal fun Failure(onRetry: () -> Unit) {
         actionIcon = AppIcons.Refresh,
         onAction = onRetry,
     )
+}
+
+/** Poruka za praznu kategoriju: ništa ne odgovara pretrazi, filteru, ili je kategorija zaista prazna. */
+internal fun vodEmptyText(query: String, filtered: Boolean): Int = when {
+    query.isNotBlank() -> R.string.search_empty_vod
+    filtered -> R.string.filter_empty
+    else -> R.string.vod_empty
 }
