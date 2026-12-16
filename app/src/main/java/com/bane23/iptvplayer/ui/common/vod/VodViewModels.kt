@@ -14,6 +14,7 @@ import com.bane23.iptvplayer.data.repo.VodFilter
 import com.bane23.iptvplayer.data.repo.VodSort
 import com.bane23.iptvplayer.data.repo.VodVersion
 import com.bane23.iptvplayer.data.repo.filterVodItems
+import com.bane23.iptvplayer.data.repo.searchVodItems
 import com.bane23.iptvplayer.data.repo.sortVodItems
 import com.bane23.iptvplayer.data.repo.WatchProgress
 import com.bane23.iptvplayer.data.repo.WatchTarget
@@ -59,6 +60,8 @@ data class VodBrowseUiState(
     val sort: VodSort = VodSort.DEFAULT,
     /** Filter postera u kategoriji (godina, ocena, 4K). */
     val filter: VodFilter = VodFilter(),
+    /** Pretraga u izabranoj kategoriji (samo po nazivu); prazno znači sve. */
+    val query: String = "",
     /** Da li se spiskovi čuvaju na uređaju; tada poruka pri učitavanju kaže da je to samo prvi put. */
     val storedOnDevice: Boolean = true,
 )
@@ -182,8 +185,11 @@ class VodBrowseViewModel @Inject constructor(
             rawItems = items
             val sort = _state.value.sort
             val filter = _state.value.filter
-            val sorted = withContext(Dispatchers.Default) { sortVodItems(filterVodItems(items, filter), sort) }
-            if (rawItems === items && _state.value.sort == sort && _state.value.filter == filter) _state.update { it.copy(items = sorted) }
+            val query = _state.value.query
+            val sorted = withContext(Dispatchers.Default) { arrange(items, filter, sort, query) }
+            if (rawItems === items && _state.value.sort == sort && _state.value.filter == filter && _state.value.query == query) {
+                _state.update { it.copy(items = sorted) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -206,15 +212,38 @@ class VodBrowseViewModel @Inject constructor(
         viewModelScope.launch { applySort(_state.value.sort) }
     }
 
-    /** Slaže i filtrira učitan spisak po [sort] i po filteru iz stanja. */
+    private var queryJob: Job? = null
+
+    /**
+     * Pretraga u izabranoj kategoriji: mreža odmah pokazuje samo naslove čiji naziv sadrži [text], uz
+     * važeći redosled i filter. Ne pamti se; briše se pri izboru druge kategorije.
+     */
+    fun setQuery(text: String) {
+        if (text == _state.value.query) return
+        _state.update { it.copy(query = text) }
+        queryJob?.cancel()
+        queryJob = viewModelScope.launch {
+            // Kratko čekanje na sledeće slovo, da velika kategorija ne slaže spisak na svaki taster.
+            if (text.isNotBlank()) delay(QUERY_DELAY_MS)
+            applySort(_state.value.sort)
+        }
+    }
+
+    /** Slaže i filtrira učitan spisak po [sort] i po filteru i pretrazi iz stanja. */
     private suspend fun applySort(sort: VodSort) {
         _state.update { it.copy(sort = sort) }
         val raw = rawItems
         val filter = _state.value.filter
-        val sorted = withContext(Dispatchers.Default) { sortVodItems(filterVodItems(raw, filter), sort) }
-        // Ako je u međuvremenu izabrana druga kategorija, redosled ili filter, ovaj rezultat više ne važi.
-        if (rawItems === raw && _state.value.sort == sort && _state.value.filter == filter) _state.update { it.copy(items = sorted) }
+        val query = _state.value.query
+        val sorted = withContext(Dispatchers.Default) { arrange(raw, filter, sort, query) }
+        // Ako je u međuvremenu izabrana druga kategorija, redosled, filter ili pretraga, ovaj rezultat više ne važi.
+        if (rawItems === raw && _state.value.sort == sort && _state.value.filter == filter && _state.value.query == query) {
+            _state.update { it.copy(items = sorted) }
+        }
     }
+
+    private fun arrange(items: List<VodItem>, filter: VodFilter, sort: VodSort, query: String): List<VodItem> =
+        sortVodItems(filterVodItems(searchVodItems(items, query), filter), sort)
 
     fun loadCategories() {
         _state.update { it.copy(loadingCategories = true, categoriesFailed = false) }
@@ -308,12 +337,18 @@ class VodBrowseViewModel @Inject constructor(
         if (category.id == FAVORITES_ID) {
             // Omiljeni su u bazi i stižu kroz [favorites], pa nema šta da se učitava.
             itemsJob?.cancel()
+            queryJob?.cancel()
             rawItems = emptyList()
-            _state.update { it.copy(selected = category, items = emptyList(), loadingItems = false, itemsFailed = false) }
+            _state.update { it.copy(selected = category, items = emptyList(), loadingItems = false, itemsFailed = false, query = "") }
             return
         }
+        // Pretraga važi za jednu kategoriju; ista kategorija (osvežavanje, ponovni pokušaj) je zadržava.
+        val keepQuery = _state.value.selected?.id == category.id
+        if (!keepQuery) queryJob?.cancel()
         rawItems = emptyList()
-        _state.update { it.copy(selected = category, items = emptyList(), loadingItems = true, itemsFailed = false) }
+        _state.update {
+            it.copy(selected = category, items = emptyList(), loadingItems = true, itemsFailed = false, query = if (keepQuery) it.query else "")
+        }
         itemsJob?.cancel()
         itemsJob = viewModelScope.launch {
             try {
@@ -321,10 +356,11 @@ class VodBrowseViewModel @Inject constructor(
                 rawItems = items
                 val sort = _state.value.sort
                 val filter = _state.value.filter
-                val sorted = withContext(Dispatchers.Default) { sortVodItems(filterVodItems(items, filter), sort) }
+                val query = _state.value.query
+                val sorted = withContext(Dispatchers.Default) { arrange(items, filter, sort, query) }
                 _state.update { it.copy(loadingItems = false, items = sorted) }
-                // Redosled ili filter je promenjen dok se spisak slagao.
-                if (_state.value.sort != sort || _state.value.filter != filter) applySort(_state.value.sort)
+                // Redosled, filter ili pretraga je promenjena dok se spisak slagao.
+                if (_state.value.sort != sort || _state.value.filter != filter || _state.value.query != query) applySort(_state.value.sort)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -340,7 +376,11 @@ class VodBrowseViewModel @Inject constructor(
     fun clearCategory() {
         itemsJob?.cancel()
         rawItems = emptyList()
-        _state.update { it.copy(selected = null, items = emptyList(), loadingItems = false, itemsFailed = false) }
+        _state.update { it.copy(selected = null, items = emptyList(), loadingItems = false, itemsFailed = false, query = "") }
+    }
+
+    private companion object {
+        const val QUERY_DELAY_MS = 150L
     }
 }
 

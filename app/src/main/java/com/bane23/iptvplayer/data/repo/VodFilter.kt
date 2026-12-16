@@ -51,3 +51,13 @@ fun filterVodItems(items: List<VodItem>, filter: VodFilter): List<VodItem> {
             (!filter.only4k || ultraInName.containsMatchIn(item.name))
     }
 }
+
+/**
+ * Stavke čiji naziv sadrži [query] (pretraga u kategoriji), istim redom. Velika i mala slova, kvačice i
+ * „đ”/„dj” se ne razlikuju, isto kao u pretrazi svih filmova i serija. Prazan upit vraća sve.
+ */
+fun searchVodItems(items: List<VodItem>, query: String): List<VodItem> {
+    val needle = com.bane23.iptvplayer.data.text.SearchText.normalize(query)
+    if (needle.isEmpty()) return items
+    return items.filter { com.bane23.iptvplayer.data.text.SearchText.normalize(it.name).contains(needle) }
+}
