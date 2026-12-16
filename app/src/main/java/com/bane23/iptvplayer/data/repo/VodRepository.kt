@@ -61,7 +61,10 @@ import okhttp3.HttpUrl
 
 enum class VodKind { MOVIES, SERIES }
 
-data class VodCategory(val id: String, val name: String)
+data class VodCategory(val id: String, val name: String) {
+    /** Kategorija je sada zaključana (roditeljska zaštita): naziv joj počinje katancem, vidi [VodRepository.categories]. */
+    val locked: Boolean get() = name.startsWith(LockRepository.LOCK_MARK)
+}
 
 /** Sakrivene kategorije (ID-jevi) i redosled koji je zadao korisnik. */
 data class VodCategoryPrefs(val hidden: Set<String> = emptySet(), val order: List<String> = emptyList())

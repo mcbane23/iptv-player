@@ -201,7 +201,7 @@ fun MobileVodLandscape(
                     maxLines = 1,
                 )
                 // Pretraga u kategoriji zauzima mesto naziva izabrane grupe; Redosled i Filter ostaju uz nju.
-                val categoryShown = !showContinue && !showFavorites && state.selected != null
+                val categoryShown = !showContinue && !showFavorites && state.selected?.locked == false
                 if (categorySearchOpen && categoryShown) {
                     CategorySearchField(
                         query = state.query,
@@ -283,8 +283,8 @@ fun MobileVodLandscape(
 
                     state.items.isEmpty() -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         EmptyState(
-                            icon = if (state.query.isNotBlank()) AppIcons.Search else if (series) AppIcons.Series else AppIcons.Movies,
-                            text = stringResource(vodEmptyText(state.query, state.filter.active)),
+                            icon = vodEmptyIcon(state, series),
+                            text = stringResource(vodEmptyText(state)),
                         )
                     }
 

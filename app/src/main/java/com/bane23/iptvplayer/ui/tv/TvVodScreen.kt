@@ -173,6 +173,10 @@ fun TvVodScreen(
             if (posterFocus.tryRequestFocus()) return@LaunchedEffect
         }
     }
+    // Zaključana kategorija koju je korisnik hteo da otvori: OK na njoj traži PIN, a čim PIN prođe, bira je
+    // i fokus prelazi na postere, kao u Uživo (Bane, 16. 12. 2026).
+    var awaitingUnlock by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedLocked = !showContinue && state.selected?.locked == true
     var sortOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     if (filterOpen) {
@@ -369,6 +373,18 @@ fun TvVodScreen(
             searchRowFocus.tryRequestFocus()
         } finally {
             reopening = false
+        }
+    }
+    LaunchedEffect(awaitingUnlock, state.categories) {
+        val wanted = awaitingUnlock ?: return@LaunchedEffect
+        val category = state.categories.firstOrNull { it.id == wanted }
+        if (category == null) awaitingUnlock = null
+        if (category != null && !category.locked) {
+            awaitingUnlock = null
+            lastItemId = null
+            continueChosen = false
+            enterGrid = category.id
+            viewModel.selectCategory(category)
         }
     }
     // OK na grupi je bira i, čim joj posteri stignu, prelazi na njih (tada se kategorije skupe).
@@ -587,9 +603,15 @@ fun TvVodScreen(
                                 text = category.name,
                                 selected = selected,
                                 onClick = {
-                                    if (selected) {
+                                    if (category.locked) {
+                                        // Sadržaj zaključane kategorije se ne vidi, pa OK na njoj prvo traži PIN.
+                                        awaitingUnlock = category.id
+                                        onUnlock()
+                                    } else if (selected) {
+                                        awaitingUnlock = null
                                         toItems()
                                     } else {
+                                        awaitingUnlock = null
                                         lastItemId = null
                                         continueChosen = false
                                         enterGrid = category.id
@@ -618,7 +640,7 @@ fun TvVodScreen(
                     // Redosled i Filter važe za izabranu kategoriju, pa stoje iznad njenih postera, uz njen
                     // naziv (Bane, 25. 11. 2026). Gore sa prvog reda postera stiže do njih.
                     val category = state.selected
-                    val showHeader = !showContinue && !showFavorites && category != null
+                    val showHeader = !showContinue && !showFavorites && category != null && !category.locked
                     SideEffect { headerShown = showHeader }
                     if (showHeader && category != null) {
                         CategoryHeader(
@@ -711,6 +733,7 @@ fun TvVodScreen(
                         }
 
                         state.selected == null -> Note(stringResource(R.string.vod_pick_category))
+                        selectedLocked -> TvEmptyState(icon = AppIcons.Lock, text = stringResource(R.string.category_locked_tv))
                         state.loadingItems -> VodLoading(
                             series = series,
                             accent = MaterialTheme.colorScheme.primary,

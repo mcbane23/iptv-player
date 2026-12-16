@@ -393,6 +393,7 @@ Pre početka svake stavke dogovoriti detalje (vidi odeljak 3).
       naslova, Gore iz prvog reda), na uspravnom telefonu u redu sa kategorijom; ne na vrhu spiska.
 - [x] Pretraga samo u izabranoj kategoriji filmova i serija (uz Redosled i Filter, mreža se sužava dok se
       kuca); na TV-u Nazad sa postera vodi na ta dugmad, drugo Nazad otvara kategorije.
+- [x] Zaključana kategorija filmova i serija: izbor traži PIN, posle PIN-a se otvara (na TV-u fokus na prvi poster).
 - [x] Trakt nalog: prijava kodom (trakt.tv/activate), slanje i preuzimanje odgledanog (obostrano).
       Poklapanje preko TMDB ID-ja iz panela; bez njega stavka ne ide na Trakt (baza v9).
       `TRAKT_CLIENT_ID` je u GitHub Secrets; Client Secret nije potreban (PKCE)
