@@ -71,6 +71,7 @@ import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.vod.Poster
 import com.bane23.iptvplayer.ui.common.vod.VodLoading
 import com.bane23.iptvplayer.ui.common.vod.vodLoadingHint
+import com.bane23.iptvplayer.ui.common.vod.VodBrowseUiState
 import com.bane23.iptvplayer.ui.common.vod.VodBrowseViewModel
 import com.bane23.iptvplayer.ui.common.vod.toVodItem
 import com.bane23.iptvplayer.ui.common.theme.Glass
@@ -133,6 +134,28 @@ fun MobileVodScreen(
         }
     }
     LaunchedEffect(state.query) { if (state.query.isNotEmpty()) gridState.scrollToItem(0) }
+    // Zaključana kategorija: izbor prvo traži PIN, a čim PIN prođe, kategorija se sama otvori (Bane, 16. 12. 2026).
+    var awaitingUnlock by rememberSaveable { mutableStateOf<String?>(null) }
+    val chooseCategory: (VodCategory) -> Unit = { category ->
+        if (category.locked) {
+            awaitingUnlock = category.id
+            pickerOpen = false
+            onUnlock()
+        } else {
+            awaitingUnlock = null
+            viewModel.selectCategory(category)
+        }
+    }
+    LaunchedEffect(awaitingUnlock, state.categories) {
+        val wanted = awaitingUnlock ?: return@LaunchedEffect
+        val category = state.categories.firstOrNull { it.id == wanted }
+        if (category == null) awaitingUnlock = null
+        if (category != null && !category.locked) {
+            awaitingUnlock = null
+            showingContinue = false
+            if (state.selected?.id != category.id) viewModel.selectCategory(category)
+        }
+    }
     val landscape = onBack == null && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Položen telefon ima kategorije stalno levo; otvoren spisak se zatvara da ne iskoči posle povratka.
     LaunchedEffect(landscape) { if (landscape) pickerOpen = false }
@@ -147,7 +170,7 @@ fun MobileVodScreen(
             continueChosen = showingContinue,
             onContinueChosen = { showingContinue = it },
             gridState = gridState,
-            onSelectCategory = viewModel::selectCategory,
+            onSelectCategory = chooseCategory,
             onHideCategory = viewModel::hideCategory,
             onMoveCategoryToTop = viewModel::moveCategoryToTop,
             onCategories = onCategories,
@@ -225,7 +248,7 @@ fun MobileVodScreen(
                     ) {
                     Column {
                     topBar()
-                    val categoryShown = !inContinue && !showingFavorites && state.selected != null
+                    val categoryShown = !inContinue && !showingFavorites && state.selected?.locked == false
                     if (categorySearchOpen && categoryShown) {
                         // Polje preko celog reda čipova; X ga zatvara i vraća čipove.
                         CategorySearchField(
@@ -283,7 +306,7 @@ fun MobileVodScreen(
                             modifier = Modifier.weight(1f),
                         )
                         // Redosled i Filter važe za izabranu kategoriju, pa stoje odmah uz nju (Bane, 25. 11. 2026).
-                        if (!inContinue && !showingFavorites && state.selected != null) {
+                        if (categoryShown) {
                             VodSortButton(sort = state.sort, onSort = viewModel::setSort, compact = true)
                             FilterButton(
                                 title = stringResource(if (series) R.string.filter_title_series else R.string.filter_title_movies),
@@ -343,8 +366,8 @@ fun MobileVodScreen(
 
                             state.items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
                                 EmptyState(
-                                    icon = if (state.query.isNotBlank()) AppIcons.Search else if (series) AppIcons.Series else AppIcons.Movies,
-                                    text = stringResource(vodEmptyText(state.query, state.filter.active)),
+                                    icon = vodEmptyIcon(state, series),
+                                    text = stringResource(vodEmptyText(state)),
                                 )
                             }
 
@@ -380,7 +403,7 @@ fun MobileVodScreen(
                 pickerOpen = false
                 showingContinue = false
                 val category = state.categories.firstOrNull { it.id == key } ?: VodCategory(FAVORITES_ID, favoritesLabel)
-                viewModel.selectCategory(category)
+                chooseCategory(category)
             },
             onDismiss = { pickerOpen = false },
             actions = CategoryActions(
@@ -646,9 +669,17 @@ internal fun Failure(onRetry: () -> Unit) {
     )
 }
 
-/** Poruka za praznu kategoriju: ništa ne odgovara pretrazi, filteru, ili je kategorija zaista prazna. */
-internal fun vodEmptyText(query: String, filtered: Boolean): Int = when {
-    query.isNotBlank() -> R.string.search_empty_vod
-    filtered -> R.string.filter_empty
+/** Poruka za praznu kategoriju: zaključana je, ništa ne odgovara pretrazi ili filteru, ili je zaista prazna. */
+internal fun vodEmptyText(state: VodBrowseUiState): Int = when {
+    state.selected?.locked == true -> R.string.category_locked
+    state.query.isNotBlank() -> R.string.search_empty_vod
+    state.filter.active -> R.string.filter_empty
     else -> R.string.vod_empty
+}
+
+internal fun vodEmptyIcon(state: VodBrowseUiState, series: Boolean) = when {
+    state.selected?.locked == true -> AppIcons.Lock
+    state.query.isNotBlank() -> AppIcons.Search
+    series -> AppIcons.Series
+    else -> AppIcons.Movies
 }

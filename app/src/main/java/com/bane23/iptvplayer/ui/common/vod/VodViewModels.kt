@@ -171,7 +171,13 @@ class VodBrowseViewModel @Inject constructor(
     private suspend fun refreshQuietly() {
         try {
             val categories = repository.categories(kind)
-            _state.update { it.copy(categories = categories) }
+            // Izabrana kategorija dobija novi naziv (katanac se pojavi ili nestane posle PIN-a).
+            _state.update { current ->
+                current.copy(
+                    categories = categories,
+                    selected = categories.firstOrNull { it.id == current.selected?.id } ?: current.selected,
+                )
+            }
             val selected = _state.value.selected
             if (selected == null) {
                 // Spisak je ranije bio prazan, pa ništa nije izabrano: bira se kategorija od prošlog puta, inače prva.
