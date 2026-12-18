@@ -32,7 +32,7 @@ import com.bane23.iptvplayer.ui.common.theme.Glass
 import com.bane23.iptvplayer.ui.common.theme.glass
 
 /**
- * Radio u Uživo na telefonu (čip „Radio”): spisak stanica i traka dole dok stanica svira. Dodir pušta
+ * Radio na telefonu (sekcija u glavnom meniju): spisak stanica i traka dole dok stanica svira. Dodir pušta
  * stanicu bez ekrana plejera, dodir na istu je zaustavlja; svira i sa ugašenim ekranom.
  */
 @Composable

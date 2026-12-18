@@ -5,7 +5,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
-import com.bane23.iptvplayer.ui.common.RadioViewModel
 import com.bane23.iptvplayer.ui.common.lock.channel
 import com.bane23.iptvplayer.ui.common.lock.LockAction
 import com.bane23.iptvplayer.ui.common.lock.ItemLock
@@ -137,7 +136,6 @@ fun MobileLiveTvScreen(
     channelsViewModel: ChannelListViewModel = hiltViewModel(),
     playlistsViewModel: PlaylistsViewModel = hiltViewModel(),
     previewViewModel: ChannelPreviewViewModel = hiltViewModel(),
-    radioViewModel: RadioViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Program kanala otvoren iz menija kanala (dug pritisak); dodir van panela ili Nazad ga zatvara.
@@ -159,12 +157,6 @@ fun MobileLiveTvScreen(
             }
         }
     }
-    // Čip „Radio” postoji samo kad lista ima radio stanice; tada umesto kanala prikazuje stanice.
-    val radioCount = radioViewModel.stations.collectAsStateWithLifecycle().value.size
-    val hasRadio = radioCount > 0
-    var radioOpen by rememberSaveable { mutableStateOf(false) }
-    // Izbor se ne briše dok se stanice učitavaju (npr. posle okretanja telefona).
-    val radioShown = radioOpen && hasRadio
     val liveFilter by viewModel.liveFilter.collectAsStateWithLifecycle()
     val filterCountries by viewModel.filterCountries.collectAsStateWithLifecycle()
     val playlists by playlistsViewModel.state.collectAsStateWithLifecycle()
@@ -536,18 +528,9 @@ fun MobileLiveTvScreen(
                         Row(modifier = Modifier.weight(1f)) {
                             GroupPanel(
                                 state = state,
-                                selected = if (radioShown) NO_GROUP else selected,
+                                selected = selected,
                                 onSelect = { group ->
-                                    radioOpen = false
                                     if (group != ChannelGroups.FAVORITES) choose(group) else if (!inFavorites) openFavorites()
-                                },
-                                radioCount = radioCount,
-                                radioSelected = radioShown,
-                                onRadio = {
-                                    // Pregled kanala desno se gasi, da se zvuk ne meša sa radijom.
-                                    previewViewModel.stop()
-                                    previewId = null
-                                    radioOpen = true
                                 },
                                 currentSection = currentSection?.id,
                                 onSection = jumpToSection,
@@ -575,7 +558,7 @@ fun MobileLiveTvScreen(
                                 ) {
                                     Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                         Text(
-                                            text = if (radioShown) stringResource(R.string.radio_title) else groupName,
+                                            text = groupName,
                                             style = MaterialTheme.typography.titleSmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             maxLines = 1,
@@ -583,7 +566,7 @@ fun MobileLiveTvScreen(
                                             modifier = Modifier.weight(1f, fill = false),
                                         )
                                         Text(
-                                            text = " · " + (if (radioShown) radioCount else headingCount),
+                                            text = " · $headingCount",
                                             style = MaterialTheme.typography.titleSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
@@ -617,26 +600,21 @@ fun MobileLiveTvScreen(
                                     }
                                     MobileCastButton(compact = true)
                                 }
-                                // Radio ima svoj plejer na dnu spiska stanica, pa tada nema pregleda desno.
                                 Row(modifier = Modifier.weight(1f)) {
-                                    if (radioShown) {
-                                        MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
-                                    } else {
-                                        channelGrid(Modifier.weight(0.58f))
-                                        val previewChannel = previewId?.let { id ->
-                                            channels.itemSnapshotList.items.firstOrNull { it.id == id }
-                                        }
-                                        MobileChannelPreviewPane(
-                                            viewModel = previewViewModel,
-                                            selected = previewId != null,
-                                            channel = previewChannel,
-                                            onOpen = { previewId?.let(open) },
-                                            modifier = Modifier
-                                                .weight(0.42f)
-                                                .fillMaxHeight()
-                                                .padding(top = 8.dp, end = 12.dp),
-                                        )
+                                    channelGrid(Modifier.weight(0.58f))
+                                    val previewChannel = previewId?.let { id ->
+                                        channels.itemSnapshotList.items.firstOrNull { it.id == id }
                                     }
+                                    MobileChannelPreviewPane(
+                                        viewModel = previewViewModel,
+                                        selected = previewId != null,
+                                        channel = previewChannel,
+                                        onOpen = { previewId?.let(open) },
+                                        modifier = Modifier
+                                            .weight(0.42f)
+                                            .fillMaxHeight()
+                                            .padding(top = 8.dp, end = 12.dp),
+                                    )
                                 }
                             }
                         }
@@ -662,19 +640,15 @@ fun MobileLiveTvScreen(
                         Column {
                         SectionTopBar(title = stringResource(R.string.nav_live)) { toolbar(true) }
                         QuickGroupChips(
-                            selected = if (radioShown) NO_GROUP else selected,
-                            inFavorites = inFavorites && !radioShown,
+                            selected = selected,
+                            inFavorites = inFavorites,
                             showRecent = state.recentCount > 0,
                             onListMenu = { listMenu = FavoriteListMenu(it) },
                             onRecentMenu = { clearRecent = true },
-                            label = if (radioShown) stringResource(R.string.radio_title) else groupName,
-                            count = if (radioShown) radioCount else headingCount,
-                            showRadio = hasRadio,
-                            radioSelected = radioShown,
-                            onRadio = { radioOpen = !radioShown },
+                            label = groupName,
+                            count = headingCount,
                             // Zvezdica je prekidač: prvi dodir prikazuje omiljene, drugi vraća prethodnu grupu.
                             onSelect = { group ->
-                                radioOpen = false
                                 when {
                                     group != ChannelGroups.FAVORITES -> choose(group)
                                     inFavorites -> choose(
@@ -683,32 +657,23 @@ fun MobileLiveTvScreen(
                                     else -> openFavorites()
                                 }
                             },
-                            onMore = {
-                                radioOpen = false
-                                pickerOpen = true
-                            },
+                            onMore = { pickerOpen = true },
                             // Filter menja listu ispod, pa stoji uz kategoriju, kao u Filmovima i Serijama.
                             trailing = {
-                                if (!radioShown) {
-                                    FilterButton(
-                                        title = stringResource(R.string.filter_title_channels),
-                                        count = liveFilter.count,
-                                        choices = liveFilterChoices(liveFilter, filterCountries, viewModel::setLiveFilter),
-                                        onReset = { viewModel.setLiveFilter(ChannelFilter()) },
-                                        onOpen = viewModel::loadFilterCountries,
-                                        compact = true,
-                                    )
-                                }
+                                FilterButton(
+                                    title = stringResource(R.string.filter_title_channels),
+                                    count = liveFilter.count,
+                                    choices = liveFilterChoices(liveFilter, filterCountries, viewModel::setLiveFilter),
+                                    onReset = { viewModel.setLiveFilter(ChannelFilter()) },
+                                    onOpen = viewModel::loadFilterCountries,
+                                    compact = true,
+                                )
                             },
                         )
-                        if (!radioShown) favoriteTabs(Modifier.padding(horizontal = 16.dp))
+                        favoriteTabs(Modifier.padding(horizontal = 16.dp))
                         }
                         }
-                        if (radioShown) {
-                            MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
-                        } else {
-                            channelGrid(Modifier.weight(1f))
-                        }
+                        channelGrid(Modifier.weight(1f))
                         }
                         if (pickerOpen) {
                             CategoryPickerDialog(
@@ -784,7 +749,7 @@ private fun PlaylistSwitcher(
 }
 
 /**
- * Red iznad liste kanala, isti kao u Serijama: zvezdica (omiljeni), Nedavno i Radio kao ikonice, pa
+ * Red iznad liste kanala, isti kao u Serijama: zvezdica (omiljeni) i Nedavno kao ikonice, pa
  * jedno široko dugme sa nazivom onoga što spisak prikazuje i brojem kanala. Dugme otvara spisak
  * grupa (Svi kanali i kategorije), pa red uvek staje u širinu ekrana.
  */
@@ -798,9 +763,6 @@ private fun QuickGroupChips(
     // Naziv i broj na širokom dugmetu.
     label: String,
     count: Int,
-    showRadio: Boolean,
-    radioSelected: Boolean,
-    onRadio: () -> Unit,
     onSelect: (Long) -> Unit,
     onMore: () -> Unit,
     // Alatke koje menjaju listu (Filter), desno od kategorije.
@@ -831,19 +793,11 @@ private fun QuickGroupChips(
                 onLongClick = onRecentMenu,
             )
         }
-        if (showRadio) {
-            GroupChip(
-                label = stringResource(R.string.radio_title),
-                selected = radioSelected,
-                onClick = onRadio,
-                iconOnly = AppIcons.Radio,
-            )
-        }
-        // Označeno je kad prikazuje Sve kanale ili kategoriju; za omiljene, nedavno i radio je u boji ikonica.
+        // Označeno je kad prikazuje Sve kanale ili kategoriju; za omiljene i nedavno je u boji ikonica.
         CategoryChipButton(
             label = label,
             count = count,
-            selected = !radioSelected && !inFavorites && selected != ChannelGroups.RECENT && selected != NO_GROUP,
+            selected = !inFavorites && selected != ChannelGroups.RECENT,
             onClick = onMore,
             modifier = Modifier.weight(1f),
         )
@@ -1002,9 +956,6 @@ private fun GroupPanel(
     lockMenu: LockMenu,
     onListMenu: (FavoriteList?) -> Unit,
     onRecentMenu: () -> Unit,
-    radioCount: Int,
-    radioSelected: Boolean,
-    onRadio: () -> Unit,
     currentSection: Long?,
     onSection: (FavoriteList) -> Unit,
     modifier: Modifier = Modifier,
@@ -1013,7 +964,7 @@ private fun GroupPanel(
     // Omiljeni, nedavno i svi kanali su na vrhu, pa tada spisak kreće od početka.
     val listState = remember {
         val index = state.categories.indexOfFirst { it.id == selected }
-        val pinned = 3 + (if (state.recentCount > 0) 1 else 0) + (if (radioCount > 0) 1 else 0)
+        val pinned = 2 + (if (state.recentCount > 0) 1 else 0)
         // Kategorija pri vrhu se vidi i bez pomeranja: tada ostaju na vidiku i dugmad iznad spiska (Bane, test 8. 12. 2026).
         LazyListState(firstVisibleItemIndex = if (index < 0 || pinned + index < SCROLL_FROM_ROW) 0 else pinned + index - 1)
     }
@@ -1090,17 +1041,6 @@ private fun GroupPanel(
                 onClick = { onSelect(ALL_CHANNELS) },
             )
         }
-        // Radio se vidi samo kad lista ima radio stanice, isto kao čip u uspravnom prikazu.
-        if (radioCount > 0) {
-            item(key = "radio") {
-                PanelRow(
-                    text = stringResource(R.string.radio_title),
-                    icon = AppIcons.Radio,
-                    subtitle = stringResource(R.string.vod_total, radioCount),
-                    selected = radioSelected,
-                    onClick = onRadio,
-                )
-            }
         }
         }
         items(shownCategories, key = { it.id }) { category ->
@@ -1263,6 +1203,3 @@ private const val SCROLL_FROM_ROW = 7
 // Posle povratka iz plejera: koliko puta i na koliko se čeka da red gledanog kanala stigne u spisak.
 private const val RETURN_SCROLL_ATTEMPTS = 10
 private const val RETURN_SCROLL_STEP_MS = 100L
-
-/** Nijedna grupa nije izabrana (dok je otvoren Radio). */
-private const val NO_GROUP = Long.MIN_VALUE

@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,6 +73,7 @@ import com.bane23.iptvplayer.ui.common.PlaylistRefreshViewModel
 import com.bane23.iptvplayer.ui.common.message
 import com.bane23.iptvplayer.ui.common.icons.AppIcons
 import com.bane23.iptvplayer.ui.common.SearchAllViewModel
+import com.bane23.iptvplayer.ui.common.RadioViewModel
 import com.bane23.iptvplayer.ui.common.recording.ActiveRecordingsViewModel
 import com.bane23.iptvplayer.ui.common.vod.VodBrowseViewModel
 import com.bane23.iptvplayer.ui.common.theme.Glass
@@ -80,6 +82,7 @@ import com.bane23.iptvplayer.ui.common.theme.glass
 /** Kartice donje trake na telefonu. */
 private enum class MobileTab(val icon: ImageVector, val label: Int) {
     LIVE(AppIcons.LiveTv, R.string.nav_live),
+    RADIO(AppIcons.Radio, R.string.radio_title),
     MOVIES(AppIcons.Movies, R.string.vod_movies),
     SERIES(AppIcons.Series, R.string.vod_series),
     SEARCH(AppIcons.Search, R.string.action_search),
@@ -115,14 +118,23 @@ fun MobileHomeScreen(
     onArchive: (channelId: Long) -> Unit = {},
     recordingsViewModel: ActiveRecordingsViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    radioViewModel: RadioViewModel = hiltViewModel(),
 ) {
     val underCutout by settingsViewModel.drawUnderCutout.collectAsStateWithLifecycle()
     val recording by recordingsViewModel.active.collectAsStateWithLifecycle()
     val liveState by liveTvViewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(MobileTab.LIVE) }
-    val tabs = if (liveState.hasVod) MobileTab.entries else listOf(MobileTab.LIVE, MobileTab.SEARCH, MobileTab.SETTINGS)
-    // Kad aktivna lista nema filmove i serije, kartica koja je nestala vraća na Uživo.
-    LaunchedEffect(liveState.loading, liveState.hasVod) {
+    // Radio je u meniju samo kad lista ima radio stanice, kao na TV-u (Bane, 18. 12. 2026).
+    val hasRadio = radioViewModel.stations.collectAsStateWithLifecycle().value.isNotEmpty()
+    val tabs = MobileTab.entries.filter { item ->
+        when (item) {
+            MobileTab.RADIO -> hasRadio
+            MobileTab.MOVIES, MobileTab.SERIES -> liveState.hasVod
+            else -> true
+        }
+    }
+    // Kad aktivna lista nema filmove, serije ili radio, kartica koja je nestala vraća na Uživo.
+    LaunchedEffect(liveState.loading, liveState.hasVod, hasRadio) {
         if (!liveState.loading && tab !in tabs) tab = MobileTab.LIVE
     }
     // Dok se ne zna da li lista ima filmove i serije, traka je prazna: inače se pri pokretanju
@@ -170,6 +182,11 @@ fun MobileHomeScreen(
                         onCategories = { onCategories(CategorySection.LIVE) },
                         viewModel = liveTvViewModel,
                     )
+
+                    MobileTab.RADIO -> Column(modifier = Modifier.fillMaxSize()) {
+                        SectionTopBar(title = stringResource(R.string.radio_title)) { MobileCastButton() }
+                        MobileRadioList(viewModel = radioViewModel, modifier = Modifier.weight(1f))
+                    }
 
                     MobileTab.MOVIES -> {
                         val viewModel = hiltViewModel<VodBrowseViewModel>(key = "movies-${liveState.playlistId}")
@@ -417,10 +434,15 @@ private fun CompactNavBar(tabs: List<MobileTab>, selected: MobileTab, onSelect: 
                     Text(
                         text = stringResource(item.label),
                         color = color,
-                        style = MaterialTheme.typography.labelSmall,
+                        // Sa šest kartica (i Radio) duži nazivi, npr. „Podešavanja”, staju bez razmaka među slovima.
+                        style = if (tabs.size > 5) {
+                            MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
+                        } else {
+                            MaterialTheme.typography.labelSmall
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp, start = 4.dp, end = 4.dp),
+                        modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
                     )
                 }
             }
