@@ -172,6 +172,9 @@ class LiveTvViewModel @Inject constructor(
     /** Kanal koji je gledan poslednji; posle izlaska iz plejera fokus u spisku ide na njega. */
     suspend fun lastWatchedChannelId(): Long? = repository.lastWatchedChannelId()
 
+    /** Kanal koji je poslednji bio u glavnom plejeru (i iz zaključane kategorije), inače prvi iz „Nedavno”. */
+    suspend fun lastPlayedChannelId(): Long? = repository.lastPlayedChannelId()
+
     /**
      * Mesto kanala u kategoriji ili u „Svi kanali” ([groupId] [ChannelGroups.ALL]), da spisak može da se
      * pomeri do njega i pre nego što se taj deo učita. Za posebne grupe (omiljeni, nedavno) null.

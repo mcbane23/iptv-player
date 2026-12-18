@@ -550,6 +550,7 @@ class ChannelRepository @Inject constructor(
     /** Beleži da je kanal upravo gledan. */
     suspend fun markWatched(channelId: Long) = db.withTransaction {
         val channel = channelDao.getById(channelId) ?: return@withTransaction
+        notePlaying(channel)
         // Kanal iz zaključane kategorije se ne pamti, ni kad se gleda posle unosa PIN-a.
         if (locks.isInLockedCategory(channel.playlistId, channel.stableKey)) return@withTransaction
         historyDao.upsert(HistoryEntity(channel.playlistId, channel.stableKey, System.currentTimeMillis()))
@@ -565,6 +566,7 @@ class ChannelRepository @Inject constructor(
     /** Briše sve nedavno gledane kanale aktivne liste i lista spojenih sa njom. */
     suspend fun clearRecent() {
         val playlistId = settings.activePlaylistId.first() ?: return
+        lastPlayed = null
         historyDao.clearScope(playlistId)
     }
 
@@ -578,6 +580,37 @@ class ChannelRepository @Inject constructor(
         val playlistId = settings.activePlaylistId.first() ?: return null
         // Kanal iz zaključane kategorije se ne pušta sam pri startu.
         return channelDao.recentIds(playlistId).firstOrNull()?.takeUnless { locks.isChannelLocked(it) }
+    }
+
+    /**
+     * Kanal koji je poslednji bio u glavnom plejeru, samo u memoriji: tu je i kanal iz zaključane kategorije
+     * (on ne ulazi u „Nedavno”) i kanal na koji se tek prešlo. Mali pregled i spisak se posle povratka iz
+     * plejera vraćaju na njega (Bane, 18. 12.). Pamti se stalni ključ, jer se ID menja kad se lista osveži.
+     */
+    private data class LastPlayed(val activePlaylistId: Long, val playlistId: Long, val stableKey: String)
+
+    @Volatile private var lastPlayed: LastPlayed? = null
+
+    /** Glavni plejer je prešao na kanal [channelId]. */
+    suspend fun notePlaying(channelId: Long) {
+        channelDao.getById(channelId)?.let { notePlaying(it) }
+    }
+
+    private suspend fun notePlaying(channel: ChannelEntity) {
+        val active = settings.activePlaylistId.first() ?: return
+        lastPlayed = LastPlayed(active, channel.playlistId, channel.stableKey)
+    }
+
+    /**
+     * Kanal koji je poslednji bio u glavnom plejeru u ovoj sesiji, inače prvi iz „Nedavno”. Za kanal iz zaključane
+     * kategorije pregled sam proverava zaključavanje (logo i naziv, bez slike).
+     */
+    suspend fun lastPlayedChannelId(): Long? {
+        val active = settings.activePlaylistId.first() ?: return null
+        lastPlayed?.takeIf { it.activePlaylistId == active }?.let { played ->
+            channelDao.byStableKey(played.playlistId, played.stableKey)?.let { return it.id }
+        }
+        return lastWatchedChannelId()
     }
 
     /** Kanal koji je gledan poslednji u aktivnoj listi, ili null ako ništa nije gledano. */

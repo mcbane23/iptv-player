@@ -614,6 +614,8 @@ class PlayerViewModel @Inject constructor(
             }
         }
         // Slika prvo: mesto kanala u spisku i beleška „nedavno gledano” ne smeju da je zadržavaju.
+        // Spisak kanala i mali pregled se posle izlaska vraćaju na kanal koji je poslednji bio ovde.
+        repository.notePlaying(channel.id)
         val position = positionOf(channel)
         _ui.update { if (it.channel?.id == channel.id) it.copy(position = position) else it }
         // U „nedavno gledane” ide samo kanal koji je stvarno gledan: zapping preko kanala koji se ni ne
