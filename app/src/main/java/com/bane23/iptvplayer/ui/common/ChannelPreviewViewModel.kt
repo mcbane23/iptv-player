@@ -1,6 +1,5 @@
 package com.bane23.iptvplayer.ui.common
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
@@ -11,9 +10,9 @@ import com.bane23.iptvplayer.data.repo.LockRepository
 import com.bane23.iptvplayer.domain.NowNext
 import com.bane23.iptvplayer.domain.Program
 import com.bane23.iptvplayer.player.PlaybackState
+import com.bane23.iptvplayer.player.LiveEngineHandoff
 import com.bane23.iptvplayer.player.PlayerEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,16 +28,16 @@ import javax.inject.Inject
 /**
  * Mali pregled kanala na TV-u (Uživo, desna kolona): pušta kanal izabran sa OK (ili, kad je slika isključena,
  * prati fokus samo sa programom), bez zvuka,
- * i daje šta je na njemu sada i sledeće. Plejer se pravi tek kad prvi put zatreba i zaustavlja
- * pre otvaranja pravog plejera, jer mnogi provajderi dozvoljavaju samo jednu vezu.
+ * i daje šta je na njemu sada i sledeće. Plejer se pravi tek kad prvi put zatreba. Mnogi provajderi
+ * dozvoljavaju samo jednu vezu, pa isti plejer prelazi u pravi plejer i nazad ([LiveEngineHandoff]).
  */
 @HiltViewModel
 class ChannelPreviewViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val repository: ChannelRepository,
     private val epg: EpgRepository,
     private val settings: SettingsStore,
     private val locks: LockRepository,
+    private val handoff: LiveEngineHandoff,
     dataSaver: com.bane23.iptvplayer.data.saver.DataSaver,
 ) : ViewModel() {
 
@@ -130,8 +129,13 @@ class ChannelPreviewViewModel @Inject constructor(
             lockedId = null
             if (!immediate) delay(PREVIEW_DELAY_MS)
             val source = repository.streamSource(channelId) ?: return@launch
-            val current = engine ?: createEngine()
-            current.play(source)
+            // Strim koji je ostavio pravi plejer (povratak u spisak) nastavlja se bez nove veze.
+            val current = engine ?: handoff.takeForPreview()?.also(::adopt) ?: createEngine()
+            if (current.isPlaying(source)) {
+                if (!current.player.playWhenReady) current.resume()
+            } else {
+                current.play(source)
+            }
         }
     }
 
@@ -140,6 +144,25 @@ class ChannelPreviewViewModel @Inject constructor(
      * listanje tada ništa ne učitava.
      */
     fun play(channelId: Long) = focus(channelId, immediate = true)
+
+    /**
+     * Kanal iz pregleda se otvara preko celog ekrana: strim se ne zatvara, nego ga pravi plejer preuzima
+     * (Bane, 18. 12.). Ako pregled ne pušta [channelId], veza se zatvara kao pri [stop].
+     */
+    fun handOff(channelId: Long) {
+        val current = engine
+        if (current == null || shownId != channelId || lockedId != null || current.player.playbackState == Player.STATE_IDLE) {
+            stop()
+            return
+        }
+        focusJob?.cancel()
+        shownId = null
+        stateJob?.cancel()
+        engine = null
+        _player.value = null
+        _playback.value = PlaybackState()
+        handoff.park(current)
+    }
 
     /** Zaustavlja pregled i oslobađa vezu (pre pravog plejera i kad aplikacija ode u pozadinu). */
     fun stop() {
@@ -151,20 +174,24 @@ class ChannelPreviewViewModel @Inject constructor(
 
     private fun releaseEngine() {
         stateJob?.cancel()
-        engine?.release()
+        engine?.let(handoff::release)
         engine = null
         _player.value = null
         _playback.value = PlaybackState()
     }
 
     private suspend fun createEngine(): PlayerEngine {
-        val created = PlayerEngine(context, viewModelScope, settings.playerSettings.first(), smallBuffer = true)
+        val created = handoff.create(settings.playerSettings.first(), preview = true)
         // Pregled je uvek bez zvuka.
         created.player.volume = 0f
-        engine = created
-        _player.value = created.player
-        stateJob = viewModelScope.launch { created.state.collect { _playback.value = it } }
+        adopt(created)
         return created
+    }
+
+    private fun adopt(adopted: PlayerEngine) {
+        engine = adopted
+        _player.value = adopted.player
+        stateJob = viewModelScope.launch { adopted.state.collect { _playback.value = it } }
     }
 
     override fun onCleared() {

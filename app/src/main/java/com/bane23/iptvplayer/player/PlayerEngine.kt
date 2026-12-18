@@ -178,8 +178,25 @@ class PlayerEngine(
      * Plejer na celom ekranu: kad uz izabran hardverski dekoder slika kasni za zvukom, sam prelazi na
      * direktan (tunel) dekoder za taj sadržaj (Bane). Vidi [checkLateFrames].
      */
-    private val autoTunnel: Boolean = false,
+    autoTunnel: Boolean = false,
 ) {
+
+    /**
+     * Plejer na celom ekranu sam prelazi na direktan (tunel) dekoder kad slika kasni; vidi [checkLateFrames].
+     * Menja se kad isti plejer pređe iz malog pregleda u pravi plejer i nazad ([LiveEngineHandoff]).
+     */
+    var autoTunnel: Boolean = autoTunnel
+
+    /**
+     * Plejer je mali pregled kanala (bez zvuka): ne računa se kao gledanje u punom plejeru. Menja se kad
+     * isti plejer pređe iz malog pregleda u pravi plejer i nazad ([LiveEngineHandoff]).
+     */
+    var preview: Boolean = smallBuffer
+        set(value) {
+            field = value
+            val status = _state.value.status
+            PlaybackActivity.setWatching(this, !value && status != PlaybackStatus.IDLE && status != PlaybackStatus.FAILED)
+        }
 
     private val appContext = context.applicationContext
 
@@ -304,6 +321,14 @@ class PlayerEngine(
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
     private var source: StreamSource? = null
+
+    /** Da li plejer upravo pušta (ili učitava) baš [source]; tada ga drugi ekran preuzima bez nove veze. */
+    fun isPlaying(source: StreamSource): Boolean {
+        if (source != this.source || seekable || player.playbackState == Player.STATE_IDLE) return false
+        val status = _state.value.status
+        return status == PlaybackStatus.LOADING || status == PlaybackStatus.PLAYING || status == PlaybackStatus.PAUSED ||
+            status == PlaybackStatus.RETRYING
+    }
     private var urlIndex = 0
     private var attempts = 0
 
@@ -581,7 +606,7 @@ class PlayerEngine(
     }
 
     private fun lateFramesWatched(): Boolean {
-        if (!autoTunnel || shared || smallBuffer || decoderMode != DecoderMode.AUTO) return false
+        if (!autoTunnel || shared || preview || decoderMode != DecoderMode.AUTO) return false
         if (tunnelAutoUsed || tunnelFallback || speedChanged || source == null || seekBlocked) return false
         val video = _state.value.video
         return !video.software && !video.tunneled
@@ -603,7 +628,7 @@ class PlayerEngine(
                 val busy = status != PlaybackStatus.IDLE && status != PlaybackStatus.FAILED
                 val local = source?.urls?.firstOrNull()?.startsWith("file:") == true
                 PlaybackActivity.set(this@PlayerEngine, busy && !local)
-                if (!smallBuffer) PlaybackActivity.setWatching(this@PlayerEngine, busy)
+                PlaybackActivity.setWatching(this@PlayerEngine, busy && !preview)
             }
         }
         // Izjednačavanje zvuka može da se promeni i u toku gledanja (brzi meni plejera).

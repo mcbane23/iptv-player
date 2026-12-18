@@ -398,8 +398,8 @@ fun MobileLiveTvScreen(
                         }
                     }
                     val open: (Long) -> Unit = { channelId ->
-                        // Pregled ne sme da drži vezu dok pravi plejer pušta kanal.
-                        previewViewModel.stop()
+                        // Pravi plejer preuzima strim iz pregleda, bez nove veze; drugi kanal zatvara vezu pregleda.
+                        previewViewModel.handOff(channelId)
                         awaitingReturn = true
                         lastOpenedId = channelId
                         onPlay(channelId, categoryId)
