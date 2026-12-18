@@ -386,6 +386,20 @@ private fun Picker(picker: MultiPicker, viewModel: MultiViewViewModel) {
                         item(key = "empty") { SectionTitle(stringResource(R.string.multiview_no_match)) }
                     }
                 } else if (picker.categoryId == null) {
+                    // Omiljeni i imenovane liste omiljenih stoje na vrhu, pre kategorija; prazni Omiljeni se ne nude.
+                    if (favoriteCount > 0) {
+                        item(key = ChannelGroups.FAVORITES) {
+                            PickerRow(favoritesName, favoriteCount.toString()) {
+                                viewModel.pickGroup(ChannelGroups.FAVORITES, favoritesName)
+                            }
+                        }
+                    }
+                    items(favoriteLists, key = { it.groupId }) { list ->
+                        PickerRow(list.name, list.channelCount.toString()) { viewModel.pickGroup(list.groupId, list.name) }
+                    }
+                    items(categories, key = { it.id }) { category ->
+                        PickerRow(category.name, category.channelCount.toString()) { viewModel.pickCategory(category) }
+                    }
                 } else {
                     items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
                         // Isti red kao na Uživo: broj, logo, naziv i šta je sada na programu.
