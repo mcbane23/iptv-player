@@ -48,6 +48,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -361,8 +362,17 @@ fun MobileLiveTvScreen(
                     val castNav = LocalCastNav.current
                     DisposableEffect(Unit) { onDispose { previewViewModel.stop() } }
                     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { previewViewModel.stop() }
+                    // Povratak iz glavnog plejera: pregled i spisak prelaze na kanal koji je tamo poslednji gledan
+                    // (i kad je promenjen u plejeru, i kad je iz zaključane kategorije), Bane 18. 12.
+                    var awaitingReturn by rememberSaveable { mutableStateOf(false) }
+                    var returnTick by remember { mutableIntStateOf(0) }
                     LifecycleEventEffect(Lifecycle.Event.ON_START) {
-                        if (showPreview) previewId?.let(previewViewModel::focus)
+                        if (awaitingReturn) {
+                            awaitingReturn = false
+                            returnTick++
+                        } else if (showPreview) {
+                            previewId?.let(previewViewModel::focus)
+                        }
                     }
                     LaunchedEffect(showPreview, previewId) {
                         val id = previewId
@@ -374,9 +384,31 @@ fun MobileLiveTvScreen(
                     LaunchedEffect(showPreview) {
                         if (showPreview && previewId == null) previewId = lastOpenedId
                     }
+                    LaunchedEffect(returnTick) {
+                        if (returnTick == 0) return@LaunchedEffect
+                        val played = viewModel.lastPlayedChannelId() ?: lastOpenedId ?: return@LaunchedEffect
+                        lastOpenedId = played
+                        if (showPreview) {
+                            previewId = played
+                            // Isti kanal kao pre plejera: previewId se ne menja, pa ga treba pustiti ovde.
+                            previewViewModel.focus(played)
+                        }
+                        // Red kanala se dovodi na ekran ako je van njega; spisak se možda još učitava.
+                        repeat(RETURN_SCROLL_ATTEMPTS) {
+                            val row = channels.itemSnapshotList.indexOfFirst { it?.id == played }
+                            if (row >= 0) {
+                                if (listState.layoutInfo.visibleItemsInfo.none { it.index == row }) {
+                                    runCatching { listState.scrollToItem((row - 2).coerceAtLeast(0)) }
+                                }
+                                return@LaunchedEffect
+                            }
+                            delay(RETURN_SCROLL_STEP_MS)
+                        }
+                    }
                     val open: (Long) -> Unit = { channelId ->
                         // Pregled ne sme da drži vezu dok pravi plejer pušta kanal.
                         previewViewModel.stop()
+                        awaitingReturn = true
                         lastOpenedId = channelId
                         onPlay(channelId, categoryId)
                     }
@@ -1161,6 +1193,10 @@ private fun PanelIcon(icon: ImageVector, description: String, onClick: () -> Uni
 
 /** Red spiska grupa od kog se spisak pri otvaranju pomera do izabrane kategorije. */
 private const val SCROLL_FROM_ROW = 7
+
+// Posle povratka iz plejera: koliko puta i na koliko se čeka da red gledanog kanala stigne u spisak.
+private const val RETURN_SCROLL_ATTEMPTS = 10
+private const val RETURN_SCROLL_STEP_MS = 100L
 
 /** Nijedna grupa nije izabrana (dok je otvoren Radio). */
 private const val NO_GROUP = Long.MIN_VALUE

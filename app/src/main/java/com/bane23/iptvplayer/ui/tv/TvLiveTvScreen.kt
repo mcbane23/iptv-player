@@ -1114,7 +1114,7 @@ fun TvLiveTvScreen(
                     if (restoring) railReturn.restoring = true
                     try {
                     if (entering && focusWatchedChannel(
-                            watched = viewModel.lastWatchedChannelId(),
+                            watched = viewModel.lastPlayedChannelId(),
                             channels = channels,
                             listState = channelListState,
                             focus = channelFocus,
@@ -1128,8 +1128,8 @@ fun TvLiveTvScreen(
                     if (opened != null && openedPlayer) {
                         // U plejeru je kanal možda promenjen: fokus ide na poslednji gledani. Ako ga u ovom
                         // spisku nema (ili još nije učitan), ostaje kanal koji je otvoren.
-                        val watched = viewModel.lastWatchedChannelId()
-                        // Pregled nastavlja kanal koji je gledan poslednji.
+                        val watched = viewModel.lastPlayedChannelId()
+                        // Pregled nastavlja kanal koji je poslednji bio u glavnom plejeru, i iz zaključane kategorije.
                         if (previewEnabled) (watched ?: previewId)?.let { id ->
                             previewId = id
                             previewViewModel.play(id)
