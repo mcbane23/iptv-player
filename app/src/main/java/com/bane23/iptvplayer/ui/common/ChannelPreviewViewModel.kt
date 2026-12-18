@@ -50,6 +50,13 @@ class ChannelPreviewViewModel @Inject constructor(
 
     private var engine: PlayerEngine? = null
 
+    /**
+     * Plejer predat pravom plejeru ([handOff]). Pregled ga ne pušta i ne oslobađa, ali ga i dalje nudi
+     * ekranu, da slika u malom pregledu bude tu od prvog trenutka povratka u spisak, bez logoa i crnog
+     * ekrana (Bane, 18. 12.).
+     */
+    private var handed: PlayerEngine? = null
+
     private val _player = MutableStateFlow<Player?>(null)
     /** Plejer za površinu pregleda; null dok se ništa ne pušta. */
     val player: StateFlow<Player?> = _player.asStateFlow()
@@ -77,6 +84,9 @@ class ChannelPreviewViewModel @Inject constructor(
     private var shownImmediate = false
 
     init {
+        viewModelScope.launch {
+            handoff.released.collect { gone -> if (gone === handed) dropHanded() }
+        }
         // Kategorija ili kanal se zaključa (ili otključa) dok je kanal u pregledu: slika staje (ili kreće) odmah,
         // ne tek kad fokus pređe na drugi kanal.
         viewModelScope.launch {
@@ -118,6 +128,7 @@ class ChannelPreviewViewModel @Inject constructor(
             _nowNextChannel.value = channelId
             if (!enabled.first()) {
                 stop()
+                dropHanded()
                 return@launch
             }
             // Kanal iz zaključane kategorije se ne prikazuje ni u malom pregledu.
@@ -157,10 +168,9 @@ class ChannelPreviewViewModel @Inject constructor(
         }
         focusJob?.cancel()
         shownId = null
-        stateJob?.cancel()
         engine = null
-        _player.value = null
-        _playback.value = PlaybackState()
+        // Slika i stanje ostaju vezani za predat plejer (vidi [handed]).
+        handed = current
         handoff.park(current)
     }
 
@@ -169,10 +179,27 @@ class ChannelPreviewViewModel @Inject constructor(
         focusJob?.cancel()
         shownId = null
         lockedId = null
-        releaseEngine()
+        releaseEngine(keepHanded = true)
     }
 
-    private fun releaseEngine() {
+    /** Pregled više ne prikazuje plejer predat pravom plejeru (on ga i dalje drži ili oslobađa sam). */
+    private fun dropHanded() {
+        if (handed == null) return
+        handed = null
+        stateJob?.cancel()
+        _player.value = null
+        _playback.value = PlaybackState()
+    }
+
+    /**
+     * Oslobađa plejer pregleda. Sa [keepHanded] (ekran Uživo se zatvara jer se otvara pravi plejer) slika
+     * predatog plejera ostaje ponuđena za povratak; inače se i ona sklanja (npr. kanal se zaključao).
+     */
+    private fun releaseEngine(keepHanded: Boolean = false) {
+        if (engine == null && handed != null) {
+            if (!keepHanded) dropHanded()
+            return
+        }
         stateJob?.cancel()
         engine?.let(handoff::release)
         engine = null
@@ -189,6 +216,8 @@ class ChannelPreviewViewModel @Inject constructor(
     }
 
     private fun adopt(adopted: PlayerEngine) {
+        stateJob?.cancel()
+        handed = null
         engine = adopted
         _player.value = adopted.player
         stateJob = viewModelScope.launch { adopted.state.collect { _playback.value = it } }

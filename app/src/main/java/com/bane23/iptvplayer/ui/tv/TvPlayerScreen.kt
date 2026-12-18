@@ -379,6 +379,8 @@ fun TvPlayerScreen(
             aspectMode = ui.aspectMode,
             modifier = Modifier.fillMaxSize(),
             subtitlesAboveY = if (overlay != Overlay.HIDDEN && !channelList) anchors.controlsTopInWindow else null,
+            // Poslednja slika ide malom pregledu u spisku dok on ne dobije svoju (isti strim).
+            handOffFrameOnBack = true,
         )
 
         PauseDimLayer(

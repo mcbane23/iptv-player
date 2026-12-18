@@ -8,7 +8,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -31,6 +33,11 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
     private val parked = MutableStateFlow<PlayerEngine?>(null)
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var expiry: Job? = null
+
+    private val _released = MutableSharedFlow<PlayerEngine>(extraBufferCapacity = 4)
+
+    /** Plejer je oslobođen; pregled koji ga je predao pravom plejeru više ne sme da ga prikazuje. */
+    val released: SharedFlow<PlayerEngine> = _released
 
     /** Plejer koji drži pravi plejer kanala; pregled na njega čeka kratko pri povratku u spisak. */
     private var full: PlayerEngine? = null
@@ -106,6 +113,7 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
         }
         engine.release()
         scopes.remove(engine)?.cancel()
+        _released.tryEmit(engine)
     }
 
     private companion object {
