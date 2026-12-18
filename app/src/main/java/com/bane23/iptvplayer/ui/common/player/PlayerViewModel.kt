@@ -540,15 +540,30 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** Zaustavljanje strima koje čeka da se vidi da li se plejer samo zatvara; vidi [onBackground]. */
+    private var stopJob: Job? = null
+
     /** Aplikacija je ponovo vidljiva. */
-    fun onForeground() = engine.restore()
+    fun onForeground() {
+        stopJob?.cancel()
+        engine.restore()
+    }
 
     /**
      * Aplikacija više nije vidljiva: strim se zaustavlja da ne troši mrežu u pozadini, osim kad
      * telefon nastavlja da pušta u pozadini ([keepPlaying]).
+     *
+     * Isto javlja i ekran plejera koji se zatvara (Nazad u spisak). Tada se strim ne zaustavlja nego ide
+     * malom pregledu ([onCleared]), zato zaustavljanje kratko čeka: zatvaranje plejera ga otkazuje
+     * (Bane, 18. 12.: povratak u spisak je ponovo učitavao kanal).
      */
     fun onBackground(keepPlaying: Boolean = false) {
-        if (!keepPlaying) engine.stop()
+        if (keepPlaying) return
+        stopJob?.cancel()
+        stopJob = viewModelScope.launch {
+            delay(STOP_AFTER_MS)
+            engine.stop()
+        }
     }
 
     private fun step(pick: suspend (Channel) -> Channel?) {
@@ -648,6 +663,9 @@ class PlayerViewModel @Inject constructor(
 
     private companion object {
         const val MAX_LOCKED_SKIP = 300
+
+        /** Koliko zaustavljanje strima čeka da se vidi da li se plejer samo zatvara; vidi [onBackground]. */
+        const val STOP_AFTER_MS = 500L
 
         /** Koliko kanal mora da se gleda da bi ušao u „nedavno gledane”. */
         const val WATCHED_AFTER_MS = 5_000L
