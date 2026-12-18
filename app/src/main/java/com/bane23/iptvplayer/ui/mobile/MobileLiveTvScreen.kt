@@ -382,8 +382,9 @@ fun MobileLiveTvScreen(
                         lastOpenedId = played
                         if (showPreview) {
                             previewId = played
-                            // Isti kanal kao pre plejera: previewId se ne menja, pa ga treba pustiti ovde.
-                            previewViewModel.focus(played)
+                            // Odmah, bez pauze za listanje: strim koji je ostavio plejer nastavlja (isti kanal kao pre plejera
+                            // ne menja previewId, pa se pušta ovde).
+                            previewViewModel.play(played)
                         }
                         // Red kanala se dovodi na ekran ako je van njega; spisak se možda još učitava.
                         repeat(RETURN_SCROLL_ATTEMPTS) {
