@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -145,7 +143,7 @@ fun MobileVodLandscape(
                     onClick = { onContinueChosen(true) },
                 )
             }
-            FilterField(value = filter, onChange = { filter = it })
+            CategoryFilterField(value = filter, onChange = { filter = it })
             val shown = remember(state.categories, filter) {
                 val text = filter.trim()
                 if (text.isEmpty()) state.categories else state.categories.filter { it.name.contains(text, ignoreCase = true) }
@@ -371,46 +369,6 @@ private fun PaneRow(
                     maxLines = 1,
                 )
             }
-        }
-    }
-}
-
-/** Polje za filtriranje kategorija po nazivu, nisko da stane iznad spiska. */
-@Composable
-private fun FilterField(value: String, onChange: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .clip(Glass.RowShape)
-            .glass()
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(AppIcons.Search, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.search_categories),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
-                cursorBrush = SolidColor(colors.primary),
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }

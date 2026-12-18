@@ -1078,6 +1078,11 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       „Nedavno” samo kad nijedna grupa nije zapamćena
 - [x] Uživo na startu aplikacije uvek kreće od „Nedavno gledano”, bez njih od omiljenih, pa od svih kanala; grupa
       se ne pamti posle gašenja, samo dok je aplikacija otvorena (Bane, 13. 12. 2026; zamenjuje stavku iznad)
+- [x] Uživo na položenom telefonu (Bane, 18. 12. 2026, predlog A): levo polje „Pretraži kategorije” umesto šest
+      ikonica; iznad kanala naziv grupe i broj, „TV vodič” i „Više kanala” sa natpisom, Filter, lista i Cast;
+      lupa za pretragu kanala se uklanja položeno (Pretraga u meniju traži kanale, program, filmove i serije)
+- [x] Radio na telefonu je sekcija u glavnom meniju (bočni položeno, donji uspravno), samo kad lista ima stanice,
+      kao na TV-u; čip i red „Radio” u Uživo su uklonjeni (Bane, 18. 12. 2026)
 
 - [x] UI/UX krug u emulatorima (10. 12. 2026), popravke po Banetovom izboru (sve N1-N4, U1-U15):
       svi tekstovi se obraćaju sa „ti”; „Automatsko zaključavanje” je prešlo u Roditeljsku zaštitu (iza PIN-a);
