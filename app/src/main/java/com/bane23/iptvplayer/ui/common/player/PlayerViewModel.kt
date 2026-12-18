@@ -112,11 +112,13 @@ class PlayerViewModel @Inject constructor(
     private val sleepTimer: com.bane23.iptvplayer.player.SleepTimer,
     private val dataSaver: com.bane23.iptvplayer.data.saver.DataSaver,
     private val castLink: com.bane23.iptvplayer.ui.common.cast.CastRemoteLink,
+    private val handoff: com.bane23.iptvplayer.player.LiveEngineHandoff,
 ) : ViewModel() {
 
     // Podešavanja su potrebna pre nego što se plejer napravi; čitanje iz DataStore-a je kratko.
     private val initialSettings = runBlocking { settings.playerSettings.first() }
-    private val engine = PlayerEngine(context, viewModelScope, initialSettings, autoTunnel = true)
+    // Strim koji je već puštao mali pregled nastavlja se bez nove veze (Bane, 18. 12.).
+    private val engine: PlayerEngine = handoff.takeForPlayer(initialSettings)
     val player get() = engine.player
     val playback: StateFlow<PlaybackState> = engine.state
 
@@ -210,7 +212,12 @@ class PlayerViewModel @Inject constructor(
     /** Pušta [source] kao izvor [sourceId]. Sva puštanja idu ovuda, da merenje kvaliteta zna šta se gleda. */
     private fun playSource(sourceId: Long, source: com.bane23.iptvplayer.domain.StreamSource) {
         playingId = null
-        engine.play(source)
+        if (engine.isPlaying(source)) {
+            // Isti strim je već puštao mali pregled: samo se nastavlja, sa zvukom.
+            if (!engine.player.playWhenReady) engine.resume()
+        } else {
+            engine.play(source)
+        }
         playingId = sourceId
     }
 
@@ -635,7 +642,8 @@ class PlayerViewModel @Inject constructor(
 
     override fun onCleared() {
         castLink.detach()
-        engine.release()
+        // Strim ostaje za mali pregled u spisku; ako ga on ne preuzme, uskoro se zatvara.
+        if (engine.player.playbackState != androidx.media3.common.Player.STATE_IDLE) handoff.park(engine) else handoff.release(engine)
     }
 
     private companion object {

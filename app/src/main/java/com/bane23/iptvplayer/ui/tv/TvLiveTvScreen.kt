@@ -922,8 +922,8 @@ fun TvLiveTvScreen(
                                         previewChannel = it
                                         previewViewModel.play(it.id)
                                     } else {
-                                        // Veza pregleda se zatvara pre pravog plejera (provajderi sa jednom vezom).
-                                        previewViewModel.stop()
+                                        // Pravi plejer preuzima strim iz pregleda, bez nove veze (provajderi sa jednom vezom).
+                                        previewViewModel.handOff(it.id)
                                         previewId = it.id
                                         openedPlayer = true
                                         onPlay(it.id, selectedCategory.takeIf { id -> id != ALL_CHANNELS })
