@@ -1042,7 +1042,6 @@ private fun GroupPanel(
             )
         }
         }
-        }
         items(shownCategories, key = { it.id }) { category ->
             var menuOpen by remember { mutableStateOf(false) }
             Box {
