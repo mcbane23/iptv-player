@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -63,13 +65,42 @@ fun VideoSurface(
      * podiže iznad njih, a posle se vraća na izabrani položaj.
      */
     subtitlesAboveY: Float? = null,
+    /**
+     * Pravi plejer kanala uživo: pri izlasku (Nazad) poslednja slika se predaje malom pregledu u spisku,
+     * koji je prikazuje dok sa istog strima ne stigne prva slika na njegovoj površini ([HandoffFrame]).
+     */
+    handOffFrameOnBack: Boolean = false,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val lastFrame = remember { LastFrame() }
     val embeddedSubtitleView = remember { arrayOfNulls<SubtitleView>(1) }
+    // Slika koju je ostavio veliki plejer pri izlasku, dok ova površina ne dobije svoju prvu sliku.
+    val handedFrame = remember(player) { mutableStateOf(HandoffFrame.take(player)) }
+    if (handOffFrameOnBack) {
+        val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        DisposableEffect(player, dispatcher) {
+            val callback = object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    // Prvo se snimi slika (površina je još tu), pa Nazad ide dalje svom pravom primaocu.
+                    isEnabled = false
+                    lastFrame.snapshot(player) { bitmap ->
+                        bitmap?.let { HandoffFrame.put(player, it) }
+                        dispatcher?.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+            // Bez dispečera nema ni ovog snimka; Nazad radi kao i do sada.
+            dispatcher?.addCallback(callback)
+            onDispose { callback.remove() }
+        }
+    }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
-            override fun onRenderedFirstFrame() = lastFrame.clear()
+            override fun onRenderedFirstFrame() {
+                lastFrame.clear()
+                handedFrame.value = null
+            }
             override fun onPlayerError(error: PlaybackException) = lastFrame.clear()
             override fun onCues(cueGroup: CueGroup) {
                 embeddedSubtitleView[0]?.setCues(withUserPosition(cueGroup.cues))
@@ -80,6 +111,7 @@ fun VideoSurface(
         onDispose {
             player.removeListener(listener)
             lastFrame.clear()
+            handedFrame.value = null
         }
     }
     if (holdLastFrame) {
@@ -173,7 +205,7 @@ fun VideoSurface(
                 lastFrame.detach()
             },
         )
-        lastFrame.shown.value?.let { bitmap ->
+        (lastFrame.shown.value ?: handedFrame.value)?.let { bitmap ->
             Image(
                 bitmap = remember(bitmap) { bitmap.asImageBitmap() },
                 contentDescription = null,
@@ -267,6 +299,39 @@ private class LastFrame : SurfaceHolder.Callback {
         }
     }
 
+    /**
+     * Odmah snima trenutnu sliku i daje je [onDone] (null kad snimak nije moguć). [onDone] se uvek zove,
+     * i to na glavnoj niti.
+     */
+    fun snapshot(player: Player, onDone: (Bitmap?) -> Unit) {
+        val view = surface
+        val state = player.playbackState
+        if (view == null || !surfaceAlive || view.width <= 0 || view.height <= 0 || player.videoSize == VideoSize.UNKNOWN ||
+            (state != Player.STATE_READY && state != Player.STATE_BUFFERING)
+        ) {
+            onDone(null)
+            return
+        }
+        val scale = minOf(1f, MAX_WIDTH.toFloat() / view.width)
+        val bitmap = try {
+            Bitmap.createBitmap(
+                (view.width * scale).toInt().coerceAtLeast(1),
+                (view.height * scale).toInt().coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888,
+            )
+        } catch (_: OutOfMemoryError) {
+            onDone(null)
+            return
+        }
+        try {
+            PixelCopy.request(view, bitmap, { result ->
+                onDone(bitmap.takeIf { result == PixelCopy.SUCCESS })
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: IllegalArgumentException) {
+            onDone(null)
+        }
+    }
+
     fun dropPending() {
         generation++
         pending = null
@@ -314,4 +379,32 @@ fun KeepScreenOn(active: Boolean = true) {
         view.keepScreenOn = active
         onDispose { view.keepScreenOn = false }
     }
+}
+
+/**
+ * Poslednja slika velikog plejera kanala uživo, ostavljena pri izlasku za mali pregled u spisku (isti plejer,
+ * vidi [com.bane23.iptvplayer.player.LiveEngineHandoff]). Dekoder posle prelaska na novu površinu često čeka
+ * sledeću punu sliku strima, pa bi pregled nekoliko sekundi bio crn (Bane, 18. 12.). Važi kratko.
+ */
+internal object HandoffFrame {
+    private var player: Player? = null
+    private var bitmap: Bitmap? = null
+    private var atMs = 0L
+
+    fun put(player: Player, bitmap: Bitmap) {
+        this.player = player
+        this.bitmap = bitmap
+        atMs = android.os.SystemClock.elapsedRealtime()
+    }
+
+    /** Slika za [player], ako je skoro ostavljena; uzima se samo jednom. */
+    fun take(player: Player): Bitmap? {
+        val fresh = this.player === player && android.os.SystemClock.elapsedRealtime() - atMs < MAX_AGE_MS
+        val taken = bitmap.takeIf { fresh }
+        this.player = null
+        bitmap = null
+        return taken
+    }
+
+    private const val MAX_AGE_MS = 5_000L
 }

@@ -252,6 +252,8 @@ fun MobilePlayerScreen(
             aspectMode = ui.aspectMode,
             modifier = Modifier.fillMaxSize(),
             subtitlesAboveY = if (!locked && ((controlsVisible && panel == Panel.NONE) || bubbleMenu != null)) anchors.controlsTopInWindow else null,
+            // Poslednja slika ide malom pregledu u spisku dok on ne dobije svoju (isti strim).
+            handOffFrameOnBack = true,
         )
 
         PauseDimLayer(
