@@ -1106,6 +1106,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Dekoder (Bane, 14. 12. 2026): redosled Softverski, Hardverski, Hardverski (direktan) u podešavanjima i
       plejeru. Uz Hardverski plejer sam prelazi na direktan za taj sadržaj kad slika kasni za zvukom (25+ ispuštenih
       slika za 10 s neprekidnog gledanja), jednom po sadržaju, uz kratku poruku; ne u prikazu više kanala ni pregledu.
+- [x] Telefon u pozadini osvežava vodič i liste samo na Wi-Fi-ju (Bane, 22. 12. 2026: baterija i mobilni podaci
+      dok se aplikacija ne koristi). Ručno osvežavanje radi uvek; TV ostaje isti.
 
 ## 7. Testiranje
 

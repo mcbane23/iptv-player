@@ -721,7 +721,7 @@
         <item quantity="other">%1$d veza</item>
     </plurals>
     <string name="settings_auto_refresh">Automatsko osvežavanje lista</string>
-    <string name="settings_auto_refresh_summary">Liste se same preuzimaju jednom dnevno. Liste iz fajla se ne osvežavaju.</string>
+    <string name="settings_auto_refresh_summary">Liste se same preuzimaju jednom dnevno, na telefonu samo preko Wi-Fi-ja. Liste iz fajla se ne osvežavaju.</string>
     <string name="settings_vod_version_language">Jezik verzije</string>
     <string name="settings_vod_version_language_summary">Kad film ili serija postoji na više jezika</string>
     <string name="settings_vod_version_4k">Otvaraj 4K verziju</string>
