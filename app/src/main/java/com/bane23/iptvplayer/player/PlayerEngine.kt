@@ -622,6 +622,7 @@ class PlayerEngine(
     }
 
     init {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.openPlayers.incrementAndGet()
         // Preuzimanje na telefon staje dok plejer drži vezu sa provajderom; fajl sa uređaja je ne drži.
         scope.launch {
             state.map { it.status }.distinctUntilChanged().collect { status ->
@@ -956,7 +957,14 @@ class PlayerEngine(
         !shared && !speedChanged && !tunnelHeldForPause && !tunnelFallback &&
             (decoderMode == DecoderMode.TUNNEL || tunnelAuto)
 
+    /** Za dnevnik test verzije: plejer se broji kao otvoren dok se prvi put ne oslobodi. */
+    private var countedOpen = true
+
     fun release() {
+        if (countedOpen) {
+            countedOpen = false
+            com.bane23.iptvplayer.data.diag.BackgroundLog.openPlayers.decrementAndGet()
+        }
         PlaybackActivity.set(this, false)
         PlaybackActivity.setWatching(this, false)
         retryJob?.cancel()

@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import com.bane23.iptvplayer.data.diag.BackgroundLog
+import com.bane23.iptvplayer.ui.common.handOverBackgroundLog
 import com.bane23.iptvplayer.ui.common.autoLockChoice
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -483,6 +485,14 @@ fun MobileSettingsScreen(
                                     value = crashReportValue(),
                                     onClick = { handOverCrashReport(context) },
                                 )
+                                if (BackgroundLog.enabled(context)) {
+                                    SettingsValueRow(
+                                        title = stringResource(R.string.background_log_title),
+                                        summary = stringResource(R.string.background_log_summary),
+                                        value = "",
+                                        onClick = { handOverBackgroundLog(context) },
+                                    )
+                                }
                                 // Samo za čitanje: napomena da aplikacija nema sadržaj.
                                 // Autor je skriveno iznenađenje: vidi se posle 10 dodira na napomenu,
                                 // dok se ne izađe iz grupe (brojač živi samo dok je grupa otvorena).

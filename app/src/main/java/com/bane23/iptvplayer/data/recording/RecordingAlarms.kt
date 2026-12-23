@@ -55,6 +55,7 @@ class RecordingAlarmReceiver : BroadcastReceiver() {
     lateinit var recordings: RecordingRepository
 
     override fun onReceive(context: Context, intent: Intent) {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "BUDILNIK snimanje")
         val id = RecordingAlarms.recordingId(intent)
         if (id < 0) return
         val pending = goAsync()

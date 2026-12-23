@@ -22,6 +22,7 @@ class BootReceiver : BroadcastReceiver() {
     lateinit var settings: SettingsStore
 
     override fun onReceive(context: Context, intent: Intent) {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "SISTEM uređaj uključen")
         if (intent.action !in BOOT_ACTIONS) return
         // Čitanje jedne vrednosti iz DataStore-a je kratko, pa ne treba pozadinski posao.
         if (!runBlocking { settings.autostart.first() }) return

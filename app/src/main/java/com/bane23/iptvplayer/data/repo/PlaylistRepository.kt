@@ -204,8 +204,11 @@ class PlaylistRepository @Inject constructor(
         epgScheduler.refreshNow(id)
     }
 
-    /** Ponovo preuzima sadržaj liste. Ako preuzimanje ne uspe, stari sadržaj ostaje netaknut. */
-    suspend fun refreshPlaylist(id: Long) = guarded {
+    /**
+     * Ponovo preuzima sadržaj liste. Ako preuzimanje ne uspe, stari sadržaj ostaje netaknut. [background]:
+     * automatsko osvežavanje, pa i vodič posle njega čeka mrežu za pozadinu ([EpgScheduler.refreshNow]).
+     */
+    suspend fun refreshPlaylist(id: Long, background: Boolean = false) = guarded {
         val entity = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
         fetchContent(entity).use { fetched ->
             withStaged(entity, fetched) { staged ->
@@ -216,7 +219,7 @@ class PlaylistRepository @Inject constructor(
                 }
             }
         }
-        epgScheduler.refreshNow(id)
+        epgScheduler.refreshNow(id, background)
     }
 
     /**
@@ -231,7 +234,7 @@ class PlaylistRepository @Inject constructor(
         for (playlist in stale) {
             if (playlist.id in deleting.value) continue
             try {
-                refreshPlaylist(playlist.id)
+                refreshPlaylist(playlist.id, background = true)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

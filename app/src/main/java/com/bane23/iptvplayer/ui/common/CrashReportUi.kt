@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bane23.iptvplayer.R
 import com.bane23.iptvplayer.data.crash.CrashLog
-import com.bane23.iptvplayer.data.crash.CrashReport
 import com.bane23.iptvplayer.data.storage.PublicFolder
 import java.text.DateFormat
 import java.util.Date
@@ -33,15 +32,27 @@ fun handOverCrashReport(context: Context) {
         return
     }
     CrashLog.markSeen(context)
-    if (DeviceType.isTv(context)) save(context, report) else share(context, report)
+    val title = context.getString(R.string.crash_report_title)
+    if (DeviceType.isTv(context)) saveText(context, FILE_NAME, report.text) else shareText(context, title, report.text)
 }
 
-private fun share(context: Context, report: CrashReport) {
+/** Test verzija: dnevnik rada u pozadini, isto kao izveštaj (telefon deli, TV čuva fajl). */
+fun handOverBackgroundLog(context: Context) {
+    val text = com.bane23.iptvplayer.data.diag.BackgroundLog.text(context)
+    if (text.isBlank()) {
+        AppMessages.show(context, R.string.background_log_empty)
+        return
+    }
+    val title = context.getString(R.string.background_log_title)
+    if (DeviceType.isTv(context)) saveText(context, LOG_FILE_NAME, text) else shareText(context, title, text)
+}
+
+private fun shareText(context: Context, title: String, text: String) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.crash_report_title))
-        .putExtra(Intent.EXTRA_TEXT, report.text)
-    val chooser = Intent.createChooser(send, context.getString(R.string.crash_report_title))
+        .putExtra(Intent.EXTRA_SUBJECT, title)
+        .putExtra(Intent.EXTRA_TEXT, text)
+    val chooser = Intent.createChooser(send, title)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
         context.startActivity(chooser)
@@ -50,10 +61,10 @@ private fun share(context: Context, report: CrashReport) {
     }
 }
 
-private fun save(context: Context, report: CrashReport) {
+private fun saveText(context: Context, name: String, text: String) {
     val file = try {
         PublicFolder.directory(context)?.let { dir ->
-            PublicFolder.freeFile(dir, FILE_NAME, "txt").also { it.writeText(report.text) }
+            PublicFolder.freeFile(dir, name, "txt").also { it.writeText(text) }
         }
     } catch (_: Exception) {
         null
@@ -67,6 +78,7 @@ private fun save(context: Context, report: CrashReport) {
 }
 
 private const val FILE_NAME = "glowbox-izvestaj"
+private const val LOG_FILE_NAME = "glowbox-pozadina"
 
 /**
  * Posle pada, pri sledećem pokretanju, jednom nudi izveštaj. Odbijanje ga ne briše: ostaje u

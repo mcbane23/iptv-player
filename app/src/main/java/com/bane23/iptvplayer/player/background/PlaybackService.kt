@@ -52,6 +52,7 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(this, "SERVIS puštanje u pozadini pokrenut")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
@@ -145,6 +146,7 @@ class PlaybackService : Service() {
     }
 
     override fun onDestroy() {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(this, "SERVIS puštanje u pozadini ugašen")
         scope.cancel()
         session?.release()
         session = null

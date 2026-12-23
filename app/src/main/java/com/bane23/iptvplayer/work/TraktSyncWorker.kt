@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.work
 
+import com.bane23.iptvplayer.data.diag.BackgroundLog
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -19,7 +20,10 @@ class TraktSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         fun traktRepository(): TraktRepository
     }
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result =
+        BackgroundLog.track(applicationContext, "Trakt", runAttemptCount, { stopReasonOrNull() }) { work() }
+
+    private suspend fun work(): Result {
         val repository = EntryPointAccessors
             .fromApplication(applicationContext, Dependencies::class.java)
             .traktRepository()

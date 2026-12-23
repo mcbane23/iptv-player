@@ -82,6 +82,8 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
         // Pre svega ostalog, dok baza sigurno još nije otvorena: da li aplikacija ima ikakve podatke.
         FirstRun.hadData = getDatabasePath(FirstRun.DATABASE_NAME).exists()
         super.onCreate()
+        // Test verzija: dnevnik rada u pozadini (Podešavanja › O aplikaciji).
+        com.bane23.iptvplayer.data.diag.BackgroundLog.start(this)
         // Compose inače posle svake promene na ekranu prolazi kroz celo stablo elemenata i šalje ga
         // sistemskoj usluzi „content capture” (kad je uređaj ima). Na TV-u je to bio veliki deo cene
         // svakog koraka kroz spisak kanala, a aplikaciji ne treba (i ne šalje ništa o korisniku).
