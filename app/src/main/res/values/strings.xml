@@ -953,6 +953,10 @@
     <string name="crash_report_empty">No errors recorded</string>
     <string name="crash_report_saved">Report saved: %1$s</string>
     <string name="crash_report_failed">The report could not be handed over</string>
+    <string name="background_log_title">Background log</string>
+    <string name="background_log_summary">Test version only: what the app does while off screen (jobs, network, MB downloaded). Tap to share it.</string>
+    <string name="background_log_summary_tv">Test version only: what the app does while off screen (jobs, network, MB downloaded). OK saves it as a file in Downloads/Glowbox.</string>
+    <string name="background_log_empty">The log is empty</string>
     <string name="crash_prompt_title">The app closed unexpectedly last time</string>
     <string name="crash_prompt_text">The error was recorded on this device only, without addresses and passwords. You can share the report; it also stays in Settings → About.</string>
     <string name="crash_prompt_text_tv">The error was recorded on this device only, without addresses and passwords. You can save it as a file in Downloads/Glowbox; it also stays in Settings → About.</string>

@@ -1,5 +1,7 @@
 package com.bane23.iptvplayer.ui.tv
 
+import com.bane23.iptvplayer.data.diag.BackgroundLog
+import com.bane23.iptvplayer.ui.common.handOverBackgroundLog
 import com.bane23.iptvplayer.ui.common.autoLockChoice
 import androidx.activity.compose.BackHandler
 import com.bane23.iptvplayer.ui.common.AppMessages
@@ -391,6 +393,9 @@ fun TvSettingsScreen(
                     handOverCrashReport(context)
                 },
             )
+            if (BackgroundLog.enabled(context)) {
+                add(TvItem(BACKGROUND_LOG_ROW, stringResource(R.string.background_log_title)) { handOverBackgroundLog(context) })
+            }
             if (updateViewModel.updatesEnabled) {
                 add(
                     TvItem(REOPEN_ROW, stringResource(R.string.settings_reopen_after_update), checked = reopens) {
@@ -734,6 +739,7 @@ private fun FocusedSummary(
         WATCH_NEXT_ROW -> stringResource(R.string.settings_watch_next_summary)
         VERSION_ROW -> stringResource(R.string.settings_version_summary)
         CRASH_REPORT_ROW -> stringResource(R.string.crash_report_summary_tv)
+        BACKGROUND_LOG_ROW -> stringResource(R.string.background_log_summary_tv)
         DISCLAIMER_ROW -> stringResource(R.string.disclaimer_text)
         AUTHOR_ROW -> stringResource(R.string.settings_author_summary)
         HIDDEN_CHANNELS_ROW -> stringResource(R.string.hidden_channels_summary_tv)
@@ -794,6 +800,7 @@ private const val DISCLAIMER_ROW = -32
 private const val AUTHOR_ROW = -33
 private const val AUTHOR_REVEAL_PRESSES = 10
 private const val SPEED_TEST_ROW = -34
+private const val BACKGROUND_LOG_ROW = -35
 
 /** Oznaka reda prve grupe; grupa sa rednim brojem n ima oznaku GROUP_ROW - n. */
 private const val GROUP_ROW = -100

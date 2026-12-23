@@ -53,6 +53,7 @@ class DownloadService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(this, "SERVIS preuzimanje pokrenut")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(CHANNEL_ID, getString(R.string.download_channel), NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
@@ -102,6 +103,7 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(this, "SERVIS preuzimanje ugašen")
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         scope.cancel()

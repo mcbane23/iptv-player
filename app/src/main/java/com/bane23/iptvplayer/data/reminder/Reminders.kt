@@ -207,6 +207,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     lateinit var reminders: ReminderRepository
 
     override fun onReceive(context: Context, intent: Intent) {
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "BUDILNIK podsetnik")
         val key = ReminderAlarms.key(intent) ?: return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {

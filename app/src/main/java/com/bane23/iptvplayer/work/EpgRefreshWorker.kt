@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.work
 
+import com.bane23.iptvplayer.data.diag.BackgroundLog
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -18,7 +19,10 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
         fun epgRepository(): EpgRepository
     }
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result =
+        BackgroundLog.track(applicationContext, "vodič", runAttemptCount, { stopReasonOrNull() }) { work() }
+
+    private suspend fun work(): Result {
         val repository = EntryPointAccessors
             .fromApplication(applicationContext, Dependencies::class.java)
             .epgRepository()
@@ -35,3 +39,7 @@ class EpgRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWo
         private const val NO_PLAYLIST = -1L
     }
 }
+
+/** Razlog prekida posla (WorkInfo.STOP_REASON_*), gde ga sistem daje. */
+internal fun androidx.work.ListenableWorker.stopReasonOrNull(): Int? =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) stopReason else null

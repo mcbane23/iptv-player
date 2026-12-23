@@ -954,6 +954,10 @@
     <string name="crash_report_empty">Nema zabeleženih grešaka</string>
     <string name="crash_report_saved">Izveštaj je sačuvan: %1$s</string>
     <string name="crash_report_failed">Izveštaj nije mogao da se preda</string>
+    <string name="background_log_title">Dnevnik pozadine</string>
+    <string name="background_log_summary">Samo test verzija: šta aplikacija radi dok nije na ekranu (poslovi, mreža, preuzeti MB). Dodir ga deli.</string>
+    <string name="background_log_summary_tv">Samo test verzija: šta aplikacija radi dok nije na ekranu (poslovi, mreža, preuzeti MB). OK ga čuva kao fajl u Downloads/Glowbox.</string>
+    <string name="background_log_empty">Dnevnik je prazan</string>
     <string name="crash_prompt_title">Aplikacija se prošli put neočekivano zatvorila</string>
     <string name="crash_prompt_text">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možeš da podeliš izveštaj, a ostaje i u Podešavanja → O aplikaciji.</string>
     <string name="crash_prompt_text_tv">Greška je zabeležena samo na ovom uređaju, bez adresa i lozinki. Možeš da je sačuvaš kao fajl u Downloads/Glowbox, a ostaje i u Podešavanja → O aplikaciji.</string>
