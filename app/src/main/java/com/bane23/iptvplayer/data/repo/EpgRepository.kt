@@ -112,6 +112,15 @@ class EpgRepository @Inject constructor(
         }
     }
 
+    /** Liste koje imaju izvor vodiča, a vodič im je stariji od [olderThanMs] (ili ga nema). */
+    suspend fun staleGuides(olderThanMs: Long): List<Long> = withContext(Dispatchers.IO) {
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        playlistDao.getAll().filter { (it.epgRefreshedAt ?: 0L) < cutoff && sourceUrl(it) != null }.map { it.id }
+    }
+
+    /** Briše emisije koje su odavno završene (kao redovno osvežavanje, vidi [refreshStale]). */
+    suspend fun pruneOld() = withContext(Dispatchers.IO) { prune(System.currentTimeMillis()) }
+
     /** Preuzima vodič liste i upisuje emisije za njene kanale. Vraća true ako je uspelo. */
     suspend fun refresh(playlistId: Long): Boolean = withContext(Dispatchers.IO) {
         refreshLock.withLock {

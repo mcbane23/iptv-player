@@ -206,9 +206,10 @@ class PlaylistRepository @Inject constructor(
 
     /**
      * Ponovo preuzima sadržaj liste. Ako preuzimanje ne uspe, stari sadržaj ostaje netaknut. [background]:
-     * automatsko osvežavanje, pa i vodič posle njega čeka mrežu za pozadinu ([EpgScheduler.refreshNow]).
+     * automatsko osvežavanje, pa i vodič posle njega čeka mrežu za pozadinu ([EpgScheduler.refreshNow]). Bez
+     * [refreshGuide] vodič se ne zakazuje (osvežavanje pri otvaranju ga skida samo, odmah posle).
      */
-    suspend fun refreshPlaylist(id: Long, background: Boolean = false) = guarded {
+    suspend fun refreshPlaylist(id: Long, background: Boolean = false, refreshGuide: Boolean = true) = guarded {
         val entity = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
         fetchContent(entity).use { fetched ->
             withStaged(entity, fetched) { staged ->
@@ -219,7 +220,15 @@ class PlaylistRepository @Inject constructor(
                 }
             }
         }
-        epgScheduler.refreshNow(id, background)
+        if (refreshGuide) epgScheduler.refreshNow(id, background)
+    }
+
+    /** Liste (osim onih iz fajla) koje nisu osvežene duže od [olderThanMs]. */
+    suspend fun staleLists(olderThanMs: Long): List<Long> = withContext(Dispatchers.IO) {
+        val cutoff = System.currentTimeMillis() - olderThanMs
+        playlistDao.getAll()
+            .filter { it.type != PlaylistType.M3U_FILE && (it.lastRefreshedAt ?: 0L) < cutoff && it.id !in deleting.value }
+            .map { it.id }
     }
 
     /**
