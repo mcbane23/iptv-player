@@ -1,5 +1,9 @@
 package com.bane23.iptvplayer.ui.mobile
 
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -126,6 +130,7 @@ fun MobileApp(
         }
     }
     CompositionLocalProvider(LocalCastNav provides castNav) {
+    Box(Modifier.fillMaxSize()) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -420,6 +425,12 @@ fun MobileApp(
             }
         },
     )
+    // Osvežavanje vodiča i lista pri otvaranju: traka na vrhu, ali ne preko plejera.
+    val top = backStack.lastOrNull()
+    val inPlayer = top is Player || top is PlayMovie || top is PlayEpisode || top is PlayArchive ||
+        top is PlayDownload || top is PlayRecording || top is MultiView
+    StartupRefreshOverlay(showBar = !inPlayer, modifier = Modifier.align(Alignment.TopCenter))
+    }
     }
     // Podsetnik za emisiju se javlja preko bilo kog ekrana.
     val reminderViewModel: ReminderViewModel = hiltViewModel()

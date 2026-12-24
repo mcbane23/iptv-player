@@ -721,7 +721,7 @@
         <item quantity="other">%1$d veza</item>
     </plurals>
     <string name="settings_auto_refresh">Automatsko osvežavanje lista</string>
-    <string name="settings_auto_refresh_summary">Liste se same preuzimaju jednom dnevno, na telefonu samo preko Wi-Fi-ja. Liste iz fajla se ne osvežavaju.</string>
+    <string name="settings_auto_refresh_summary">Liste se same preuzimaju jednom dnevno; na telefonu kad otvoriš aplikaciju, a ne u pozadini. Liste iz fajla se ne osvežavaju.</string>
     <string name="settings_vod_version_language">Jezik verzije</string>
     <string name="settings_vod_version_language_summary">Kad film ili serija postoji na više jezika</string>
     <string name="settings_vod_version_4k">Otvaraj 4K verziju</string>
@@ -954,6 +954,12 @@
     <string name="crash_report_empty">Nema zabeleženih grešaka</string>
     <string name="crash_report_saved">Izveštaj je sačuvan: %1$s</string>
     <string name="crash_report_failed">Izveštaj nije mogao da se preda</string>
+    <string name="startup_refresh_list">Osvežavam listu (%1$d od %2$d)</string>
+    <string name="startup_refresh_guide">Osvežavam vodič (%1$d od %2$d)</string>
+    <string name="startup_refresh_mobile_title">Osvežiti vodič i liste?</string>
+    <string name="startup_refresh_mobile_text">Telefon je na mobilnoj mreži. Vodič i liste mogu da potroše i više stotina MB.</string>
+    <string name="startup_refresh_mobile_yes">Osveži</string>
+    <string name="startup_refresh_mobile_no">Ne sad</string>
     <string name="background_log_title">Dnevnik pozadine</string>
     <string name="background_log_summary">Samo test verzija: šta aplikacija radi dok nije na ekranu (poslovi, mreža, preuzeti MB). Dodir ga deli.</string>
     <string name="background_log_summary_tv">Samo test verzija: šta aplikacija radi dok nije na ekranu (poslovi, mreža, preuzeti MB). OK ga čuva kao fajl u Downloads/Glowbox.</string>
