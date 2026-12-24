@@ -7,7 +7,9 @@ import com.bane23.iptvplayer.data.repo.EpgRepository
 import com.bane23.iptvplayer.data.repo.PlaylistRepository
 import com.bane23.iptvplayer.ui.common.DeviceType
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +62,7 @@ class StartupRefresh @Inject constructor(
             val work = staleWork()
             if (work.isEmpty()) return@launch
             if (!BackgroundGuard.networkAllowed(context)) {
-                if (prefs.getString(KEY_DECLINED_ON, null) == LocalDate.now().toString()) return@launch
+                if (prefs.getString(KEY_DECLINED_ON, null) == today()) return@launch
                 _state.value = State.AskMobile
                 return@launch
             }
@@ -73,11 +75,14 @@ class StartupRefresh @Inject constructor(
         if (_state.value != State.AskMobile) return
         _state.value = State.Idle
         if (!refresh) {
-            prefs.edit().putString(KEY_DECLINED_ON, LocalDate.now().toString()).apply()
+            prefs.edit().putString(KEY_DECLINED_ON, today()).apply()
             return
         }
         job = scope.launch { run(staleWork()) }
     }
+
+    /** Današnji dan (lokalno vreme), za „Ne sad” koje važi do sutra. */
+    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     private data class Item(val playlistId: Long, val guide: Boolean)
 
