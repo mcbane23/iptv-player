@@ -77,7 +77,9 @@ class EpgScheduler @Inject constructor(@ApplicationContext private val context: 
         }
         val request = OneTimeWorkRequestBuilder<EpgRefreshWorker>()
             .setConstraints(constraints)
-            .setInputData(workDataOf(EpgRefreshWorker.KEY_PLAYLIST_ID to playlistId))
+            .setInputData(
+                workDataOf(EpgRefreshWorker.KEY_PLAYLIST_ID to playlistId, EpgRefreshWorker.KEY_BACKGROUND to background),
+            )
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork("$ONE_TIME_WORK$playlistId", ExistingWorkPolicy.REPLACE, request)

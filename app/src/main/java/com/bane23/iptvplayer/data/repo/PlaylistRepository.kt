@@ -227,12 +227,15 @@ class PlaylistRepository @Inject constructor(
      * iz fajla se preskaču (fajl se ne menja sam). Neuspeh jedne liste ne zaustavlja ostale; njen
      * stari sadržaj ostaje, a greška se vidi tek pri ručnom osvežavanju.
      */
-    suspend fun refreshStale(olderThanMs: Long) {
+    suspend fun refreshStale(olderThanMs: Long, skip: (Long) -> Boolean = { false }, onStart: (Long) -> Unit = {}) {
         val cutoff = System.currentTimeMillis() - olderThanMs
         val stale = withContext(Dispatchers.IO) { playlistDao.getAll() }
             .filter { it.type != PlaylistType.M3U_FILE && (it.lastRefreshedAt ?: 0L) < cutoff }
         for (playlist in stale) {
             if (playlist.id in deleting.value) continue
+            // Posao u pozadini je ovu listu nedavno već pokušao (vidi BackgroundGuard).
+            if (skip(playlist.id)) continue
+            onStart(playlist.id)
             try {
                 refreshPlaylist(playlist.id, background = true)
             } catch (e: kotlinx.coroutines.CancellationException) {
