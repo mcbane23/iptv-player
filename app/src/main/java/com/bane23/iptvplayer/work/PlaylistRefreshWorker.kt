@@ -29,7 +29,22 @@ class PlaylistRefreshWorker(context: Context, params: WorkerParameters) : Corout
         if (!StartupQuiet.await()) return Result.retry()
         val dependencies = EntryPointAccessors.fromApplication(applicationContext, Dependencies::class.java)
         if (dependencies.settingsStore().autoRefreshPlaylists.first()) {
-            dependencies.playlistRepository().refreshStale(STALE_AFTER_MS)
+            val context = applicationContext
+            if (!BackgroundGuard.networkAllowed(context)) {
+                BackgroundLog.add(context, "POSAO liste preskočen: mobilna mreža")
+                return Result.success()
+            }
+            // Posle prekida se ista lista ne preuzima odmah ponovo (vidi BackgroundGuard).
+            val retry = runAttemptCount > 0
+            dependencies.playlistRepository().refreshStale(
+                STALE_AFTER_MS,
+                skip = { id ->
+                    (retry && BackgroundGuard.triedRecently(context, BackgroundGuard.playlistKey(id))).also { skipped ->
+                        if (skipped) BackgroundLog.add(context, "POSAO lista $id preskočena: pokušana malopre")
+                    }
+                },
+                onStart = { id -> BackgroundGuard.markTried(context, BackgroundGuard.playlistKey(id)) },
+            )
         }
         // Neuspeh se ne ponavlja odmah; sledeći pokušaj je sutradan.
         return Result.success()

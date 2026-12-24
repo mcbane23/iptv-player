@@ -95,13 +95,20 @@ class EpgRepository @Inject constructor(
         scheduler.refreshNow(playlistId)
     }
 
-    /** Osvežava vodiče koji su stariji od nekoliko sati i briše emisije koje su odavno završene. */
-    suspend fun refreshStale() {
+    /**
+     * Osvežava vodiče koji su stariji od nekoliko sati i briše emisije koje su odavno završene. Lista za koju
+     * [skip] kaže da je preskoči ostaje za sledeći put; [onStart] se zove pre preuzimanja svake liste.
+     */
+    suspend fun refreshStale(skip: (Long) -> Boolean = { false }, onStart: (Long) -> Unit = {}) {
         val now = System.currentTimeMillis()
         prune(now)
         for (playlist in playlistDao.getAll()) {
             val refreshedAt = playlist.epgRefreshedAt
-            if (refreshedAt == null || now - refreshedAt > STALE_AFTER_MS) refresh(playlist.id)
+            if (refreshedAt != null && now - refreshedAt <= STALE_AFTER_MS) continue
+            // [skip]: posao u pozadini je ovu listu nedavno već pokušao (vidi BackgroundGuard).
+            if (skip(playlist.id)) continue
+            onStart(playlist.id)
+            refresh(playlist.id)
         }
     }
 
