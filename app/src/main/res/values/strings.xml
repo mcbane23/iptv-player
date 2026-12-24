@@ -718,7 +718,7 @@
         <item quantity="other">%1$d connections</item>
     </plurals>
     <string name="settings_auto_refresh">Refresh playlists automatically</string>
-    <string name="settings_auto_refresh_summary">Playlists download again once a day, on a phone only over Wi-Fi. Playlists from a file are not refreshed.</string>
+    <string name="settings_auto_refresh_summary">Playlists download again once a day; on a phone when you open the app, not in the background. Playlists from a file are not refreshed.</string>
     <string name="settings_vod_version_language">Version language</string>
     <string name="settings_vod_version_language_summary">When a movie or series exists in several languages</string>
     <string name="settings_vod_version_4k">Open the 4K version</string>
@@ -953,6 +953,12 @@
     <string name="crash_report_empty">No errors recorded</string>
     <string name="crash_report_saved">Report saved: %1$s</string>
     <string name="crash_report_failed">The report could not be handed over</string>
+    <string name="startup_refresh_list">Refreshing playlist (%1$d of %2$d)</string>
+    <string name="startup_refresh_guide">Refreshing guide (%1$d of %2$d)</string>
+    <string name="startup_refresh_mobile_title">Refresh guide and playlists?</string>
+    <string name="startup_refresh_mobile_text">The phone is on mobile data. The guide and playlists can use several hundred MB.</string>
+    <string name="startup_refresh_mobile_yes">Refresh</string>
+    <string name="startup_refresh_mobile_no">Not now</string>
     <string name="background_log_title">Background log</string>
     <string name="background_log_summary">Test version only: what the app does while off screen (jobs, network, MB downloaded). Tap to share it.</string>
     <string name="background_log_summary_tv">Test version only: what the app does while off screen (jobs, network, MB downloaded). OK saves it as a file in Downloads/Glowbox.</string>

@@ -34,6 +34,11 @@ class EpgScheduler @Inject constructor(@ApplicationContext private val context: 
      * u pozadini ne preuzima dok je baterija pri kraju; ručno osvežavanje radi uvek.
      */
     fun schedulePeriodic() {
+        // Telefon ne osvežava u pozadini, nego pri otvaranju aplikacije ([StartupRefresh]).
+        if (!DeviceType.isTv(context)) {
+            WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK)
+            return
+        }
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(backgroundNetwork)
             .setRequiresBatteryNotLow(true)
@@ -51,6 +56,10 @@ class EpgScheduler @Inject constructor(@ApplicationContext private val context: 
      * uključeno u podešavanjima; kao i vodič, ne radi dok je baterija pri kraju.
      */
     fun schedulePlaylistRefresh() {
+        if (!DeviceType.isTv(context)) {
+            WorkManager.getInstance(context).cancelUniqueWork(PLAYLIST_WORK)
+            return
+        }
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(backgroundNetwork)
             .setRequiresBatteryNotLow(true)

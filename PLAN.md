@@ -1112,6 +1112,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       plejeri), da se vidi šta troši bateriju i podatke dok se aplikacija ne koristi (Bane, 23. 12. 2026).
 - [x] Vodič i liste se posle prekida ne preuzimaju odmah iznova (pauza 30 min po listi), a stari zakazani poslovi na
       telefonu ne rade na mobilnoj mreži (dnevnik: ~400 MB za 80 s, Bane, 24. 12. 2026).
+- [x] Telefon osvežava vodič i liste samo pri otvaranju aplikacije, nikad u pozadini: tanka traka na vrhu dok traje,
+      na mobilnoj mreži prvo pita (najviše jednom dnevno, „Ne sad” važi do sutra). TV ostaje isti (Bane, 24. 12. 2026).
 
 ## 7. Testiranje
 
