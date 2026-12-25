@@ -1,5 +1,6 @@
 package com.bane23.iptvplayer.data.repo
 
+import com.bane23.iptvplayer.data.diag.BackgroundLog
 import androidx.room.withTransaction
 import com.bane23.iptvplayer.data.crypto.PasswordCipher
 import com.bane23.iptvplayer.data.db.AppDatabase
@@ -58,6 +59,7 @@ data class EpgStatus(
 /** TV vodič: učitavanje XMLTV-a u bazu i čitanje emisija. */
 @Singleton
 class EpgRepository @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val db: AppDatabase,
     private val httpClient: OkHttpClient,
     private val cipher: PasswordCipher,
@@ -322,18 +324,33 @@ class EpgRepository @Inject constructor(
             }
         }
 
-        openGuide(url, playlist.userAgent).use { stream ->
-            val reader = TextCharset.reader(stream)
-            val items = XmltvParser.parse(reader).iterator()
+        // Vodič se prvo ceo skine u fajl, pa se tek onda čita (Bane, 25. 12.): čitanje i upis u bazu su sporiji od
+        // mreže, pa je veza sa provajderom ostajala otvorena dugo (i desetinama minuta), a mnogi nalozi
+        // dozvoljavaju samo jednu: za to vreme nisu stizali ni posteri ni kanali.
+        val file = java.io.File(context.cacheDir, "epg-${playlist.id}.download")
+        val startMs = android.os.SystemClock.elapsedRealtime()
+        try {
+            downloadGuide(url, playlist.userAgent, file)
+            BackgroundLog.add(
+                context,
+                "VODIČ liste ${playlist.id} skinut: ${file.length() / (1024 * 1024)} MB za " +
+                    "${(android.os.SystemClock.elapsedRealtime() - startMs) / 1000}s",
+            )
             // Emisije idu prvo u pomoćnu tabelu (vidi EpgImportEntity), po 1.000 u kratkom upisu: nijedan
             // ekran je ne čita, pa se spiskovi ne čitaju iznova, a baza nije zauzeta duže od trena.
-            while (items.hasNext()) take(items.next())
-            if (batch.isNotEmpty()) {
-                epgDao.insertImport(ArrayList(batch))
-                batch.clear()
-            }
+            readGuide(file, take = { take(it) }, flush = {
+                if (batch.isNotEmpty()) {
+                    epgDao.insertImport(ArrayList(batch))
+                    batch.clear()
+                }
+            })
+        } finally {
+            file.delete()
         }
-
+        BackgroundLog.add(
+            context,
+            "VODIČ liste ${playlist.id} pročitan: ${(android.os.SystemClock.elapsedRealtime() - startMs) / 1000}s od početka",
+        )
         // Prebacivanje u emisije ide u kratkim delovima sa predahom, da ostali upiti (listanje kanala,
         // filmovi) ne čekaju. Dok traje, vodič ima i stare i nove emisije, kao i ranije tokom učitavanja.
         val lastId = epgDao.lastImportId(playlist.id)
@@ -363,12 +380,16 @@ class EpgRepository @Inject constructor(
         }
         // Stare emisije se brišu u delovima, iz istog razloga.
         while (epgDao.deleteOtherGenerationsPart(playlist.id, generation, MOVE_CHUNK.toInt()) > 0) delay(MOVE_PAUSE_MS)
+        BackgroundLog.add(
+            context,
+            "VODIČ liste ${playlist.id} upisan: ${(android.os.SystemClock.elapsedRealtime() - startMs) / 1000}s od početka",
+        )
     }
 
     private suspend fun prune(now: Long) = epgDao.deleteEndedBefore(now - KEEP_PAST_MS, now - KEEP_ARCHIVE_MS)
 
-    /** Otvara vodič; ako https veza ne može da se uspostavi proba http, a `.gz` raspakuje u hodu. */
-    private fun openGuide(url: String, userAgent: String?): InputStream {
+    /** Skida vodič u [file] onakav kakav stiže (i `.gz`); ako https veza ne može da se uspostavi proba http. */
+    private fun downloadGuide(url: String, userAgent: String?, file: java.io.File) {
         val raw = try {
             openUrl(url, userAgent)
         } catch (e: IOException) {
@@ -377,17 +398,26 @@ class EpgRepository @Inject constructor(
             if (parsed == null || !parsed.isHttps || !connectionLevel) throw e
             openUrl(parsed.newBuilder().scheme("http").build().toString(), userAgent)
         }
-        val buffered = BufferedInputStream(raw, IO_BUFFER)
-        return try {
+        raw.use { input -> file.outputStream().use { output -> input.copyTo(output, IO_BUFFER) } }
+    }
+
+    /** Čita skinut vodič iz [file] (`.gz` raspakuje u hodu) i svaku stavku daje [take]; na kraju [flush]. */
+    private suspend fun readGuide(file: java.io.File, take: suspend (XmltvItem) -> Unit, flush: suspend () -> Unit) {
+        val buffered = BufferedInputStream(file.inputStream(), IO_BUFFER)
+        val stream = try {
             buffered.mark(2)
             val first = buffered.read()
             val second = buffered.read()
             buffered.reset()
-            val gzipped = first == GZIP_MAGIC_1 && second == GZIP_MAGIC_2
-            if (gzipped) GZIPInputStream(buffered, IO_BUFFER) else buffered
+            if (first == GZIP_MAGIC_1 && second == GZIP_MAGIC_2) GZIPInputStream(buffered, IO_BUFFER) else buffered
         } catch (e: IOException) {
             buffered.close()
             throw e
+        }
+        stream.use {
+            val items = XmltvParser.parse(TextCharset.reader(it)).iterator()
+            while (items.hasNext()) take(items.next())
+            flush()
         }
     }
 

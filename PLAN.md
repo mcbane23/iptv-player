@@ -1114,6 +1114,12 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       telefonu ne rade na mobilnoj mreži (dnevnik: ~400 MB za 80 s, Bane, 24. 12. 2026).
 - [x] Telefon osvežava vodič i liste samo pri otvaranju aplikacije, nikad u pozadini: tanka traka na vrhu dok traje,
       na mobilnoj mreži prvo pita (najviše jednom dnevno, „Ne sad” važi do sutra). TV ostaje isti (Bane, 24. 12. 2026).
+- [x] Osvežavanje pri otvaranju samo za listu koja se koristi (i spojene); druga lista kad se pređe na nju. Traka iznad
+      ekrana (ne preko naslova) sa nazivom liste; čeka dok se nešto gleda (Bane, 25. 12. 2026).
+- [x] Vodič se prvo ceo skine u fajl, pa se čita: veza sa provajderom se ne drži dok traje upis u bazu (posteri i kanali
+      nisu stizali), Bane, 25. 12. 2026.
+- [x] Osvežavanje pri otvaranju se završava i u pozadini (servis sa tihim obaveštenjem), a svaka lista i vodič se sami
+      pokušavaju najviše jednom dnevno; posle toga samo ručno (Bane, 25. 12. 2026).
 
 ## 7. Testiranje
 

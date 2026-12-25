@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -42,10 +43,12 @@ class StartupRefreshViewModel @Inject constructor(private val refresh: StartupRe
  * traka ne prikazuje, ali skidanje teče.
  */
 @Composable
-internal fun StartupRefreshOverlay(showBar: Boolean, modifier: Modifier = Modifier) {
+internal fun StartupRefreshOverlay(showBar: Boolean, modifier: Modifier = Modifier, onBarShown: (Boolean) -> Unit = {}) {
     val viewModel: StartupRefreshViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onAppVisible() }
+    val barShown = showBar && state is StartupRefresh.State.Running
+    androidx.compose.runtime.SideEffect { onBarShown(barShown) }
     when (val current = state) {
         is StartupRefresh.State.Running -> if (showBar) {
             Column(
@@ -60,9 +63,12 @@ internal fun StartupRefreshOverlay(showBar: Boolean, modifier: Modifier = Modifi
                 Text(
                     text = stringResource(
                         if (current.guide) R.string.startup_refresh_guide else R.string.startup_refresh_list,
+                        current.name,
                         current.step,
                         current.total,
                     ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

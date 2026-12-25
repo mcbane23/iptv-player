@@ -953,8 +953,10 @@
     <string name="crash_report_empty">No errors recorded</string>
     <string name="crash_report_saved">Report saved: %1$s</string>
     <string name="crash_report_failed">The report could not be handed over</string>
-    <string name="startup_refresh_list">Refreshing playlist (%1$d of %2$d)</string>
-    <string name="startup_refresh_guide">Refreshing guide (%1$d of %2$d)</string>
+    <string name="refresh_channel">Guide and playlist refresh</string>
+    <string name="refresh_notification">Refreshing guide and playlists</string>
+    <string name="startup_refresh_list">Refreshing playlist %1$s (%2$d of %3$d)</string>
+    <string name="startup_refresh_guide">Refreshing guide of %1$s (%2$d of %3$d)</string>
     <string name="startup_refresh_mobile_title">Refresh guide and playlists?</string>
     <string name="startup_refresh_mobile_text">The phone is on mobile data. The guide and playlists can use several hundred MB.</string>
     <string name="startup_refresh_mobile_yes">Refresh</string>
