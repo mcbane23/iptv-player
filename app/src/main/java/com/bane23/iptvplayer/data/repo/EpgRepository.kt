@@ -353,8 +353,11 @@ class EpgRepository @Inject constructor(
         )
         // Prebacivanje u emisije ide u kratkim delovima sa predahom, da ostali upiti (listanje kanala,
         // filmovi) ne čekaju. Dok traje, vodič ima i stare i nove emisije, kao i ranije tokom učitavanja.
+        // Kreće od prvog ID-ja ovog učitavanja, ne od nule: ID-jevi pomoćne tabele rastu sa svakim učitavanjem
+        // (i prekinutim), pa se ranije prolazilo kroz milione praznih koraka po 2 s i upis je trajao satima.
         val lastId = epgDao.lastImportId(playlist.id)
-        var after = 0L
+        var after = (epgDao.firstImportId(playlist.id) - 1).coerceAtLeast(0)
+        BackgroundLog.add(context, "VODIČ liste ${playlist.id} upis: ${(lastId - after + MOVE_CHUNK - 1) / MOVE_CHUNK} koraka")
         while (after < lastId) {
             val upTo = minOf(after + MOVE_CHUNK, lastId)
             epgDao.moveImport(playlist.id, after, upTo)

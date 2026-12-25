@@ -58,8 +58,8 @@ import com.bane23.iptvplayer.ui.common.player.formatLength
 import com.bane23.iptvplayer.ui.common.theme.Glass
 
 /**
- * Poster filma ili serije u odnosu 2:3. Dok se učitava ostaje tamno polje; ako postera nema ili ne
- * može da se učita, na tamnom prelivu piše [name]. [progress] (0 do 1) crta tanku traku na dnu:
+ * Poster filma ili serije u odnosu 2:3. Na tamnom prelivu piše [name] dok se poster učitava i kad ga nema ili ne
+ * može da se učita; poster ga prekrije kad stigne. [progress] (0 do 1) crta tanku traku na dnu:
  * koliko je odgledano.
  */
 @Composable
@@ -79,18 +79,9 @@ fun Poster(
             .clip(Glass.PosterShape)
             .background(LocalPlaceholderColors.current.image),
     ) {
-        if (!url.isNullOrBlank() && !failed) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                onError = {
-                    FailedImages.add(url, it)
-                    failed = true
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else if (!name.isNullOrBlank()) {
+        // Naziv se vidi odmah, a poster ga prekrije kad stigne (Bane, 25. 12.): kad server sa slikama ne odgovara,
+        // ne čeka se da pokušaj istekne.
+        if (!name.isNullOrBlank()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -110,6 +101,18 @@ fun Poster(
                     ),
                 )
             }
+        }
+        if (!url.isNullOrBlank() && !failed) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = {
+                    FailedImages.add(url, it)
+                    failed = true
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         if (watched) {
             Image(
