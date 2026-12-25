@@ -1120,6 +1120,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       nisu stizali), Bane, 25. 12. 2026.
 - [x] Osvežavanje pri otvaranju se završava i u pozadini (servis sa tihim obaveštenjem), a svaka lista i vodič se sami
       pokušavaju najviše jednom dnevno; posle toga samo ručno (Bane, 25. 12. 2026).
+- [x] Upis vodiča kreće od prvog reda novog učitavanja: ranije je prolazio kroz milione praznih koraka i trajao
+      satima, pa traka osvežavanja nije nestajala (Bane, 25. 12. 2026).
 
 ## 7. Testiranje
 

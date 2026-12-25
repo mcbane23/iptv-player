@@ -728,6 +728,10 @@ interface EpgDao {
     @Query("DELETE FROM epg_import WHERE playlistId = :playlistId")
     suspend fun clearImport(playlistId: Long)
 
+    /** Najmanji ID u preuzetom vodiču liste (0 kad je prazan). */
+    @Query("SELECT COALESCE(MIN(id), 0) FROM epg_import WHERE playlistId = :playlistId")
+    suspend fun firstImportId(playlistId: Long): Long
+
     /** Najveći ID u preuzetom vodiču liste (0 kad je prazan). */
     @Query("SELECT COALESCE(MAX(id), 0) FROM epg_import WHERE playlistId = :playlistId")
     suspend fun lastImportId(playlistId: Long): Long
