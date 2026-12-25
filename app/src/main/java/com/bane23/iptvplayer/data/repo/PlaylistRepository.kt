@@ -223,6 +223,13 @@ class PlaylistRepository @Inject constructor(
         if (refreshGuide) epgScheduler.refreshNow(id, background)
     }
 
+    /** Liste koje se trenutno koriste: aktivna i, kad su liste spojene, sve spojene. */
+    suspend fun inUse(): Set<Long> = withContext(Dispatchers.IO) {
+        val active = settings.activePlaylistId.first()
+        val merged = playlistDao.getAll().filter { it.merged }.map { it.id }
+        (merged + listOfNotNull(active)).toSet()
+    }
+
     /** Liste (osim onih iz fajla) koje nisu osvežene duže od [olderThanMs]. */
     suspend fun staleLists(olderThanMs: Long): List<Long> = withContext(Dispatchers.IO) {
         val cutoff = System.currentTimeMillis() - olderThanMs

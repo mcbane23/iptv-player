@@ -5,6 +5,7 @@ import com.bane23.iptvplayer.data.diag.BackgroundLog
 import com.bane23.iptvplayer.data.prefs.SettingsStore
 import com.bane23.iptvplayer.data.repo.EpgRepository
 import com.bane23.iptvplayer.data.repo.PlaylistRepository
+import com.bane23.iptvplayer.player.PlaybackActivity
 import com.bane23.iptvplayer.ui.common.DeviceType
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.SimpleDateFormat
@@ -19,6 +20,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -41,8 +44,8 @@ class StartupRefresh @Inject constructor(
         /** Ima zastarelog, a telefon je na mobilnoj mreži: čeka se odgovor. */
         data object AskMobile : State
 
-        /** Skida se [step]. od [total]; [guide] = vodič, inače lista. */
-        data class Running(val step: Int, val total: Int, val guide: Boolean) : State
+        /** Skida se [step]. od [total]: vodič ([guide]) ili sadržaj liste [name]. */
+        data class Running(val step: Int, val total: Int, val guide: Boolean, val name: String) : State
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -51,6 +54,13 @@ class StartupRefresh @Inject constructor(
 
     private val _state = MutableStateFlow<State>(State.Idle)
     val state: StateFlow<State> = _state.asStateFlow()
+
+    init {
+        // Prelazak na drugu listu: ona se osvežava odmah, kao pri otvaranju aplikacije.
+        if (!DeviceType.isTv(context)) {
+            scope.launch { settings.activePlaylistId.drop(1).distinctUntilChanged().collect { onAppVisible() } }
+        }
+    }
 
     /** Aplikacija je došla na ekran: ako ima zastarelog, skida se (ili se na mobilnoj mreži pita). */
     fun onAppVisible() {
@@ -87,8 +97,14 @@ class StartupRefresh @Inject constructor(
     private data class Item(val playlistId: Long, val guide: Boolean)
 
     private suspend fun staleWork(): List<Item> {
-        val lists = if (settings.autoRefreshPlaylists.first()) playlists.staleLists(LIST_STALE_MS) else emptyList()
-        val guides = epg.staleGuides(GUIDE_STALE_MS)
+        // Samo liste koje se koriste (Bane, 25. 12.): ostale se osveže kad se pređe na njih.
+        val inUse = playlists.inUse()
+        val lists = if (settings.autoRefreshPlaylists.first()) {
+            playlists.staleLists(LIST_STALE_MS).filter { it in inUse }
+        } else {
+            emptyList()
+        }
+        val guides = epg.staleGuides(GUIDE_STALE_MS).filter { it in inUse }
         return lists.map { Item(it, guide = false) } + guides.map { Item(it, guide = true) }
     }
 
@@ -97,7 +113,11 @@ class StartupRefresh @Inject constructor(
         BackgroundLog.add(context, "START osvežavanje: ${work.count { !it.guide }} lista, ${work.count { it.guide }} vodiča")
         try {
             work.forEachIndexed { index, item ->
-                _state.value = State.Running(index + 1, work.size, item.guide)
+                // Dok se gleda, skidanje čeka: mnogi nalozi dozvoljavaju jednu vezu, a vodič bi je oteo.
+                PlaybackActivity.watching.first { !it }
+                val name = playlists.getPlaylist(item.playlistId)?.name.orEmpty()
+                _state.value = State.Running(index + 1, work.size, item.guide, name)
+                val startMs = android.os.SystemClock.elapsedRealtime()
                 try {
                     if (item.guide) {
                         epg.refresh(item.playlistId)
@@ -110,6 +130,8 @@ class StartupRefresh @Inject constructor(
                 } catch (_: Exception) {
                     // Stari sadržaj ostaje; greška se vidi pri ručnom osvežavanju.
                 }
+                val seconds = (android.os.SystemClock.elapsedRealtime() - startMs) / 1000
+                BackgroundLog.add(context, "START ${if (item.guide) "vodič" else "lista"} liste ${item.playlistId}: ${seconds}s")
             }
         } finally {
             _state.value = State.Idle

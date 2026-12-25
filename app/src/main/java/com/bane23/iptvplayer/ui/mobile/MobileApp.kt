@@ -1,6 +1,10 @@
 package com.bane23.iptvplayer.ui.mobile
 
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -130,7 +134,20 @@ fun MobileApp(
         }
     }
     CompositionLocalProvider(LocalCastNav provides castNav) {
-    Box(Modifier.fillMaxSize()) {
+    // Osvežavanje vodiča i lista pri otvaranju: traka na vrhu, iznad ekrana (ne preko njega) i ne preko plejera.
+    var refreshBarShown by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+    val top = backStack.lastOrNull()
+    val inPlayer = top is Player || top is PlayMovie || top is PlayEpisode || top is PlayArchive ||
+        top is PlayDownload || top is PlayRecording || top is MultiView
+    StartupRefreshOverlay(showBar = !inPlayer, onBarShown = { refreshBarShown = it })
+    Box(
+        Modifier
+            .weight(1f)
+            .fillMaxWidth()
+            // Traka je već zauzela statusnu traku, pa ekran ispod ne dodaje razmak za nju.
+            .then(if (refreshBarShown) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+    ) {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
@@ -425,11 +442,7 @@ fun MobileApp(
             }
         },
     )
-    // Osvežavanje vodiča i lista pri otvaranju: traka na vrhu, ali ne preko plejera.
-    val top = backStack.lastOrNull()
-    val inPlayer = top is Player || top is PlayMovie || top is PlayEpisode || top is PlayArchive ||
-        top is PlayDownload || top is PlayRecording || top is MultiView
-    StartupRefreshOverlay(showBar = !inPlayer, modifier = Modifier.align(Alignment.TopCenter))
+    }
     }
     }
     // Podsetnik za emisiju se javlja preko bilo kog ekrana.
