@@ -1116,6 +1116,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       na mobilnoj mreži prvo pita (najviše jednom dnevno, „Ne sad” važi do sutra). TV ostaje isti (Bane, 24. 12. 2026).
 - [x] Osvežavanje pri otvaranju samo za listu koja se koristi (i spojene); druga lista kad se pređe na nju. Traka iznad
       ekrana (ne preko naslova) sa nazivom liste; čeka dok se nešto gleda (Bane, 25. 12. 2026).
+- [x] Vodič se prvo ceo skine u fajl, pa se čita: veza sa provajderom se ne drži dok traje upis u bazu (posteri i kanali
+      nisu stizali), Bane, 25. 12. 2026.
 
 ## 7. Testiranje
 
