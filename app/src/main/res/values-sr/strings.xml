@@ -954,6 +954,8 @@
     <string name="crash_report_empty">Nema zabeleženih grešaka</string>
     <string name="crash_report_saved">Izveštaj je sačuvan: %1$s</string>
     <string name="crash_report_failed">Izveštaj nije mogao da se preda</string>
+    <string name="refresh_channel">Osvežavanje vodiča i lista</string>
+    <string name="refresh_notification">Osvežavam vodič i liste</string>
     <string name="startup_refresh_list">Osvežavam listu %1$s (%2$d od %3$d)</string>
     <string name="startup_refresh_guide">Osvežavam vodič liste %1$s (%2$d od %3$d)</string>
     <string name="startup_refresh_mobile_title">Osvežiti vodič i liste?</string>

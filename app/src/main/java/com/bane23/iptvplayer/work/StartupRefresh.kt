@@ -94,7 +94,9 @@ class StartupRefresh @Inject constructor(
     /** Današnji dan (lokalno vreme), za „Ne sad” koje važi do sutra. */
     private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    private data class Item(val playlistId: Long, val guide: Boolean)
+    private data class Item(val playlistId: Long, val guide: Boolean) {
+        val key get() = (if (guide) "tried-guide-" else "tried-list-") + playlistId
+    }
 
     private suspend fun staleWork(): List<Item> {
         // Samo liste koje se koriste (Bane, 25. 12.): ostale se osveže kad se pređe na njih.
@@ -105,16 +107,24 @@ class StartupRefresh @Inject constructor(
             emptyList()
         }
         val guides = epg.staleGuides(GUIDE_STALE_MS).filter { it in inUse }
-        return lists.map { Item(it, guide = false) } + guides.map { Item(it, guide = true) }
+        // Svaka lista i vodič se sami pokušavaju jednom dnevno (Bane, 25. 12.); posle toga samo ručno osvežavanje.
+        val today = today()
+        return (lists.map { Item(it, guide = false) } + guides.map { Item(it, guide = true) })
+            .filter { prefs.getString(it.key, null) != today }
     }
 
     private suspend fun run(work: List<Item>) {
         if (work.isEmpty()) return
         BackgroundLog.add(context, "START osvežavanje: ${work.count { !it.guide }} lista, ${work.count { it.guide }} vodiča")
+        // Završava se i kad aplikacija ode u pozadinu, jednom (servis sa obaveštenjem, vidi RefreshService).
+        val firstName = playlists.getPlaylist(work.first().playlistId)?.name.orEmpty()
+        _state.value = State.Running(1, work.size, work.first().guide, firstName)
+        RefreshService.start(context)
         try {
             work.forEachIndexed { index, item ->
                 // Dok se gleda, skidanje čeka: mnogi nalozi dozvoljavaju jednu vezu, a vodič bi je oteo.
                 PlaybackActivity.watching.first { !it }
+                prefs.edit().putString(item.key, today()).apply()
                 val name = playlists.getPlaylist(item.playlistId)?.name.orEmpty()
                 _state.value = State.Running(index + 1, work.size, item.guide, name)
                 val startMs = android.os.SystemClock.elapsedRealtime()

@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Puštanje u pozadini na telefonu (opcija u podešavanjima): zvuk ide i kad je ekran ugašen. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Telefon: osvežavanje vodiča i lista započeto pri otvaranju se završava i u pozadini (RefreshService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Snimanje ne sme da stane kad se ekran ugasi. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -141,6 +143,11 @@
             android:name=".cast.CastNotificationService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".work.RefreshService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <receiver
             android:name=".data.recording.RecordingAlarmReceiver"

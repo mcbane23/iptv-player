@@ -1118,6 +1118,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
       ekrana (ne preko naslova) sa nazivom liste; čeka dok se nešto gleda (Bane, 25. 12. 2026).
 - [x] Vodič se prvo ceo skine u fajl, pa se čita: veza sa provajderom se ne drži dok traje upis u bazu (posteri i kanali
       nisu stizali), Bane, 25. 12. 2026.
+- [x] Osvežavanje pri otvaranju se završava i u pozadini (servis sa tihim obaveštenjem), a svaka lista i vodič se sami
+      pokušavaju najviše jednom dnevno; posle toga samo ručno (Bane, 25. 12. 2026).
 
 ## 7. Testiranje
 
