@@ -32,7 +32,23 @@ class IptvApplication : Application(), SingletonImageLoader.Factory {
 
     /** Logoi i posteri se meko pojave kad stignu, umesto da iskoče u punoj jačini. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context).crossfade(IMAGE_FADE_MS).build()
+        ImageLoader.Builder(context)
+            .crossfade(IMAGE_FADE_MS)
+            .components {
+                // Test verzija broji preuzete slike za dnevnik pozadine (u izdanju brojač ništa ne radi).
+                add(
+                    coil3.network.okhttp.OkHttpNetworkFetcherFactory(
+                        callFactory = {
+                            okhttp3.OkHttpClient.Builder()
+                                .addNetworkInterceptor(
+                                    com.bane23.iptvplayer.data.diag.NetUsage.interceptor(com.bane23.iptvplayer.data.diag.NetUsage.Kind.IMAGES),
+                                )
+                                .build()
+                        },
+                    ),
+                )
+            }
+            .build()
 
 
     @Inject

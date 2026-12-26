@@ -350,6 +350,7 @@ class VodUnavailableException : IOException("Playlist has no movies or series")
  */
 @Singleton
 class VodRepository @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val db: AppDatabase,
     private val settings: SettingsStore,
     private val api: XtreamApi,
@@ -1010,6 +1011,23 @@ class VodRepository @Inject constructor(
         // Upisan spisak važi do sledećeg osvežavanja liste (kao i spisak sačuvan na uređaju).
         if (before?.startsWith(catalogSignaturePrefix(session.stamp)) == true) return
         PlaybackActivity.watching.first { !it }
+        val label = if (kind == VodKind.MOVIES) "filmova" else "serija"
+        val startMs = android.os.SystemClock.elapsedRealtime()
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(
+            appContext,
+            "KATALOG $label liste ${session.playlistId} se preuzima (${if (before == null) "prvi put" else "lista osvežena"})",
+        )
+        try {
+            storeCatalog(session, kind, before)
+        } finally {
+            com.bane23.iptvplayer.data.diag.BackgroundLog.add(
+                appContext,
+                "KATALOG $label liste ${session.playlistId} kraj: ${(android.os.SystemClock.elapsedRealtime() - startMs) / 1000}s",
+            )
+        }
+    }
+
+    private suspend fun storeCatalog(session: Session, kind: VodKind, before: String?) {
         // Ceo spisak bez skrivanja zaključanog: zaključavanje se primenjuje pri čitanju.
         val allKey = "${session.cache}$kind/$ALL_CATEGORIES"
         val list = loadItems(kind, ALL_CATEGORIES)

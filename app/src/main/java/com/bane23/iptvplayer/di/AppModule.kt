@@ -65,6 +65,8 @@ object AppModule {
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        // Test verzija: koliko se preuzima i za šta, za dnevnik pozadine (u izdanju ništa ne radi).
+        .addNetworkInterceptor(com.bane23.iptvplayer.data.diag.NetUsage.interceptor())
         .build()
 
     @Provides

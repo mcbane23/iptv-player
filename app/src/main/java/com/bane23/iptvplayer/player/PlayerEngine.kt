@@ -208,7 +208,12 @@ class PlayerEngine(
     val bytesLoaded: Long get() = loadedBytes.get()
 
     private val httpFactory = DefaultHttpDataSource.Factory()
-        .setTransferListener(RangeGuard(approxSeek) { loadedBytes.addAndGet(it.toLong()) })
+        .setTransferListener(
+            RangeGuard(approxSeek) {
+                loadedBytes.addAndGet(it.toLong())
+                com.bane23.iptvplayer.data.diag.NetUsage.add(com.bane23.iptvplayer.data.diag.NetUsage.Kind.STREAM, it.toLong())
+            },
+        )
         // IPTV serveri često preusmeravaju sa http na https i obrnuto.
         .setAllowCrossProtocolRedirects(true)
         .setConnectTimeoutMs(15_000)
