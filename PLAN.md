@@ -1123,6 +1123,9 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Upis vodiča kreće od prvog reda novog učitavanja: ranije je prolazio kroz milione praznih koraka i trajao
       satima, pa traka osvežavanja nije nestajala (Bane, 25. 12. 2026).
 - [x] Kartica filma/serije pokazuje naziv odmah, a poster ga prekrije kad stigne (Bane, 25. 12. 2026).
+- [x] Dnevnik pozadine (samo Dev): verzija pri pokretanju, preuzeto po vrsti (vodič, lista, filmovi/serije, slike, strim),
+      faze osvežavanja liste i preuzimanje kataloga filmova/serija (Bane, 26. 12. 2026). Kad analiza bude gotova,
+      opcija se uklanja.
 
 ## 7. Testiranje
 

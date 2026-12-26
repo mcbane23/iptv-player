@@ -45,7 +45,14 @@ object BackgroundLog {
     fun start(application: Application) {
         if (!enabled(application)) return
         file = File(application.filesDir, FILE_NAME)
-        add(application, "PROCES pokrenut")
+        NetUsage.enabled = true
+        val version = try {
+            @Suppress("DEPRECATION")
+            application.packageManager.getPackageInfo(application.packageName, 0).versionCode
+        } catch (_: Exception) {
+            0
+        }
+        add(application, "PROCES pokrenut, verzija $version")
         application.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 private var started = 0
@@ -71,7 +78,9 @@ object BackgroundLog {
     fun add(context: Context, event: String) {
         val target = file ?: return
         val app = context.applicationContext
-        val line = "${time.format(Date())} | $event | ${state(app)}"
+        // Šta je aplikacija preuzela od prethodnog reda, po vrsti (vidi NetUsage).
+        val usage = NetUsage.takeSummary()?.let { " | preuzeto od prošlog reda: $it" }.orEmpty()
+        val line = "${time.format(Date())} | $event | ${state(app)}$usage"
         writer.execute {
             try {
                 target.appendText(line + "\n")

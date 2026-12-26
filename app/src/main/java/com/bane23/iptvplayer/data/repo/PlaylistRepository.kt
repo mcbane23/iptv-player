@@ -211,7 +211,10 @@ class PlaylistRepository @Inject constructor(
      */
     suspend fun refreshPlaylist(id: Long, background: Boolean = false, refreshGuide: Boolean = true) = guarded {
         val entity = playlistDao.getById(id) ?: throw PlaylistException(Kind.UNKNOWN)
+        val startMs = android.os.SystemClock.elapsedRealtime()
+        fun seconds() = (android.os.SystemClock.elapsedRealtime() - startMs) / 1000
         fetchContent(entity).use { fetched ->
+            com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "LISTA $id skinuta: ${seconds()}s")
             withStaged(entity, fetched) { staged ->
                 db.withTransaction {
                     // Lista je mogla da bude obrisana dok je sadržaj stizao sa servera.
@@ -220,6 +223,7 @@ class PlaylistRepository @Inject constructor(
                 }
             }
         }
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "LISTA $id upisana: ${seconds()}s od početka")
         if (refreshGuide) epgScheduler.refreshNow(id, background)
     }
 
