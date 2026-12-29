@@ -194,10 +194,10 @@ fun TvPlayerScreen(
         viewModel.attachCast(castId)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onForeground() }
-    val activity = androidx.activity.compose.LocalActivity.current
+    val hostActivity = androidx.activity.compose.LocalActivity.current
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         // Zatvaranje samo ekrana plejera (Nazad u spisak) ne zaustavlja strim odmah: preuzima ga mali pregled.
-        viewModel.onBackground(appVisible = activity.appVisible())
+        viewModel.onBackground(appVisible = hostActivity.appVisible())
     }
     KeepScreenOn(playback.status)
     // Pauza: posle kratkog čekanja ekran pauze, a posle dužeg vremena plejer se zatvara.
