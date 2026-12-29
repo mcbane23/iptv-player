@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.exoplayer.ExoPlayer
 import com.bane23.iptvplayer.player.background.BackgroundPlayback
+import com.bane23.iptvplayer.ui.common.player.appVisible
 import com.bane23.iptvplayer.ui.common.SettingsViewModel
 
 /**
@@ -29,7 +30,8 @@ internal fun PlayerLifecycle(
     inPip: Boolean,
     onTogglePlayPause: () -> Unit,
     onForeground: () -> Unit,
-    onBackground: (keepPlaying: Boolean) -> Unit,
+    /** [appVisible]: aplikacija je i dalje na ekranu, zatvara se samo ekran plejera (npr. Nazad u spisak). */
+    onBackground: (keepPlaying: Boolean, appVisible: Boolean) -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val enabled by settingsViewModel.backgroundPlay.collectAsStateWithLifecycle()
@@ -59,7 +61,7 @@ internal fun PlayerLifecycle(
                     player = player,
                     title = currentTitle,
                     toggle = { toggle() },
-                    stop = { background(false) },
+                    stop = { background(false, false) },
                 ),
             )
         }
@@ -69,9 +71,10 @@ internal fun PlayerLifecycle(
         val closedPip = pipSinceResume[0] && power?.isInteractive != false
         val keep = BackgroundPlayback.active && player.playWhenReady && !closedPip
         if (!keep) BackgroundPlayback.stop()
-        background(keep)
+        background(keep, activity.appVisible())
     }
     DisposableEffect(Unit) {
         onDispose { BackgroundPlayback.stop() }
     }
 }
+

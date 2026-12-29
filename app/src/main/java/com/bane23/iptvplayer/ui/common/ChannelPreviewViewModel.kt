@@ -143,8 +143,10 @@ class ChannelPreviewViewModel @Inject constructor(
             // Strim koji je ostavio pravi plejer (povratak u spisak) nastavlja se bez nove veze.
             val current = engine ?: handoff.takeForPreview()?.also(::adopt) ?: createEngine()
             if (current.isPlaying(source)) {
+                android.util.Log.d("LiveHandoff", "pregled nastavlja isti strim")
                 if (!current.player.playWhenReady) current.resume()
             } else {
+                android.util.Log.d("LiveHandoff", "pregled pušta strim iznova")
                 current.play(source)
             }
         }

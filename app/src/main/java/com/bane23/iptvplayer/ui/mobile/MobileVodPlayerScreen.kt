@@ -120,7 +120,7 @@ fun MobileVodPlayerScreen(
         inPip = inPip,
         onTogglePlayPause = viewModel::togglePlayPause,
         onForeground = viewModel::onForeground,
-        onBackground = viewModel::onBackground,
+        onBackground = { keepPlaying, _ -> viewModel.onBackground(keepPlaying) },
     )
     val cast = rememberCastLauncher(media = { viewModel.castMedia() }, onStarted = onCastStarted)
     PlayerPictureInPicture(playback, viewModel::togglePlayPause)
