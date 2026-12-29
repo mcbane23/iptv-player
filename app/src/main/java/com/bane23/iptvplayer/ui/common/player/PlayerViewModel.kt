@@ -553,15 +553,22 @@ class PlayerViewModel @Inject constructor(
      * Aplikacija više nije vidljiva: strim se zaustavlja da ne troši mrežu u pozadini, osim kad
      * telefon nastavlja da pušta u pozadini ([keepPlaying]).
      *
-     * Isto javlja i ekran plejera koji se zatvara (Nazad u spisak). Tada se strim ne zaustavlja nego ide
-     * malom pregledu ([onCleared]), zato zaustavljanje kratko čeka: zatvaranje plejera ga otkazuje
-     * (Bane, 18. 12.: povratak u spisak je ponovo učitavao kanal).
+     * Isto javlja i ekran plejera koji se zatvara (Nazad u spisak), dok je aplikacija i dalje na ekranu
+     * ([appVisible]). Tada se strim ne zaustavlja nego ide malom pregledu ([onCleared]), zato zaustavljanje
+     * čeka: zatvaranje plejera ga otkazuje (Bane, 18. 12.: povratak u spisak je ponovo učitavao kanal). Na
+     * sporom projektoru zatvaranje traje duže od pola sekunde (Bane, 29. 12.), pa se čeka duže. Kad aplikacija
+     * zaista ode u pozadinu, strim staje odmah.
      */
-    fun onBackground(keepPlaying: Boolean = false) {
+    fun onBackground(keepPlaying: Boolean = false, appVisible: Boolean = false) {
         if (keepPlaying) return
         stopJob?.cancel()
+        if (!appVisible) {
+            engine.stop()
+            return
+        }
         stopJob = viewModelScope.launch {
-            delay(STOP_AFTER_MS)
+            delay(STOP_AFTER_LEAVE_MS)
+            android.util.Log.d("LiveHandoff", "plejer nije zatvoren posle izlaska sa ekrana, strim staje")
             engine.stop()
         }
     }
@@ -658,6 +665,7 @@ class PlayerViewModel @Inject constructor(
     override fun onCleared() {
         castLink.detach()
         // Strim ostaje za mali pregled u spisku; ako ga on ne preuzme, uskoro se zatvara.
+        android.util.Log.d("LiveHandoff", "pravi plejer zatvoren, stanje ${engine.player.playbackState}")
         if (engine.player.playbackState != androidx.media3.common.Player.STATE_IDLE) handoff.park(engine) else handoff.release(engine)
     }
 
@@ -665,7 +673,7 @@ class PlayerViewModel @Inject constructor(
         const val MAX_LOCKED_SKIP = 300
 
         /** Koliko zaustavljanje strima čeka da se vidi da li se plejer samo zatvara; vidi [onBackground]. */
-        const val STOP_AFTER_MS = 500L
+        const val STOP_AFTER_LEAVE_MS = 3_000L
 
         /** Koliko kanal mora da se gleda da bi ušao u „nedavno gledane”. */
         const val WATCHED_AFTER_MS = 5_000L

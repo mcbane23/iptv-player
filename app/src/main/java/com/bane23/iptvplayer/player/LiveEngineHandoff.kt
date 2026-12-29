@@ -53,7 +53,7 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
 
     /** Pravi plejer kanala uzima plejer koji je ostavio pregled, ili pravi nov. */
     fun takeForPlayer(settings: PlayerSettings): PlayerEngine {
-        val engine = take() ?: create(settings, preview = false)
+        val engine = take()?.also { log("pravi plejer preuzeo strim") } ?: create(settings, preview = false).also { log("pravi plejer: nov strim") }
         engine.preview = false
         engine.autoTunnel = true
         engine.player.volume = 1f
@@ -72,6 +72,7 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
         } else {
             null
         }
+        log(if (engine != null) "pregled preuzeo strim" else "pregled: nema strima za preuzimanje")
         engine?.let {
             it.player.volume = 0f
             it.preview = true
@@ -89,6 +90,7 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
 
     /** Ekran odlazi, a strim [engine] treba da nastavi sledeći ekran; ako ga niko ne uzme brzo, oslobađa se. */
     fun park(engine: PlayerEngine) {
+        log("ostavljen plejer")
         if (full === engine) full = null
         // Zvuk staje odmah; pravi plejer ga vraća kad preuzme.
         engine.player.volume = 0f
@@ -98,6 +100,7 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
         expiry = mainScope.launch {
             delay(PARK_MS)
             if (parked.value === engine) {
+                log("ostavljen plejer niko nije preuzeo, oslobađa se")
                 parked.value = null
                 release(engine)
             }
@@ -116,11 +119,20 @@ class LiveEngineHandoff @Inject constructor(@ApplicationContext private val cont
         _released.tryEmit(engine)
     }
 
+    /** Za test verziju: tok predaje strima se vidi u dnevniku (adb logcat -s LiveHandoff i dnevnik pozadine). */
+    private fun log(text: String) {
+        android.util.Log.d(TAG, text)
+        com.bane23.iptvplayer.data.diag.BackgroundLog.add(context, "PREDAJA $text")
+    }
+
     private companion object {
+        const val TAG = "LiveHandoff"
+
         /** Koliko ostavljen plejer čeka da ga sledeći ekran preuzme. */
-        const val PARK_MS = 3_000L
+        const val PARK_MS = 5_000L
 
         /** Koliko pregled čeka da se pravi plejer zatvori i ostavi strim. */
-        const val WAIT_FOR_PLAYER_MS = 1_500L
+        // Na sporom projektoru se pravi plejer zatvara i duže od sekunde (Bane, 29. 12.).
+        const val WAIT_FOR_PLAYER_MS = 4_000L
     }
 }
