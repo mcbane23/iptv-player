@@ -1126,6 +1126,8 @@ Doterivanje lista i kategorija (17. 11. 2026, bez novih funkcija):
 - [x] Dnevnik pozadine (samo Dev): verzija pri pokretanju, preuzeto po vrsti (vodič, lista, filmovi/serije, slike, strim),
       faze osvežavanja liste i preuzimanje kataloga filmova/serija (Bane, 26. 12. 2026). Kad analiza bude gotova,
       opcija se uklanja.
+- [x] Dodavanje filma ili serije u omiljene odmah menja dugme: usklađivanje omiljenih između lista (može da učitava
+      ceo spisak) ide u pozadini, ne zadržava prikaz (Bane, 31. 12. 2026).
 
 ## 7. Testiranje
 
