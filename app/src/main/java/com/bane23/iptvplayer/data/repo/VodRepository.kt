@@ -1504,7 +1504,9 @@ class VodRepository @Inject constructor(
     fun observeFavorites(playlistId: Long, kind: VodKind): Flow<List<VodItem>> =
         favoriteDao.observeKind(kind.favoriteKind)
             .map { rows ->
-                syncFavorites(playlistId, kind, rows)
+                // Usklađivanje može da učitava ceo spisak (sekundama, posle gledanja i duže), pa ide sa strane:
+                // dodat ili uklonjen omiljeni mora odmah da se vidi (Bane, 31. 12. 2026).
+                requestFavoriteSync(playlistId, kind)
                 rows.filter { it.playlistId == playlistId }
             }
             .distinctUntilChanged()
@@ -1531,6 +1533,33 @@ class VodRepository @Inject constructor(
 
     fun observeIsFavorite(playlistId: Long, kind: VodKind, itemId: Long): Flow<Boolean> =
         favoriteDao.observeIsFavorite(playlistId, kind.favoriteKind, itemId)
+
+    /** Liste i vrste za koje usklađivanje omiljenih čeka da krene. */
+    private val favoriteSyncPending = ConcurrentHashMap.newKeySet<String>()
+
+    /** Jedno usklađivanje u isto vreme: provajder često dozvoljava samo jednu vezu. */
+    private val favoriteSyncLock = Mutex()
+
+    /**
+     * Pokreće [syncFavorites] u pozadini. Dok jedno čeka, novo se ne zakazuje; omiljeni se čitaju iz baze
+     * tek kad usklađivanje krene, da se ne vrati nešto što je u međuvremenu uklonjeno.
+     */
+    private fun requestFavoriteSync(playlistId: Long, kind: VodKind) {
+        val key = "$playlistId/$kind"
+        if (!favoriteSyncPending.add(key)) return
+        writeScope.launch {
+            favoriteSyncLock.withLock {
+                favoriteSyncPending.remove(key)
+                try {
+                    syncFavorites(playlistId, kind, favoriteDao.getKind(kind.favoriteKind))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // pokušava se pri sledećoj promeni ili otvaranju
+                }
+            }
+        }
+    }
 
     /** Za koje omiljene druge liste je aktivna lista već usklađena, po listi i vrsti. */
     private val favoriteSyncs = ConcurrentHashMap<String, String>()
